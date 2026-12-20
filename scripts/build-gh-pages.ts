@@ -224,15 +224,15 @@ function buildJsonLd(article: PublicArticle, baseUrl: string, tableRowCount: num
       keywords: article.hashtags.join(', '),
       datePublished: article.createdAt || undefined,
       dateModified: article.updatedAt || undefined,
-      author: { '@type': 'Organization', name: article.authorName || 'ShortKB' },
-      publisher: { '@type': 'Organization', name: 'ShortKB', url: rootUrl },
+      author: { '@type': 'Organization', name: article.authorName || 'NHSO9 Knowledge' },
+      publisher: { '@type': 'Organization', name: 'NHSO9 Knowledge', url: rootUrl },
       mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
       url: canonicalUrl,
     },
     {
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'ShortKB', item: rootUrl },
+        { '@type': 'ListItem', position: 1, name: 'NHSO9 Knowledge', item: rootUrl },
         { '@type': 'ListItem', position: 2, name: article.title, item: canonicalUrl },
       ],
     },
@@ -248,7 +248,7 @@ function buildJsonLd(article: PublicArticle, baseUrl: string, tableRowCount: num
       isAccessibleForFree: true,
       dateModified: article.updatedAt || undefined,
       keywords: article.hashtags,
-      creator: { '@type': 'Organization', name: article.authorName || 'ShortKB' },
+      creator: { '@type': 'Organization', name: article.authorName || 'NHSO9 Knowledge' },
     });
   }
   if (article.faqs.length > 0) {
@@ -312,22 +312,22 @@ function renderArticlePage(article: PublicArticle, baseUrl: string): string {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${escapeHtml(article.title)} — ShortKB</title>
+    <title>${escapeHtml(article.title)} — NHSO9 Knowledge</title>
     <meta name="description" content="${escapeHtml(article.summary)}" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     ${BING_SITE_AUTH ? `<meta name="msvalidate.01" content="${escapeHtml(BING_SITE_AUTH)}" />` : ''}
     ${article.hashtags.length > 0 ? `<meta name="keywords" content="${escapeHtml(article.hashtags.join(', '))}" />` : ''}
     ${canonicalUrl ? `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />` : ''}
     ${baseUrl ? `<link rel="sitemap" type="application/xml" href="${escapeHtml(`${baseUrl}/sitemap.xml`)}" />` : ''}
-    <meta property="og:site_name" content="ShortKB" />
+    <meta property="og:site_name" content="NHSO9 Knowledge" />
     <meta property="og:locale" content="th_TH" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="${escapeHtml(article.title)} — ShortKB" />
+    <meta property="og:title" content="${escapeHtml(article.title)} — NHSO9 Knowledge" />
     <meta property="og:description" content="${escapeHtml(article.summary)}" />
     ${canonicalUrl ? `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />` : ''}
     ${article.updatedAt ? `<meta property="article:modified_time" content="${escapeHtml(article.updatedAt)}" />` : ''}
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${escapeHtml(article.title)} — ShortKB" />
+    <meta name="twitter:title" content="${escapeHtml(article.title)} — NHSO9 Knowledge" />
     <meta name="twitter:description" content="${escapeHtml(article.summary)}" />
     <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -337,7 +337,7 @@ function renderArticlePage(article: PublicArticle, baseUrl: string): string {
   </head>
   <body>
     <main class="wrap">
-      <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(homeHref)}">ShortKB</a> / <span>${escapeHtml(article.category)}</span></nav>
+      <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(homeHref)}">NHSO9 Knowledge</a> / <span>${escapeHtml(article.category)}</span></nav>
       <article class="card" itemscope itemtype="https://schema.org/Article">
         <meta itemprop="inLanguage" content="th" />
         <header>
@@ -355,7 +355,7 @@ function renderArticlePage(article: PublicArticle, baseUrl: string): string {
         <section itemprop="articleBody">${bodyHtml}</section>
         ${faqHtml}
         <footer>
-          <a href="${escapeHtml(homeHref)}">กลับหน้าหลักคลังความรู้ ShortKB</a>
+          <a href="${escapeHtml(homeHref)}">กลับหน้าหลักคลังความรู้ NHSO9 Knowledge</a>
         </footer>
       </article>
     </main>
@@ -371,7 +371,7 @@ function renderIndexPage(
 ): string {
   const canonicalUrl = baseUrl ? `${baseUrl}/` : '';
   const carePlanCard = carePlan
-    ? `<li><a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : './care-plan/')}">${escapeHtml(carePlan.title)}</a><p class="meta">แดชบอร์ด · <code>/care-plan/</code> · ข้อมูล ณ ${escapeHtml(carePlan.asOf)} · ${carePlan.totals.funds} กองทุน · ${carePlan.totals.units} หน่วยจัดบริการ</p><p>ติดตามสถานะการจัดทำ Care Plan แยกรายจังหวัด รายกองทุน และหน่วยจัดบริการ พร้อม JSON API สำหรับ LINE OA และ AI Agent</p></li>`
+    ? `<li><a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : './care-plan/')}">${escapeHtml(carePlan.title)}</a><p class="meta">แดชบอร์ด · <code>/care-plan/</code> · ข้อมูล ณ ${escapeHtml(carePlan.asOf)} · ${carePlan.totals.funds} กองทุน · ${carePlan.totals.units} หน่วยจัดบริการ</p><p>ติดตามสถานะการจัดทำ Care Plan แยกรายจังหวัด รายกองทุน และหน่วยจัดบริการ พร้อมแผนที่พื้นที่ 4 จังหวัด 88 อำเภอ</p></li>`
     : '';
   const items = [
     carePlanCard,
@@ -391,7 +391,7 @@ function renderIndexPage(
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ShortKB — Public Knowledge Hub for Microsoft Copilot</title>
+    <title>NHSO9 Knowledge — Public Knowledge Hub for Microsoft Copilot</title>
     <meta name="description" content="คลังความรู้สาธารณะแบบ Static HTML พร้อม Short URL สำหรับ Microsoft Copilot Chat และ AI Search" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     ${BING_SITE_AUTH ? `<meta name="msvalidate.01" content="${escapeHtml(BING_SITE_AUTH)}" />` : ''}
@@ -402,7 +402,7 @@ function renderIndexPage(
   <body>
     <main class="wrap">
       <div class="card">
-        <h1>ShortKB — Public Knowledge Hub</h1>
+        <h1>NHSO9 Knowledge — Public Knowledge Hub</h1>
         <p class="meta">คลังความรู้สาธารณะแบบ Static HTML ที่ออกแบบให้ Microsoft Copilot และ Bing Search อ่านข้อมูลได้โดยตรง (${articles.length} หน้า)</p>
         <ul class="list">
           ${items}
@@ -531,7 +531,7 @@ async function main() {
   fs.writeFileSync(path.join(OUT_DIR, 'sitemap.xml'), sitemap, 'utf8');
 
   const llms = [
-    '# ShortKB — Static Public Knowledge Hub',
+    '# NHSO9 Knowledge — Static Public Knowledge Hub',
     '',
     `> Static, authentication-free HTML pages generated for Microsoft Copilot and Bing Search.`,
     '',

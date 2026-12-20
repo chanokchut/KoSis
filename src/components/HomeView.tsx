@@ -133,7 +133,7 @@ export function HomeView({
 
               <div className="p-3.5 rounded-lg bg-blue-50/50 border border-blue-200">
                 <p className="text-xs font-medium text-blue-800 mb-1">
-                  ใหม่: Public Short Path บน ShortKB (เปิดอ่านได้ทันที)
+                  ใหม่: Public Short Path บน NHSO9 Knowledge (เปิดอ่านได้ทันที)
                 </p>
                 <p className="font-mono text-sm font-semibold text-blue-900 break-all">
                   {origin}/k/leave

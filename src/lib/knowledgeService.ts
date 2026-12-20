@@ -305,7 +305,7 @@ export async function seedStarterArticles(user: User): Promise<number> {
       slug: 'copilot-guide',
       title: 'วิธีนำ Short URL จากเว็บนี้ไปใช้เป็น Knowledge ใน Copilot Chat',
       summary:
-        'แนวทางการคัดลอก Short URL จาก ShortKB ไปวางใน Microsoft Copilot Chat (รุ่นฟรีไม่คิดค่าบริการตามการใช้งาน) หรือใส่เป็น Public Website Knowledge Source เพื่อลดข้อจำกัดการเชื่อมต่อไฟล์ OneDrive/SharePoint',
+        'แนวทางการคัดลอก Short URL จาก NHSO9 Knowledge ไปวางใน Microsoft Copilot Chat (รุ่นฟรีไม่คิดค่าบริการตามการใช้งาน) หรือใส่เป็น Public Website Knowledge Source เพื่อลดข้อจำกัดการเชื่อมต่อไฟล์ OneDrive/SharePoint',
       category: 'คู่มือปฏิบัติงาน',
       sourceNote: 'Copilot Grounding Playbook',
       hashtags: ['copilot-chat', 'short-url', 'sharepoint', 'knowledge'],

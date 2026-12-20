@@ -250,15 +250,15 @@ function buildArticleJsonLd(article: PublicArticle, origin: string, tableRowCoun
       keywords: article.hashtags.join(', '),
       datePublished: article.createdAt || undefined,
       dateModified: article.updatedAt || undefined,
-      author: { '@type': 'Organization', name: article.authorName || 'ShortKB' },
-      publisher: { '@type': 'Organization', name: 'ShortKB', url: origin },
+      author: { '@type': 'Organization', name: article.authorName || 'NHSO9 Knowledge' },
+      publisher: { '@type': 'Organization', name: 'NHSO9 Knowledge', url: origin },
       mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
       url: canonicalUrl,
     },
     {
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'ShortKB', item: `${origin}/` },
+        { '@type': 'ListItem', position: 1, name: 'NHSO9 Knowledge', item: `${origin}/` },
         { '@type': 'ListItem', position: 2, name: 'คลังความรู้ทั้งหมด', item: `${origin}/all` },
         { '@type': 'ListItem', position: 3, name: article.title, item: canonicalUrl },
       ],
@@ -276,7 +276,7 @@ function buildArticleJsonLd(article: PublicArticle, origin: string, tableRowCoun
       isAccessibleForFree: true,
       dateModified: article.updatedAt || undefined,
       keywords: article.hashtags,
-      creator: { '@type': 'Organization', name: article.authorName || 'ShortKB' },
+      creator: { '@type': 'Organization', name: article.authorName || 'NHSO9 Knowledge' },
       distribution: [
         { '@type': 'DataDownload', encodingFormat: 'text/html', contentUrl: canonicalUrl },
         { '@type': 'DataDownload', encodingFormat: 'text/markdown', contentUrl: `${origin}/k/${article.slug}.md` },
@@ -346,7 +346,7 @@ function renderSsrArticleHtml(article: PublicArticle, origin: string): { html: s
     tableRowCount > 0 ? `<p>จำนวนรายการข้อมูลในตาราง: <strong>${tableRowCount}</strong> รายการ</p>` : '';
 
   const html = `<main data-ssr="article" style="max-width:1200px;margin:40px auto;padding:0 24px;font-family:system-ui,sans-serif;line-height:1.7;color:#1c1917;">
-  <nav aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">ShortKB</a> / <a href="${escapeHtml(origin)}/all">คลังความรู้ทั้งหมด</a> / <span>${escapeHtml(article.category)}</span></nav>
+  <nav aria-label="Breadcrumb"><a href="${escapeHtml(origin)}/">NHSO9 Knowledge</a> / <a href="${escapeHtml(origin)}/all">คลังความรู้ทั้งหมด</a> / <span>${escapeHtml(article.category)}</span></nav>
   <article itemscope itemtype="https://schema.org/Article">
     <meta itemprop="inLanguage" content="th" />
     <header>
@@ -364,7 +364,7 @@ function renderSsrArticleHtml(article: PublicArticle, origin: string): { html: s
     <section itemprop="articleBody">${bodyHtml}</section>
     ${faqHtml}
     <footer style="margin-top:32px;padding-top:16px;border-top:1px solid #e7e5e4;">
-      <p><a href="${escapeHtml(origin)}/">กลับหน้าหลัก ShortKB</a> · <a href="${escapeHtml(origin)}/all">ดูคลังความรู้ทั้งหมด</a></p>
+      <p><a href="${escapeHtml(origin)}/">กลับหน้าหลัก NHSO9 Knowledge</a> · <a href="${escapeHtml(origin)}/all">ดูคลังความรู้ทั้งหมด</a></p>
     </footer>
   </article>
 </main>`;
@@ -383,7 +383,7 @@ function renderSsrDirectoryHtml(articles: PublicArticle[], origin: string): stri
 
   return `<main data-ssr="directory" style="max-width:920px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif;line-height:1.7;color:#1c1917;">
   <header>
-    <h1>ShortKB — Public Knowledge Hub for Copilot Chat</h1>
+    <h1>NHSO9 Knowledge — Public Knowledge Hub for Copilot Chat</h1>
     <p>คลังความรู้สาธารณะแบบ Short URL พร้อม Clean Server-Rendered HTML สำหรับใช้เป็น Knowledge Grounding ใน Microsoft Copilot Chat และ AI Search โดยไม่มีข้อจำกัดเรื่องสิทธิ์ OneDrive หรือ SharePoint</p>
   </header>
   <section>
@@ -442,7 +442,7 @@ function renderPureStaticHtml(meta: {
     <link rel="canonical" href="${escapeHtml(meta.canonicalUrl)}" />
     ${meta.sitemapUrl ? `<link rel="sitemap" type="application/xml" href="${escapeHtml(meta.sitemapUrl)}" />` : ''}
     ${alternateTags}
-    <meta property="og:site_name" content="ShortKB" />
+    <meta property="og:site_name" content="NHSO9 Knowledge" />
     <meta property="og:locale" content="th_TH" />
     <meta property="og:title" content="${escapeHtml(meta.title)}" />
     <meta property="og:description" content="${escapeHtml(meta.description)}" />
@@ -675,7 +675,7 @@ async function startServer() {
     const origin = getOrigin(req);
     const articles = await fetchPublicArticles(500);
     const lines = [
-      '# ShortKB — Public Knowledge Hub for Copilot Chat',
+      '# NHSO9 Knowledge — Public Knowledge Hub for Copilot Chat',
       '',
       '> Public, authentication-free knowledge pages with short URLs optimized for Microsoft Copilot Chat and AI search grounding.',
       '',
@@ -732,7 +732,7 @@ async function startServer() {
     const { html: rootHtml, tableRowCount } = renderSsrArticleHtml(article, origin);
     const jsonLd = buildArticleJsonLd(article, origin, tableRowCount);
     const staticHtml = renderPureStaticHtml({
-      title: `${article.title} — ShortKB`,
+      title: `${article.title} — NHSO9 Knowledge`,
       description: article.summary,
       keywords: article.hashtags.join(', '),
       canonicalUrl: `${origin}/k/${article.slug}`,
@@ -808,7 +808,7 @@ async function startServer() {
 
     return `<main class="max-w-6xl mx-auto px-4 py-8">
   <header>
-    <p><a href="${escapeHtml(origin)}/">ShortKB</a> / Care Plan กองทุน LTC เขต 9</p>
+    <p><a href="${escapeHtml(origin)}/">NHSO9 Knowledge</a> / Care Plan กองทุน LTC เขต 9</p>
     <h1>${escapeHtml(ds.title)}</h1>
     <p>ข้อมูล ณ ${escapeHtml(ds.asOf)} · กองทุน LTC ทั้งหมด ${ds.totals.funds} กองทุน · อนุมัติปี 2569–2570 จำนวน ${ds.totals.activeFunds} กองทุน (${ds.totals.activeRatePct.toFixed(2)}%) · สิ้นสุดปี 2569 จำนวน ${ds.totals.ending2569} กองทุน · ขาดดำเนินการ ${ds.totals.inactiveTotal} กองทุน · หน่วยจัดบริการ ${ds.totals.units} หน่วย</p>
   </header>
@@ -880,7 +880,7 @@ async function startServer() {
         ],
       };
       const meta = {
-        title: 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — ShortKB',
+        title: 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge',
         description: `สรุปและค้นหาสถานะการจัดทำ Care Plan กองทุน LTC เขต 9 นครราชสีมา (${ds.totals.funds} กองทุน, ${ds.totals.units} หน่วยจัดบริการ) ข้อมูล ณ ${ds.asOf}`,
         canonicalUrl,
         ogType: 'article' as const,
@@ -981,7 +981,7 @@ async function startServer() {
     const jsonLd = buildArticleJsonLd(article, origin, tableRowCount);
 
     const articleMeta = {
-      title: `${article.title} — ShortKB`,
+      title: `${article.title} — NHSO9 Knowledge`,
       description: article.summary,
       keywords: article.hashtags.join(', '),
       canonicalUrl,
@@ -1022,11 +1022,11 @@ async function startServer() {
 
       if (!article) {
         const notFoundMeta = {
-          title: 'ไม่พบบทความ — ShortKB',
+          title: 'ไม่พบบทความ — NHSO9 Knowledge',
           description: 'ไม่พบบทความสาธารณะที่ URL นี้ หรือบทความถูกตั้งค่าเป็นฉบับร่าง',
           canonicalUrl: `${origin}/k/${slug}`,
           sitemapUrl: `${origin}/sitemap.xml`,
-          rootHtml: `<main style="max-width:640px;margin:60px auto;padding:0 20px;font-family:system-ui,sans-serif;"><h1>ไม่พบบทความสาธารณะ</h1><p>หน้า <code>/k/${escapeHtml(slug)}</code> อาจยังไม่ได้เผยแพร่หรือถูกตั้งค่าเป็นส่วนตัว</p><p><a href="${escapeHtml(origin)}/">กลับหน้าหลัก ShortKB</a></p></main>`,
+          rootHtml: `<main style="max-width:640px;margin:60px auto;padding:0 20px;font-family:system-ui,sans-serif;"><h1>ไม่พบบทความสาธารณะ</h1><p>หน้า <code>/k/${escapeHtml(slug)}</code> อาจยังไม่ได้เผยแพร่หรือถูกตั้งค่าเป็นส่วนตัว</p><p><a href="${escapeHtml(origin)}/">กลับหน้าหลัก NHSO9 Knowledge</a></p></main>`,
         };
         const html = isExplicitStaticQuery(req)
           ? renderPureStaticHtml(notFoundMeta)
@@ -1070,14 +1070,14 @@ async function startServer() {
       const dirJsonLd: Record<string, unknown> = {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
-        name: 'ShortKB',
+        name: 'NHSO9 Knowledge',
         url: `${origin}/`,
         inLanguage: 'th',
         description:
           'Public knowledge base with ultra-short URLs and clean server-rendered HTML designed for Microsoft Copilot Chat and AI search grounding.',
       };
       const dirMeta = {
-        title: 'ShortKB — Public Knowledge Hub for Copilot Chat',
+        title: 'NHSO9 Knowledge — Public Knowledge Hub for Copilot Chat',
         description:
           'Public knowledge base with ultra-short URLs and clean server-rendered HTML designed for Microsoft Copilot Chat web grounding without OneDrive or SharePoint limits.',
         canonicalUrl: dirCanonical,
@@ -1101,7 +1101,7 @@ async function startServer() {
 
   const PORT = 3000;
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`ShortKB server running on http://0.0.0.0:${PORT}`);
+    console.log(`NHSO9 Knowledge server running on http://0.0.0.0:${PORT}`);
   });
 }
 

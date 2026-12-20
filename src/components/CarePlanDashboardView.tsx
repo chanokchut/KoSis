@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Check,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Download,
-  ExternalLink,
   RefreshCw,
   RotateCcw,
   Search,
@@ -16,11 +13,11 @@ import type {
   CarePlanStatusCategory,
   CarePlanUnitRow,
 } from '../types/carePlan';
+import { CarePlanMap } from './CarePlanMap';
 
-type ActiveTab = 'funds' | 'units' | 'integration';
+type ActiveTab = 'funds' | 'units';
 
 const PAGE_SIZE = 50;
-const GH_PAGES_BASE = 'https://chanokchut.github.io/KoSis';
 
 function getStatusColor(category: CarePlanStatusCategory): {
   bar: string;
@@ -100,11 +97,7 @@ function triggerCsvDownload(filename: string, headers: string[], rows: string[][
   URL.revokeObjectURL(url);
 }
 
-interface CarePlanDashboardViewProps {
-  origin: string;
-}
-
-export function CarePlanDashboardView({ origin }: CarePlanDashboardViewProps) {
+export function CarePlanDashboardView() {
   const [data, setData] = useState<CarePlanDataset | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -117,9 +110,6 @@ export function CarePlanDashboardView({ origin }: CarePlanDashboardViewProps) {
   const [affiliation, setAffiliation] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-
-  const [lineQuery, setLineQuery] = useState('03968');
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const loadData = useCallback(async (forceRefresh = false) => {
     if (forceRefresh) setRefreshing(true);
@@ -142,7 +132,7 @@ export function CarePlanDashboardView({ origin }: CarePlanDashboardViewProps) {
   }, []);
 
   useEffect(() => {
-    document.title = 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — ShortKB';
+    document.title = 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge';
     loadData(false);
   }, [loadData]);
 
@@ -211,30 +201,6 @@ export function CarePlanDashboardView({ origin }: CarePlanDashboardViewProps) {
   const pageFunds = filteredFunds.slice(startIdx, startIdx + PAGE_SIZE);
   const pageUnits = filteredUnits.slice(startIdx, startIdx + PAGE_SIZE);
 
-  const linePreview = useMemo(() => {
-    if (!data) return { funds: [] as CarePlanFundRow[], units: [] as CarePlanUnitRow[] };
-    const q = lineQuery.trim().toLowerCase();
-    if (!q) return { funds: [], units: [] };
-    const funds = data.funds
-      .filter(
-        (f) =>
-          f.fundCode.toLowerCase().includes(q) ||
-          f.fundName.toLowerCase().includes(q) ||
-          f.district.toLowerCase().includes(q) ||
-          f.subdistrict.toLowerCase().includes(q),
-      )
-      .slice(0, 3);
-    const units = data.units
-      .filter(
-        (u) =>
-          u.unitCode.toLowerCase().includes(q) ||
-          u.unitName.toLowerCase().includes(q) ||
-          u.fundCode.toLowerCase().includes(q),
-      )
-      .slice(0, 3);
-    return { funds, units };
-  }, [data, lineQuery]);
-
   const handleResetFilters = () => {
     setProvince('');
     setDistrict('');
@@ -287,16 +253,6 @@ export function CarePlanDashboardView({ origin }: CarePlanDashboardViewProps) {
           f.cp2568,
         ]),
       );
-    }
-  };
-
-  const copyText = async (key: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      window.setTimeout(() => setCopiedKey(null), 1800);
-    } catch {
-      // Ignore clipboard failure in restricted iframes
     }
   };
 
@@ -353,7 +309,7 @@ export function CarePlanDashboardView({ origin }: CarePlanDashboardViewProps) {
             การดำเนินการ Care Plan กองทุน LTC เขต 9
           </h1>
           <p className="text-sm text-stone-600 max-w-2xl">
-            ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน ({data.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ ({data.totals.units.toLocaleString()} หน่วย) พร้อมเปิดให้ AI Agent และ LINE OA เรียกใช้ข้อมูลได้
+            ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน ({data.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ ({data.totals.units.toLocaleString()} หน่วย)
           </p>
         </div>
 
@@ -420,6 +376,26 @@ export function CarePlanDashboardView({ origin }: CarePlanDashboardViewProps) {
           </p>
         </div>
       </section>
+
+      {/* Geographic Choropleth Map (4 Provinces / 88 Districts) */}
+      <CarePlanMap
+        dataset={data}
+        selectedProvince={province}
+        selectedDistrict={district}
+        onSelectProvince={handleProvinceClick}
+        onSelectDistrict={(prov, dist) => {
+          if (province === prov && district === dist) {
+            setDistrict('');
+          } else {
+            setProvince(prov);
+            setDistrict(dist);
+          }
+        }}
+        onClearSelection={() => {
+          setProvince('');
+          setDistrict('');
+        }}
+      />
 
       {/* 2-Column Visual Overview */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -622,32 +598,15 @@ export function CarePlanDashboardView({ origin }: CarePlanDashboardViewProps) {
             >
               หน่วยจัดบริการ ({data.totals.units.toLocaleString()})
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'integration'}
-              onClick={() => setTab('integration')}
-              className={`px-3.5 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                tab === 'integration'
-                  ? 'bg-white text-stone-900 shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-            >
-              เชื่อม AI Agent & LINE OA
-            </button>
           </div>
 
-          {tab !== 'integration' && (
-            <p className="text-xs text-stone-500 tabular-nums">
-              พบ <strong className="text-stone-900">{activeRowsCount.toLocaleString()}</strong> รายการ
-              {hasFilters ? ' จากตัวกรองที่เลือก' : ''}
-            </p>
-          )}
+          <p className="text-xs text-stone-500 tabular-nums">
+            พบ <strong className="text-stone-900">{activeRowsCount.toLocaleString()}</strong> รายการ
+            {hasFilters ? ' จากตัวกรองที่เลือก' : ''}
+          </p>
         </div>
 
-        {tab !== 'integration' ? (
-          <>
-            {/* Filters */}
+        {/* Filters */}
             <div className="px-4 sm:px-6 py-4 bg-stone-50/70 border-b border-stone-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
               <div className="lg:col-span-4 relative">
                 <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -888,137 +847,6 @@ export function CarePlanDashboardView({ origin }: CarePlanDashboardViewProps) {
                 </div>
               </div>
             )}
-          </>
-        ) : (
-          /* Integration Tab: AI Agent + LINE OA */
-          <div className="p-6 space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <h2 className="text-base font-semibold text-stone-900">URL พร้อมเชื่อมต่อ AI Agent และ LINE OA</h2>
-                <p className="text-sm text-stone-600">
-                  ข้อมูลทั้งหมดซิงก์ตรงจาก Google Sheets ต้นทาง และสร้างไฟล์แบบ 2 ระดับบน GitHub Pages อัตโนมัติทุกวันเวลา 08:00 น.
-                </p>
-
-                <div className="divide-y divide-stone-200 border border-stone-200 rounded-lg">
-                  {[
-                    {
-                      key: 'gh-dashboard',
-                      label: 'แดชบอร์ด & หน้า HTML สำหรับ Microsoft 365 AI Agent (2 ระดับ)',
-                      url: `${GH_PAGES_BASE}/care-plan/`,
-                    },
-                    {
-                      key: 'gh-json',
-                      label: 'JSON API สาธารณะสำหรับ LINE OA / Power Automate',
-                      url: `${GH_PAGES_BASE}/care-plan-api.json`,
-                    },
-                    {
-                      key: 'live-api',
-                      label: 'Live Query API (ค้นหาแบบ ?q=03968 หรือ ?q=J0971)',
-                      url: `${origin}/api/care-plan?q=03968`,
-                    },
-                    {
-                      key: 'gh-funds-txt',
-                      label: 'ไฟล์ข้อความสรุปกองทุน LTC (Plain Text)',
-                      url: `${GH_PAGES_BASE}/care-plan-funds.txt`,
-                    },
-                    {
-                      key: 'gh-units-txt',
-                      label: 'ไฟล์ข้อความหน่วยจัดบริการ (Plain Text)',
-                      url: `${GH_PAGES_BASE}/care-plan-units.txt`,
-                    },
-                  ].map((item) => (
-                    <div key={item.key} className="p-3.5 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-xs font-medium text-stone-700">{item.label}</p>
-                        <p className="text-xs font-mono text-blue-700 truncate mt-0.5">{item.url}</p>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => copyText(item.key, item.url)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-md cursor-pointer"
-                        >
-                          {copiedKey === item.key ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-700" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" />
-                          )}
-                          {copiedKey === item.key ? 'คัดลอกแล้ว' : 'คัดลอก'}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <a
-                  href={data.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-stone-600 hover:text-blue-700 hover:underline"
-                >
-                  เปิดไฟล์ต้นทาง Google Sheets
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-
-              {/* Interactive LINE OA Preview */}
-              <div className="space-y-4">
-                <h2 className="text-base font-semibold text-stone-900">ทดสอบคำตอบสำหรับ LINE OA Bot</h2>
-                <p className="text-sm text-stone-600">
-                  พิมพ์รหัสหน่วยบริการ (เช่น <code className="font-mono">03968</code>), รหัสกองทุน (เช่น <code className="font-mono">J0971</code>) หรือชื่อตำบล/อำเภอ เพื่อดูตัวอย่างข้อความที่บอทจะตอบกลับ
-                </p>
-                <div className="relative">
-                  <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={lineQuery}
-                    onChange={(e) => setLineQuery(e.target.value)}
-                    placeholder="เช่น 03968, J0971, กุดเลาะ"
-                    className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600"
-                  />
-                </div>
-
-                <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-3 min-h-[200px]">
-                  {linePreview.funds.length === 0 && linePreview.units.length === 0 ? (
-                    <p className="text-sm text-stone-500">ไม่พบข้อมูลสำหรับคำค้น “{lineQuery}”</p>
-                  ) : (
-                    <>
-                      {linePreview.units.map((u, i) => (
-                        <div key={`${u.unitCode}-${i}`} className="bg-white border border-stone-200 rounded-lg p-3 text-sm space-y-1">
-                          <p className="font-semibold text-stone-900">
-                            หน่วยจัดบริการ <span className="font-mono">{u.unitCode}</span> {u.unitName}
-                          </p>
-                          <p className="text-xs text-stone-600">
-                            สังกัด: {u.affiliation} · กองทุน {u.fundCode} ({u.subdistrict}, {u.district}, {u.province})
-                          </p>
-                          <p className={`text-xs font-medium ${getStatusColor(u.statusCategory).text}`}>
-                            สถานะ Care Plan: {u.status}
-                          </p>
-                        </div>
-                      ))}
-                      {linePreview.funds.map((f) => (
-                        <div key={f.fundCode} className="bg-white border border-stone-200 rounded-lg p-3 text-sm space-y-1">
-                          <p className="font-semibold text-stone-900">
-                            กองทุน <span className="font-mono">{f.fundCode}</span> · {f.fundName}
-                          </p>
-                          <p className="text-xs text-stone-600">
-                            พื้นที่: ต.{f.subdistrict} อ.{f.district} จ.{f.province}
-                          </p>
-                          <p className={`text-xs font-medium ${getStatusColor(f.statusCategory).text}`}>
-                            สถานะ: {f.status}
-                          </p>
-                          <p className="text-xs text-stone-500">
-                            ข้อมูล ณ {data.asOf}
-                          </p>
-                        </div>
-                      ))}
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </section>
     </div>
   );

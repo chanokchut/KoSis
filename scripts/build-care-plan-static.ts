@@ -1,4 +1,44 @@
 import type { CarePlanDataset, CarePlanStatusCategory } from '../src/types/carePlan.ts';
+import {
+  REGION9_DISTRICTS,
+  REGION9_MAP_VIEWBOX,
+  REGION9_PROVINCES,
+} from '../src/data/region9Map.ts';
+
+interface MapAreaStat {
+  province: string;
+  district?: string;
+  totalFunds: number;
+  totalUnits: number;
+  activeFunds: number;
+  ending2569: number;
+  inactiveContinuous: number;
+  inactive2568_2570: number;
+  inactiveTotal: number;
+  activeRatePct: number;
+}
+
+function normDist(name: string): string {
+  return String(name || '').replace('อำเภอ', '').replace('กิ่งอำเภอ', '').replace(/\s+/g, '').trim();
+}
+
+function mapFillActive(rate: number, total: number): string {
+  if (total <= 0) return '#e7e5e4';
+  if (rate >= 90) return '#047857';
+  if (rate >= 75) return '#10b981';
+  if (rate >= 60) return '#6ee7b7';
+  if (rate >= 40) return '#fcd34d';
+  return '#f87171';
+}
+
+function mapFillInactive(cnt: number, total: number): string {
+  if (total <= 0) return '#e7e5e4';
+  if (cnt === 0) return '#a7f3d0';
+  if (cnt <= 2) return '#fde68a';
+  if (cnt <= 5) return '#fbbf24';
+  if (cnt <= 9) return '#f97316';
+  return '#dc2626';
+}
 
 function esc(text: string): string {
   return String(text ?? '')
@@ -102,9 +142,6 @@ export function renderCarePlanStaticHtml(
 ): string {
   const canonicalUrl = baseUrl ? `${baseUrl}/care-plan/` : '';
   const homeHref = baseUrl ? `${baseUrl}/` : '../';
-  const apiUrl = baseUrl ? `${baseUrl}/care-plan-api.json` : '../care-plan-api.json';
-  const fundsTxtUrl = baseUrl ? `${baseUrl}/care-plan-funds.txt` : '../care-plan-funds.txt';
-  const unitsTxtUrl = baseUrl ? `${baseUrl}/care-plan-units.txt` : '../care-plan-units.txt';
   const maxFunds = Math.max(...ds.provinces.map((p) => p.totalFunds), 1);
 
   const jsonLd = {
@@ -125,7 +162,7 @@ export function renderCarePlanStaticHtml(
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'ShortKB', item: homeHref },
+          { '@type': 'ListItem', position: 1, name: 'NHSO9 Knowledge', item: homeHref },
           { '@type': 'ListItem', position: 2, name: ds.title, item: canonicalUrl || undefined },
         ],
       },
@@ -192,23 +229,99 @@ export function renderCarePlanStaticHtml(
     )
     .join('\n');
 
+  const pStatMap = new Map<string, MapAreaStat>();
+  const dStatMap = new Map<string, MapAreaStat>();
+  const makeStat = (province: string, district?: string): MapAreaStat => ({
+    province,
+    district,
+    totalFunds: 0,
+    totalUnits: 0,
+    activeFunds: 0,
+    ending2569: 0,
+    inactiveContinuous: 0,
+    inactive2568_2570: 0,
+    inactiveTotal: 0,
+    activeRatePct: 0,
+  });
+  for (const f of ds.funds) {
+    let ps = pStatMap.get(f.province);
+    if (!ps) {
+      ps = makeStat(f.province);
+      pStatMap.set(f.province, ps);
+    }
+    ps.totalFunds++;
+    if (f.statusCategory === 'approved_2569' || f.statusCategory === 'approved_2570') ps.activeFunds++;
+    else if (f.statusCategory === 'ending_2569') ps.ending2569++;
+    else if (f.statusCategory === 'inactive_continuous') { ps.inactiveContinuous++; ps.inactiveTotal++; }
+    else if (f.statusCategory === 'inactive_2568_2570') { ps.inactive2568_2570++; ps.inactiveTotal++; }
+
+    const dk = `${f.province}::${normDist(f.district)}`;
+    let dst = dStatMap.get(dk);
+    if (!dst) {
+      dst = makeStat(f.province, f.district);
+      dStatMap.set(dk, dst);
+    }
+    dst.totalFunds++;
+    if (f.statusCategory === 'approved_2569' || f.statusCategory === 'approved_2570') dst.activeFunds++;
+    else if (f.statusCategory === 'ending_2569') dst.ending2569++;
+    else if (f.statusCategory === 'inactive_continuous') { dst.inactiveContinuous++; dst.inactiveTotal++; }
+    else if (f.statusCategory === 'inactive_2568_2570') { dst.inactive2568_2570++; dst.inactiveTotal++; }
+  }
+  for (const u of ds.units) {
+    const ps = pStatMap.get(u.province);
+    if (ps) ps.totalUnits++;
+    const dst = dStatMap.get(`${u.province}::${normDist(u.district)}`);
+    if (dst) dst.totalUnits++;
+  }
+  for (const s of pStatMap.values()) s.activeRatePct = s.totalFunds > 0 ? Math.round((s.activeFunds / s.totalFunds) * 1000) / 10 : 0;
+  for (const s of dStatMap.values()) s.activeRatePct = s.totalFunds > 0 ? Math.round((s.activeFunds / s.totalFunds) * 1000) / 10 : 0;
+
+  const districtPathsHtml = REGION9_DISTRICTS.map((dist) => {
+    const dk = `${dist.province}::${normDist(dist.district)}`;
+    const st = dStatMap.get(dk);
+    const total = st?.totalFunds ?? 0;
+    const rate = st?.activeRatePct ?? 0;
+    const inact = st?.inactiveTotal ?? 0;
+    return `<path class="map-dist" d="${dist.d}" fill="${mapFillActive(rate, total)}" data-key="${esc(dk)}" data-prov="${esc(dist.province)}" data-dist="${esc(st?.district || dist.district)}" data-fa="${mapFillActive(rate, total)}" data-fi="${mapFillInactive(inact, total)}"><title>อ.${esc(dist.district)} จ.${esc(dist.province)} — กองทุน ${total}, อนุมัติ ${rate.toFixed(1)}%, ขาด ${inact}</title></path>`;
+  }).join('');
+
+  const provinceOutlinesHtml = REGION9_PROVINCES.map(
+    (prov) => `<path class="map-prov-outline" d="${prov.d}" data-prov="${esc(prov.name)}" fill="none" stroke="#1c1917" stroke-width="1.3" stroke-opacity="0.85" pointer-events="none"></path>`,
+  ).join('');
+
+  const provincePathsHtml = REGION9_PROVINCES.map((prov) => {
+    const st = pStatMap.get(prov.name);
+    const total = st?.totalFunds ?? 0;
+    const rate = st?.activeRatePct ?? 0;
+    const inact = st?.inactiveTotal ?? 0;
+    return `<path class="map-prov" d="${prov.d}" fill="${mapFillActive(rate, total)}" data-key="${esc(prov.name)}" data-prov="${esc(prov.name)}" data-fa="${mapFillActive(rate, total)}" data-fi="${mapFillInactive(inact, total)}"><title>จ.${esc(prov.name)} — กองทุน ${total}, อนุมัติ ${rate.toFixed(1)}%, ขาด ${inact}</title></path>`;
+  }).join('');
+
+  const provinceLabelsHtml = REGION9_PROVINCES.map((prov) => {
+    const st = pStatMap.get(prov.name);
+    return `<g transform="translate(${prov.labelX},${prov.labelY})"><text text-anchor="middle" font-size="14" font-weight="600" fill="#0c0a09" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${esc(prov.name)}</text><text class="map-prov-sub mono" y="17" text-anchor="middle" font-size="12" fill="#1c1917" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-active="${st ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})` : ''}" data-inact="${st ? `ขาด ${st.inactiveTotal} / ${st.totalFunds}` : ''}" style="display:none">${st ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})` : ''}</text></g>`;
+  }).join('');
+
+  const mapStatsJson = JSON.stringify({
+    provinces: Object.fromEntries(pStatMap.entries()),
+    districts: Object.fromEntries(dStatMap.entries()),
+  }).replace(/</g, '\\u003c');
+
   return `<!doctype html>
 <html lang="th">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>แดชบอร์ด Care Plan กองทุน LTC เขต 9 — ShortKB</title>
+    <title>แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge</title>
     <meta name="description" content="ติดตามสถานะการดำเนินการ Care Plan กองทุน LTC เขต 9 นครราชสีมา ข้อมูล ณ ${esc(ds.asOf)} (${ds.totals.funds} กองทุน, ${ds.totals.units} หน่วยจัดบริการ)" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     ${bingSiteAuth ? `<meta name="msvalidate.01" content="${esc(bingSiteAuth)}" />` : ''}
     ${canonicalUrl ? `<link rel="canonical" href="${esc(canonicalUrl)}" />` : ''}
     ${baseUrl ? `<link rel="sitemap" type="application/xml" href="${esc(`${baseUrl}/sitemap.xml`)}" />` : ''}
-    <link rel="alternate" type="application/json" href="${esc(apiUrl)}" title="Care Plan JSON API for LINE OA" />
-    <link rel="alternate" type="text/plain" href="${esc(fundsTxtUrl)}" title="Care Plan Funds Text" />
-    <meta property="og:site_name" content="ShortKB" />
+    <meta property="og:site_name" content="NHSO9 Knowledge" />
     <meta property="og:locale" content="th_TH" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="แดชบอร์ด Care Plan กองทุน LTC เขต 9 — ShortKB" />
+    <meta property="og:title" content="แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge" />
     <meta property="og:description" content="ข้อมูล ณ ${esc(ds.asOf)} · ${ds.totals.funds} กองทุน LTC · ${ds.totals.units} หน่วยจัดบริการ ใน 4 จังหวัด เขต 9 นครราชสีมา" />
     ${canonicalUrl ? `<meta property="og:url" content="${esc(canonicalUrl)}" />` : ''}
     <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
@@ -273,23 +386,44 @@ export function renderCarePlanStaticHtml(
       .st-row.active td { background: #eff6ff; }
       .explorer { background: #fff; border: 1px solid #e7e5e4; border-radius: 12px; overflow: hidden; }
       .tabbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #e7e5e4; }
-      .tabs { display: inline-flex; gap: 4px; background: #f5f5f4; padding: 4px; border-radius: 8px; flex-wrap: wrap; }
-      .tab { border: 0; background: transparent; padding: 7px 12px; font-size: 13px; font-weight: 500; color: #57534e; border-radius: 6px; cursor: pointer; font-family: inherit; white-space: nowrap; }
+      .tabs { display: inline-flex; gap: 4px; background: #f5f5f4; padding: 4px; border-radius: 8px; flex-wrap: wrap; border: 1px solid #e7e5e4; }
+      .tab { border: 0; background: transparent; padding: 7px 12px; font-size: 13px; font-weight: 500; color: #57534e; border-radius: 6px; cursor: pointer; font-family: inherit; white-space: nowrap; transition: background-color 150ms ease, color 150ms ease; }
       .tab.active { background: #fff; color: #0c0a09; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+      .tab.active-blue { background: #1d4ed8; color: #fff; font-weight: 600; }
+      .tab.active-emerald { background: #047857; color: #fff; font-weight: 600; }
+      .tab.active-rose { background: #be123c; color: #fff; font-weight: 600; }
+      .grp-sep { width: 1px; height: 24px; background: #e7e5e4; display: inline-block; }
       .filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1.2fr 1fr auto; gap: 10px; padding: 14px 20px; background: #fafaf9; border-bottom: 1px solid #e7e5e4; }
       .filters input, .filters select { width: 100%; padding: 8px 10px; font-size: 13px; border: 1px solid #d6d3d1; border-radius: 7px; background: #fff; font-family: inherit; color: #1c1917; }
       .table-wrap { overflow-x: auto; }
       .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; border-top: 1px solid #e7e5e4; font-size: 12px; color: #57534e; }
-      .api-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px; }
-      .url-box { border: 1px solid #e7e5e4; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #fafaf9; }
-      .url-box a { font-family: "JetBrains Mono", monospace; font-size: 12px; color: #1d4ed8; word-break: break-all; }
-      .hidden-panel { display: none; }
       .js-on .hidden-by-js { display: none; }
+      .map-grid { display: grid; grid-template-columns: 8fr 4fr; gap: 20px; align-items: stretch; margin-top: 16px; }
+      .map-canvas { background: #faf9f6; border: 1px solid #e7e5e4; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; }
+      .map-svg { width: 100%; height: auto; max-height: 520px; display: block; user-select: none; }
+      .map-dist { stroke: #ffffff; stroke-width: 0.7; cursor: pointer; transition: opacity 150ms ease; }
+      .map-dist:hover { stroke: #0c0a09; stroke-width: 1.6; }
+      .map-dist.selected { stroke: #1d4ed8; stroke-width: 2.2; }
+      .map-dist.dimmed { opacity: 0.3; }
+      .map-prov { stroke: #ffffff; stroke-width: 1.4; cursor: pointer; transition: opacity 150ms ease; }
+      .map-prov:hover { stroke: #0c0a09; stroke-width: 2.2; }
+      .map-prov.selected { stroke: #1d4ed8; stroke-width: 2.8; }
+      .map-side { display: flex; flex-direction: column; gap: 14px; }
+      .map-box { border: 1px solid #e7e5e4; border-radius: 10px; padding: 16px; background: #fafaf9; }
+      .map-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid #e7e5e4; font-size: 13px; }
+      .map-dl dt { font-size: 11px; color: #57534e; }
+      .map-dl dd { margin: 2px 0 0; font-weight: 700; }
+      .hot-list { list-style: none; padding: 0; margin: 10px 0 0; }
+      .hot-list li { border-bottom: 1px solid #f5f5f4; }
+      .hot-list li:last-child { border-bottom: 0; }
+      .hot-btn { width: 100%; border: 0; background: transparent; padding: 8px 6px; margin: 0 -6px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; font-family: inherit; font-size: 13px; text-align: left; }
+      .hot-btn:hover { background: #f5f5f4; }
+      .hot-btn.selected { background: #eff6ff; color: #1e3a8a; }
       footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 36px; font-size: 12px; color: #57534e; }
       footer a { color: #1d4ed8; text-decoration: none; }
       @media (max-width: 960px) {
         .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .two-col, .api-grid { grid-template-columns: 1fr; }
+        .two-col, .map-grid { grid-template-columns: 1fr; }
         .filters { grid-template-columns: 1fr 1fr; }
       }
       @media (max-width: 560px) {
@@ -301,7 +435,7 @@ export function renderCarePlanStaticHtml(
   <body>
     <header class="topbar">
       <div class="topbar-in">
-        <a class="brand" href="${esc(homeHref)}">ShortKB</a>
+        <a class="brand" href="${esc(homeHref)}">NHSO9 Knowledge</a>
         <nav class="topnav" aria-label="เมนูหลัก">
           <a href="${esc(homeHref)}">คลังความรู้</a>
           <a href="${esc(canonicalUrl || './')}" class="active">Care Plan เขต 9</a>
@@ -316,7 +450,7 @@ export function renderCarePlanStaticHtml(
           <p class="kicker">สปสช. เขต 9 นครราชสีมา · ข้อมูล ณ ${esc(ds.asOf)} · อัปเดตจาก Google Sheets อัตโนมัติทุกวัน</p>
           <h1>${esc(ds.title)}</h1>
           <p class="muted" style="font-size:14px;margin:0;max-width:64ch">
-            ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${ds.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${ds.totals.units.toLocaleString()} หน่วย) รองรับทั้งผู้ใช้งานทั่วไป Microsoft 365 AI Agent และ LINE OA
+            ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${ds.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${ds.totals.units.toLocaleString()} หน่วย)
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -345,6 +479,48 @@ export function renderCarePlanStaticHtml(
           <div class="muted st-rose fw">ขาดการดำเนินการ (ต่อเนื่อง/68–70)</div>
           <div class="kpi-num mono">${ds.totals.inactiveTotal.toLocaleString()}</div>
           <div class="muted">${ds.totals.inactiveRatePct.toFixed(2)}% (ต่อเนื่อง: ${ds.totals.inactiveContinuous} · 68–70: ${ds.totals.inactive2568_2570})</div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="แผนที่สถานะ Care Plan รายพื้นที่">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <h2>แผนที่สถานะ Care Plan รายพื้นที่ (เขต 9 นครราชสีมา)</h2>
+            <p class="muted" style="margin:2px 0 0">ขอบเขตจริง 4 จังหวัด 88 อำเภอ · ชี้เมาส์เพื่อดูรายละเอียด หรือคลิกพื้นที่เพื่อกรองตารางด้านล่าง</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+            <div class="tabs" role="group" aria-label="เลือกระดับแผนที่">
+              <button type="button" class="tab active-blue" data-map-level="district">ระดับอำเภอ (88)</button>
+              <button type="button" class="tab" data-map-level="province">ระดับจังหวัด (4)</button>
+            </div>
+            <span class="grp-sep" aria-hidden="true"></span>
+            <div class="tabs" role="group" aria-label="เลือกตัวชี้วัดสีแผนที่">
+              <button type="button" class="tab active-emerald" data-map-metric="active">% อนุมัติปี 69–70</button>
+              <button type="button" class="tab" data-map-metric="inactive">จำนวนขาดดำเนินการ</button>
+            </div>
+            <button type="button" class="btn" id="btnClearMap" style="display:none;padding:5px 10px;font-size:12px">ล้างพื้นที่</button>
+          </div>
+        </div>
+        <div class="map-grid">
+          <div class="map-canvas">
+            <svg viewBox="${REGION9_MAP_VIEWBOX}" role="img" aria-label="แผนที่ขอบเขต 4 จังหวัด และ 88 อำเภอ เขต 9" class="map-svg" id="r9Map">
+              <g id="mapLayerDistricts">${districtPathsHtml}${provinceOutlinesHtml}</g>
+              <g id="mapLayerProvinces" style="display:none">${provincePathsHtml}</g>
+              <g pointer-events="none">${provinceLabelsHtml}</g>
+            </svg>
+            <div class="legend" id="mapLegend" style="margin-top:12px;padding-top:10px;border-top:1px solid #e7e5e4;justify-content:space-between"></div>
+          </div>
+          <div class="map-side">
+            <div class="map-box" id="mapInspector">
+              <div class="fw" style="font-size:14px">ภาพรวมเขต 9 นครราชสีมา</div>
+              <p class="muted" style="margin:6px 0 0">ชี้เมาส์หรือคลิกบนอำเภอ/จังหวัดในแผนที่เพื่อดูรายละเอียดรายพื้นที่ และกรองตารางด้านล่างอัตโนมัติ</p>
+            </div>
+            <div class="map-box" style="background:#fff;flex:1">
+              <div class="fw" style="font-size:14px" id="hotTitle">5 อำเภอควรติดตามในเขต 9</div>
+              <div class="muted" id="hotSub">เรียงตามร้อยละการอนุมัติต่ำที่สุด</div>
+              <ul class="hot-list" id="hotList"></ul>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -385,7 +561,6 @@ export function renderCarePlanStaticHtml(
           <div class="tabs" role="tablist">
             <button type="button" class="tab active" data-tab="funds">รายกองทุน LTC (${ds.totals.funds.toLocaleString()})</button>
             <button type="button" class="tab" data-tab="units">หน่วยจัดบริการ (${ds.totals.units.toLocaleString()})</button>
-            <button type="button" class="tab" data-tab="api">เชื่อม AI Agent &amp; LINE OA</button>
           </div>
           <span class="muted mono" id="matchCount">แสดงทั้งหมด ${ds.totals.funds.toLocaleString()} กองทุน</span>
         </div>
@@ -418,30 +593,11 @@ export function renderCarePlanStaticHtml(
           </div>
           <div class="pager" id="pagerUnits"></div>
         </div>
-
-        <div id="panelApi" class="hidden-panel">
-          <div class="api-grid">
-            <div>
-              <h2>URL สำหรับ AI Agent และ LINE OA</h2>
-              <p class="muted" style="margin:6px 0 14px">URL แบบ 2 ระดับใช้งานได้ตรงกับ Microsoft 365 Copilot Agent Builder และ LINE Messaging API</p>
-              <div class="url-box"><strong>หน้าแดชบอร์ด &amp; HTML (2 ระดับสำหรับ AI Agent)</strong><br/><a href="${esc(canonicalUrl || './')}">${esc(canonicalUrl || './')}</a></div>
-              <div class="url-box"><strong>JSON API สาธารณะ (สำหรับ LINE OA / Power Automate)</strong><br/><a href="${esc(apiUrl)}">${esc(apiUrl)}</a></div>
-              <div class="url-box"><strong>ข้อความสรุปกองทุน LTC (Plain Text)</strong><br/><a href="${esc(fundsTxtUrl)}">${esc(fundsTxtUrl)}</a></div>
-              <div class="url-box"><strong>ข้อความหน่วยจัดบริการ (Plain Text)</strong><br/><a href="${esc(unitsTxtUrl)}">${esc(unitsTxtUrl)}</a></div>
-            </div>
-            <div>
-              <h2>ทดสอบค้นหาคำตอบสำหรับ LINE OA</h2>
-              <p class="muted" style="margin:6px 0 10px">ลองพิมพ์ <code>03968</code>, <code>J0971</code> หรือชื่อตำบล/อำเภอ</p>
-              <input type="search" id="lineInput" value="03968" style="width:100%;padding:8px 10px;border:1px solid #d6d3d1;border-radius:7px;font-family:inherit;font-size:13px" />
-              <div id="lineOutput" style="margin-top:12px;display:grid;gap:8px"></div>
-            </div>
-          </div>
-        </div>
       </section>
     </main>
 
     <footer>
-      <a href="${esc(homeHref)}">กลับหน้าหลัก ShortKB</a> · <a href="${esc(baseUrl ? `${baseUrl}/sitemap.xml` : '../sitemap.xml')}">sitemap.xml</a> · <a href="${esc(apiUrl)}">care-plan-api.json</a>
+      <a href="${esc(homeHref)}">กลับหน้าหลัก NHSO9 Knowledge</a> · <a href="${esc(baseUrl ? `${baseUrl}/sitemap.xml` : '../sitemap.xml')}">sitemap.xml</a>
     </footer>
 
     <script>
@@ -465,7 +621,6 @@ export function renderCarePlanStaticHtml(
         var filterBar = document.getElementById('filterBar');
         var panelFunds = document.getElementById('panelFunds');
         var panelUnits = document.getElementById('panelUnits');
-        var panelApi = document.getElementById('panelApi');
         var pagerFunds = document.getElementById('pagerFunds');
         var pagerUnits = document.getElementById('pagerUnits');
 
@@ -520,7 +675,7 @@ export function renderCarePlanStaticHtml(
         }
 
         function render() {
-          Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+          Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (t) {
             t.classList.toggle('active', t.getAttribute('data-tab') === state.tab);
           });
           Array.prototype.forEach.call(document.querySelectorAll('.prov-btn'), function (b) {
@@ -531,11 +686,9 @@ export function renderCarePlanStaticHtml(
           });
           btnAllProv.style.display = state.prov ? 'inline-flex' : 'none';
           affSelect.style.display = state.tab === 'units' ? '' : 'none';
-          filterBar.style.display = state.tab === 'api' ? 'none' : 'grid';
+          filterBar.style.display = 'grid';
           panelFunds.style.display = state.tab === 'funds' ? 'block' : 'none';
           panelUnits.style.display = state.tab === 'units' ? 'block' : 'none';
-          panelApi.style.display = state.tab === 'api' ? 'block' : 'none';
-          if (state.tab === 'api') { matchCount.textContent = 'พร้อมเชื่อม LINE OA & AI Agent'; renderLinePreview(); return; }
 
           var isUnits = state.tab === 'units';
           var allRows = isUnits ? unitRows : fundRows;
@@ -552,31 +705,7 @@ export function renderCarePlanStaticHtml(
           renderPager(isUnits ? pagerUnits : pagerFunds, matched.length, state.page, totalPages);
         }
 
-        function renderLinePreview() {
-          var q = (document.getElementById('lineInput').value || '').trim().toLowerCase();
-          var out = document.getElementById('lineOutput');
-          if (!q) { out.innerHTML = '<div class="muted">พิมพ์คำค้นเพื่อดูตัวอย่างคำตอบ</div>'; return; }
-          var html = '';
-          var hits = 0;
-          for (var i = 0; i < unitRows.length && hits < 3; i++) {
-            if (unitTexts[i].indexOf(q) !== -1) {
-              var c = unitRows[i].children;
-              html += '<div class="card" style="padding:12px;font-size:13px"><strong>หน่วยจัดบริการ <span class="mono">' + c[0].textContent + '</span> ' + c[1].textContent + '</strong><div class="muted">' + c[2].textContent + ' · กองทุน ' + c[3].textContent + ' (' + c[4].textContent + ')</div><div style="margin-top:4px;font-weight:600">' + c[5].textContent + '</div></div>';
-              hits++;
-            }
-          }
-          var fhits = 0;
-          for (var j = 0; j < fundRows.length && fhits < 3; j++) {
-            if (fundTexts[j].indexOf(q) !== -1) {
-              var fc = fundRows[j].children;
-              html += '<div class="card" style="padding:12px;font-size:13px"><strong>กองทุน <span class="mono">' + fc[0].textContent + '</span> ' + fc[1].textContent + '</strong><div class="muted">' + fc[2].textContent + '</div><div style="margin-top:4px;font-weight:600">' + fc[3].textContent + '</div></div>';
-              fhits++;
-            }
-          }
-          out.innerHTML = html || '<div class="muted">ไม่พบข้อมูลสำหรับคำค้นนี้</div>';
-        }
-
-        Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (t) {
           t.addEventListener('click', function () { state.tab = t.getAttribute('data-tab'); state.page = 1; populateDistricts(); render(); });
         });
         Array.prototype.forEach.call(document.querySelectorAll('.prov-btn'), function (b) {
@@ -588,6 +717,7 @@ export function renderCarePlanStaticHtml(
             state.page = 1;
             populateDistricts();
             render();
+            renderMap();
           });
         });
         Array.prototype.forEach.call(document.querySelectorAll('.st-row'), function (r) {
@@ -599,18 +729,17 @@ export function renderCarePlanStaticHtml(
             render();
           });
         });
-        btnAllProv.addEventListener('click', function () { state.prov = ''; state.dist = ''; provSelect.value = ''; state.page = 1; populateDistricts(); render(); });
+        btnAllProv.addEventListener('click', function () { state.prov = ''; state.dist = ''; provSelect.value = ''; state.page = 1; populateDistricts(); render(); renderMap(); });
         qInput.addEventListener('input', function () { state.q = qInput.value; state.page = 1; render(); });
-        provSelect.addEventListener('change', function () { state.prov = provSelect.value; state.dist = ''; state.page = 1; populateDistricts(); render(); });
-        distSelect.addEventListener('change', function () { state.dist = distSelect.value; state.page = 1; render(); });
+        provSelect.addEventListener('change', function () { state.prov = provSelect.value; state.dist = ''; state.page = 1; populateDistricts(); render(); renderMap(); });
+        distSelect.addEventListener('change', function () { state.dist = distSelect.value; state.page = 1; render(); renderMap(); });
         catSelect.addEventListener('change', function () { state.cat = catSelect.value; state.page = 1; render(); });
         affSelect.addEventListener('change', function () { state.aff = affSelect.value; state.page = 1; render(); });
         btnReset.addEventListener('click', function () {
           state.q = ''; state.prov = ''; state.dist = ''; state.cat = ''; state.aff = ''; state.page = 1;
           qInput.value = ''; provSelect.value = ''; catSelect.value = ''; affSelect.value = '';
-          populateDistricts(); render();
+          populateDistricts(); render(); renderMap();
         });
-        document.getElementById('lineInput').addEventListener('input', renderLinePreview);
         document.getElementById('btnExportCsv').addEventListener('click', function () {
           var isUnits = state.tab === 'units';
           var matched = getFiltered(isUnits);
@@ -635,8 +764,136 @@ export function renderCarePlanStaticHtml(
           URL.revokeObjectURL(a.href);
         });
 
+        var MAP_DATA = ${mapStatsJson};
+        var mapLevel = 'district';
+        var mapMetric = 'active';
+        var mapHoveredKey = null;
+
+        var layerD = document.getElementById('mapLayerDistricts');
+        var layerP = document.getElementById('mapLayerProvinces');
+        var mapLegend = document.getElementById('mapLegend');
+        var mapInspector = document.getElementById('mapInspector');
+        var hotList = document.getElementById('hotList');
+        var hotTitle = document.getElementById('hotTitle');
+        var hotSub = document.getElementById('hotSub');
+        var btnClearMap = document.getElementById('btnClearMap');
+
+        function normD(s) { return String(s || '').replace('อำเภอ', '').replace('กิ่งอำเภอ', '').replace(/\\s+/g, '').trim(); }
+
+        function renderMapInspector() {
+          var st = null;
+          if (mapHoveredKey) {
+            st = mapLevel === 'province' ? MAP_DATA.provinces[mapHoveredKey] : MAP_DATA.districts[mapHoveredKey];
+          } else if (state.prov && state.dist) {
+            st = MAP_DATA.districts[state.prov + '::' + normD(state.dist)];
+          } else if (state.prov) {
+            st = MAP_DATA.provinces[state.prov];
+          }
+          if (!st) {
+            mapInspector.innerHTML = '<div class="fw" style="font-size:14px">ภาพรวมเขต 9 นครราชสีมา</div><p class="muted" style="margin:6px 0 0">ชี้เมาส์หรือคลิกบนอำเภอ/จังหวัดในแผนที่เพื่อดูรายละเอียดรายพื้นที่ และกรองตารางด้านล่างอัตโนมัติ</p>';
+            return;
+          }
+          var heading = st.district ? 'อ.' + st.district : 'จ.' + st.province;
+          var sub = st.district ? 'จังหวัด' + st.province : 'ภาพรวมระดับจังหวัด';
+          mapInspector.innerHTML = '<div class="muted">' + sub + '</div><div style="font-size:18px;font-weight:700;margin-top:2px">' + heading + '</div>' +
+            '<dl class="map-dl"><div><dt>กองทุนทั้งหมด</dt><dd class="mono">' + st.totalFunds.toLocaleString() + '</dd></div>' +
+            '<div><dt>หน่วยจัดบริการ</dt><dd class="mono">' + st.totalUnits.toLocaleString() + '</dd></div>' +
+            '<div><dt class="st-emerald">อนุมัติปี 69–70</dt><dd class="mono st-emerald">' + st.activeFunds + ' (' + st.activeRatePct.toFixed(1) + '%)</dd></div>' +
+            '<div><dt class="st-amber">CP 2568 สิ้นสุด 69</dt><dd class="mono st-amber">' + st.ending2569 + '</dd></div>' +
+            '<div style="grid-column:1 / -1;border-top:1px solid #e7e5e4;padding-top:8px"><dt class="st-rose">ขาดการดำเนินการรวม</dt><dd class="mono st-rose">' + st.inactiveTotal + ' <span class="muted" style="font-weight:400">(ต่อเนื่อง ' + st.inactiveContinuous + ' · 68–70: ' + st.inactive2568_2570 + ')</span></dd></div></dl>';
+        }
+
+        function renderMap() {
+          Array.prototype.forEach.call(document.querySelectorAll('[data-map-level]'), function (b) {
+            b.classList.toggle('active-blue', b.getAttribute('data-map-level') === mapLevel);
+          });
+          Array.prototype.forEach.call(document.querySelectorAll('[data-map-metric]'), function (b) {
+            var isAct = b.getAttribute('data-map-metric') === mapMetric;
+            b.classList.toggle('active-emerald', isAct && mapMetric === 'active');
+            b.classList.toggle('active-rose', isAct && mapMetric === 'inactive');
+          });
+          layerD.style.display = mapLevel === 'district' ? '' : 'none';
+          layerP.style.display = mapLevel === 'province' ? '' : 'none';
+          btnClearMap.style.display = (state.prov || state.dist) ? 'inline-flex' : 'none';
+
+          Array.prototype.forEach.call(document.querySelectorAll('.map-dist'), function (el) {
+            el.setAttribute('fill', mapMetric === 'active' ? el.getAttribute('data-fa') : el.getAttribute('data-fi'));
+            var isSel = state.prov === el.getAttribute('data-prov') && normD(state.dist) === normD(el.getAttribute('data-dist'));
+            el.classList.toggle('selected', isSel);
+            el.classList.toggle('dimmed', Boolean(state.prov) && state.prov !== el.getAttribute('data-prov'));
+          });
+          Array.prototype.forEach.call(document.querySelectorAll('.map-prov'), function (el) {
+            el.setAttribute('fill', mapMetric === 'active' ? el.getAttribute('data-fa') : el.getAttribute('data-fi'));
+            el.classList.toggle('selected', state.prov === el.getAttribute('data-prov') && !state.dist);
+          });
+          Array.prototype.forEach.call(document.querySelectorAll('.map-prov-outline'), function (el) {
+            var match = state.prov && state.prov === el.getAttribute('data-prov');
+            el.setAttribute('stroke', match ? '#1d4ed8' : '#1c1917');
+            el.setAttribute('stroke-width', match ? '2.2' : '1.3');
+          });
+          Array.prototype.forEach.call(document.querySelectorAll('.map-prov-sub'), function (el) {
+            el.style.display = mapLevel === 'province' ? '' : 'none';
+            el.textContent = mapMetric === 'active' ? el.getAttribute('data-active') : el.getAttribute('data-inact');
+          });
+
+          var legend = mapMetric === 'active'
+            ? { label: 'ร้อยละกองทุนอนุมัติปี 2569–2570:', items: [['#f87171','< 40%'],['#fcd34d','40–59%'],['#6ee7b7','60–74%'],['#10b981','75–89%'],['#047857','90–100%']] }
+            : { label: 'จำนวนกองทุนขาดดำเนินการ:', items: [['#a7f3d0','0 แห่ง'],['#fde68a','1–2'],['#fbbf24','3–5'],['#f97316','6–9'],['#dc2626','10+']] };
+          mapLegend.innerHTML = '<strong>' + legend.label + '</strong><span style="display:flex;flex-wrap:wrap;gap:10px">' + legend.items.map(function (it) {
+            return '<span><span class="swatch" style="background:' + it[0] + ';border:1px solid rgba(0,0,0,0.1)"></span>' + it[1] + '</span>';
+          }).join('') + '</span>';
+
+          hotTitle.textContent = state.prov ? '5 อำเภอควรติดตาม (จ.' + state.prov + ')' : '5 อำเภอควรติดตามในเขต 9';
+          hotSub.textContent = mapMetric === 'inactive' ? 'เรียงตามจำนวนกองทุนขาดดำเนินการมากที่สุด' : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด';
+          var dList = Object.keys(MAP_DATA.districts).map(function (k) { return { key: k, v: MAP_DATA.districts[k] }; })
+            .filter(function (x) { return !state.prov || x.v.province === state.prov; });
+          dList.sort(function (a, b) {
+            return mapMetric === 'inactive'
+              ? (b.v.inactiveTotal - a.v.inactiveTotal) || (a.v.activeRatePct - b.v.activeRatePct)
+              : (a.v.activeRatePct - b.v.activeRatePct) || (b.v.inactiveTotal - a.v.inactiveTotal);
+          });
+          hotList.innerHTML = dList.slice(0, 5).map(function (x) {
+            var sel = state.prov === x.v.province && normD(state.dist) === normD(x.v.district);
+            return '<li><button type="button" class="hot-btn' + (sel ? ' selected' : '') + '" data-hp="' + x.v.province + '" data-hd="' + x.v.district + '"><span><strong>อ.' + x.v.district + '</strong> <span class="muted">' + x.v.province + '</span></span><span class="mono" style="font-size:12px"><span class="st-rose fw">ขาด ' + x.v.inactiveTotal + '</span> / ' + x.v.activeRatePct.toFixed(0) + '%</span></button></li>';
+          }).join('');
+          Array.prototype.forEach.call(hotList.querySelectorAll('.hot-btn'), function (b) {
+            b.addEventListener('click', function () {
+              var hp = b.getAttribute('data-hp'), hd = b.getAttribute('data-hd');
+              if (state.prov === hp && state.dist === hd) { state.dist = ''; } else { state.prov = hp; state.dist = hd; }
+              provSelect.value = state.prov; populateDistricts(); distSelect.value = state.dist; state.page = 1; render(); renderMap();
+            });
+          });
+          renderMapInspector();
+        }
+
+        Array.prototype.forEach.call(document.querySelectorAll('[data-map-level]'), function (b) {
+          b.addEventListener('click', function () { mapLevel = b.getAttribute('data-map-level'); mapHoveredKey = null; renderMap(); });
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-map-metric]'), function (b) {
+          b.addEventListener('click', function () { mapMetric = b.getAttribute('data-map-metric'); renderMap(); });
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.map-dist'), function (el) {
+          el.addEventListener('mouseenter', function () { mapHoveredKey = el.getAttribute('data-key'); renderMapInspector(); });
+          el.addEventListener('click', function () {
+            var p = el.getAttribute('data-prov'), d = el.getAttribute('data-dist');
+            if (state.prov === p && normD(state.dist) === normD(d)) { state.dist = ''; } else { state.prov = p; state.dist = d; }
+            provSelect.value = state.prov; populateDistricts(); distSelect.value = state.dist; state.page = 1; render(); renderMap();
+          });
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.map-prov'), function (el) {
+          el.addEventListener('mouseenter', function () { mapHoveredKey = el.getAttribute('data-key'); renderMapInspector(); });
+          el.addEventListener('click', function () {
+            var p = el.getAttribute('data-prov');
+            state.prov = state.prov === p ? '' : p; state.dist = '';
+            provSelect.value = state.prov; populateDistricts(); distSelect.value = ''; state.page = 1; render(); renderMap();
+          });
+        });
+        document.getElementById('r9Map').addEventListener('mouseleave', function () { mapHoveredKey = null; renderMapInspector(); });
+        btnClearMap.addEventListener('click', function () { state.prov = ''; state.dist = ''; provSelect.value = ''; populateDistricts(); distSelect.value = ''; state.page = 1; render(); renderMap(); });
+
         populateDistricts();
         render();
+        renderMap();
       })();
     </script>
   </body>

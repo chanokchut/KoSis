@@ -113,15 +113,15 @@ function AppContent() {
     setRoute(nextRoute);
     setTagFilter(queryPart ? getQueryTag(`?${queryPart}`) : '');
     if (nextRoute.name === 'home') {
-      document.title = 'ShortKB — Public Knowledge Hub for Copilot Chat';
+      document.title = 'NHSO9 Knowledge — Public Knowledge Hub for Copilot Chat';
     } else if (nextRoute.name === 'care-plan') {
-      document.title = 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — ShortKB';
+      document.title = 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge';
     } else if (nextRoute.name === 'all') {
-      document.title = 'สารบัญความรู้ทั้งหมด — ShortKB';
+      document.title = 'สารบัญความรู้ทั้งหมด — NHSO9 Knowledge';
     } else if (nextRoute.name === 'copilot') {
-      document.title = 'วิธีเชื่อมต่อ Copilot & AI Search — ShortKB';
+      document.title = 'วิธีเชื่อมต่อ Copilot & AI Search — NHSO9 Knowledge';
     } else if (nextRoute.name === 'studio') {
-      document.title = 'สตูดิโอจัดการความรู้ — ShortKB';
+      document.title = 'สตูดิโอจัดการความรู้ — NHSO9 Knowledge';
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -173,7 +173,7 @@ function AppContent() {
         )}
 
         {route.name === 'care-plan' && (
-          <CarePlanDashboardView origin={origin} />
+          <CarePlanDashboardView />
         )}
 
         {route.name === 'all' && (
@@ -215,7 +215,7 @@ function AppContent() {
 
       <footer className="border-t border-stone-200 bg-white mt-16">
         <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
-          <p>ShortKB — Public Short-Path Knowledge Hub for Microsoft Copilot Chat</p>
+          <p>NHSO9 Knowledge — Public Short-Path Knowledge Hub for Microsoft Copilot Chat</p>
           <div className="flex items-center gap-4 font-mono">
             <a href="/llms.txt" target="_blank" rel="noreferrer" className="hover:text-stone-900">
               /llms.txt

@@ -1,0 +1,540 @@
+import { useMemo, useState } from 'react';
+import {
+  REGION9_DISTRICTS,
+  REGION9_MAP_VIEWBOX,
+  REGION9_PROVINCES,
+} from '../data/region9Map';
+import type { CarePlanDataset } from '../types/carePlan';
+
+export type MapLevel = 'district' | 'province';
+export type MapMetric = 'active_rate' | 'inactive_count';
+
+interface AreaStats {
+  key: string;
+  province: string;
+  district?: string;
+  totalFunds: number;
+  totalUnits: number;
+  activeFunds: number;
+  ending2569: number;
+  inactiveContinuous: number;
+  inactive2568_2570: number;
+  inactiveTotal: number;
+  activeRatePct: number;
+}
+
+function normalizeDistrict(name: string): string {
+  return name.replace('อำเภอ', '').replace('กิ่งอำเภอ', '').replace(/\s+/g, '').trim();
+}
+
+function getFillColor(stats: AreaStats | undefined, metric: MapMetric): string {
+  if (!stats || stats.totalFunds === 0) return '#E7E5E4';
+  if (metric === 'active_rate') {
+    const r = stats.activeRatePct;
+    if (r >= 90) return '#047857';
+    if (r >= 75) return '#10B981';
+    if (r >= 60) return '#6EE7B7';
+    if (r >= 40) return '#FCD34D';
+    return '#F87171';
+  }
+  const n = stats.inactiveTotal;
+  if (n === 0) return '#A7F3D0';
+  if (n <= 2) return '#FDE68A';
+  if (n <= 5) return '#FBBF24';
+  if (n <= 9) return '#F97316';
+  return '#DC2626';
+}
+
+interface CarePlanMapProps {
+  dataset: CarePlanDataset;
+  selectedProvince: string;
+  selectedDistrict: string;
+  onSelectProvince: (province: string) => void;
+  onSelectDistrict: (province: string, district: string) => void;
+  onClearSelection: () => void;
+}
+
+export function CarePlanMap({
+  dataset,
+  selectedProvince,
+  selectedDistrict,
+  onSelectProvince,
+  onSelectDistrict,
+  onClearSelection,
+}: CarePlanMapProps) {
+  const [level, setLevel] = useState<MapLevel>('district');
+  const [metric, setMetric] = useState<MapMetric>('active_rate');
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+
+  const { provinceStats, districtStats } = useMemo(() => {
+    const pMap = new Map<string, AreaStats>();
+    const dMap = new Map<string, AreaStats>();
+
+    for (const f of dataset.funds) {
+      let ps = pMap.get(f.province);
+      if (!ps) {
+        ps = {
+          key: f.province,
+          province: f.province,
+          totalFunds: 0,
+          totalUnits: 0,
+          activeFunds: 0,
+          ending2569: 0,
+          inactiveContinuous: 0,
+          inactive2568_2570: 0,
+          inactiveTotal: 0,
+          activeRatePct: 0,
+        };
+        pMap.set(f.province, ps);
+      }
+      ps.totalFunds++;
+      if (f.statusCategory === 'approved_2569' || f.statusCategory === 'approved_2570') ps.activeFunds++;
+      else if (f.statusCategory === 'ending_2569') ps.ending2569++;
+      else if (f.statusCategory === 'inactive_continuous') {
+        ps.inactiveContinuous++;
+        ps.inactiveTotal++;
+      } else if (f.statusCategory === 'inactive_2568_2570') {
+        ps.inactive2568_2570++;
+        ps.inactiveTotal++;
+      }
+
+      const dKey = `${f.province}::${normalizeDistrict(f.district)}`;
+      let ds = dMap.get(dKey);
+      if (!ds) {
+        ds = {
+          key: dKey,
+          province: f.province,
+          district: f.district,
+          totalFunds: 0,
+          totalUnits: 0,
+          activeFunds: 0,
+          ending2569: 0,
+          inactiveContinuous: 0,
+          inactive2568_2570: 0,
+          inactiveTotal: 0,
+          activeRatePct: 0,
+        };
+        dMap.set(dKey, ds);
+      }
+      ds.totalFunds++;
+      if (f.statusCategory === 'approved_2569' || f.statusCategory === 'approved_2570') ds.activeFunds++;
+      else if (f.statusCategory === 'ending_2569') ds.ending2569++;
+      else if (f.statusCategory === 'inactive_continuous') {
+        ds.inactiveContinuous++;
+        ds.inactiveTotal++;
+      } else if (f.statusCategory === 'inactive_2568_2570') {
+        ds.inactive2568_2570++;
+        ds.inactiveTotal++;
+      }
+    }
+
+    for (const u of dataset.units) {
+      const ps = pMap.get(u.province);
+      if (ps) ps.totalUnits++;
+      const dKey = `${u.province}::${normalizeDistrict(u.district)}`;
+      const ds = dMap.get(dKey);
+      if (ds) ds.totalUnits++;
+    }
+
+    for (const s of pMap.values()) {
+      s.activeRatePct = s.totalFunds > 0 ? Math.round((s.activeFunds / s.totalFunds) * 1000) / 10 : 0;
+    }
+    for (const s of dMap.values()) {
+      s.activeRatePct = s.totalFunds > 0 ? Math.round((s.activeFunds / s.totalFunds) * 1000) / 10 : 0;
+    }
+
+    return { provinceStats: pMap, districtStats: dMap };
+  }, [dataset]);
+
+  const activeStats = useMemo<AreaStats | null>(() => {
+    if (hoveredKey) {
+      return level === 'province'
+        ? provinceStats.get(hoveredKey) || null
+        : districtStats.get(hoveredKey) || null;
+    }
+    if (selectedProvince && selectedDistrict) {
+      return districtStats.get(`${selectedProvince}::${normalizeDistrict(selectedDistrict)}`) || null;
+    }
+    if (selectedProvince) {
+      return provinceStats.get(selectedProvince) || null;
+    }
+    return null;
+  }, [hoveredKey, level, provinceStats, districtStats, selectedProvince, selectedDistrict]);
+
+  const spotlightDistricts = useMemo(() => {
+    const list = Array.from(districtStats.values()).filter(
+      (s) => !selectedProvince || s.province === selectedProvince,
+    );
+    if (metric === 'inactive_count') {
+      return list
+        .sort((a, b) => b.inactiveTotal - a.inactiveTotal || a.activeRatePct - b.activeRatePct)
+        .slice(0, 5);
+    }
+    return list
+      .sort((a, b) => a.activeRatePct - b.activeRatePct || b.inactiveTotal - a.inactiveTotal)
+      .slice(0, 5);
+  }, [districtStats, selectedProvince, metric]);
+
+  const legendItems =
+    metric === 'active_rate'
+      ? [
+          { color: '#F87171', label: '< 40%' },
+          { color: '#FCD34D', label: '40–59%' },
+          { color: '#6EE7B7', label: '60–74%' },
+          { color: '#10B981', label: '75–89%' },
+          { color: '#047857', label: '90–100%' },
+        ]
+      : [
+          { color: '#A7F3D0', label: '0 แห่ง' },
+          { color: '#FDE68A', label: '1–2 แห่ง' },
+          { color: '#FBBF24', label: '3–5 แห่ง' },
+          { color: '#F97316', label: '6–9 แห่ง' },
+          { color: '#DC2626', label: '10+ แห่ง' },
+        ];
+
+  const hasSelection = Boolean(selectedProvince || selectedDistrict);
+
+  return (
+    <section
+      aria-label="แผนที่พื้นที่ Care Plan กองทุน LTC เขต 9"
+      className="bg-white border border-stone-200 rounded-xl p-5 sm:p-6 space-y-5"
+    >
+      {/* Map Controls */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-base font-semibold text-stone-900">
+            แผนที่สถานะ Care Plan รายพื้นที่ (เขต 9 นครราชสีมา)
+          </h2>
+          <p className="text-xs text-stone-500 mt-0.5">
+            ขอบเขตจริง 4 จังหวัด 88 อำเภอ · ชี้เมาส์เพื่อดูรายละเอียด หรือคลิกพื้นที่เพื่อกรองตารางด้านล่าง
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div
+            role="group"
+            aria-label="เลือกระดับแผนที่"
+            className="inline-flex items-center gap-1 p-1 bg-stone-100 border border-stone-200 rounded-lg"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setLevel('district');
+                setHoveredKey(null);
+              }}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                level === 'district'
+                  ? 'bg-blue-700 text-white shadow-xs'
+                  : 'text-stone-600 hover:text-blue-800 hover:bg-white/80'
+              }`}
+            >
+              ระดับอำเภอ (88)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLevel('province');
+                setHoveredKey(null);
+              }}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                level === 'province'
+                  ? 'bg-blue-700 text-white shadow-xs'
+                  : 'text-stone-600 hover:text-blue-800 hover:bg-white/80'
+              }`}
+            >
+              ระดับจังหวัด (4)
+            </button>
+          </div>
+
+          <span className="hidden sm:block w-px h-6 bg-stone-200" aria-hidden="true" />
+
+          <div
+            role="group"
+            aria-label="เลือกตัวชี้วัดสีแผนที่"
+            className="inline-flex items-center gap-1 p-1 bg-stone-100 border border-stone-200 rounded-lg"
+          >
+            <button
+              type="button"
+              onClick={() => setMetric('active_rate')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                metric === 'active_rate'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'text-stone-600 hover:text-emerald-800 hover:bg-white/80'
+              }`}
+            >
+              % อนุมัติปี 69–70
+            </button>
+            <button
+              type="button"
+              onClick={() => setMetric('inactive_count')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                metric === 'inactive_count'
+                  ? 'bg-rose-700 text-white shadow-xs'
+                  : 'text-stone-600 hover:text-rose-800 hover:bg-white/80'
+              }`}
+            >
+              จำนวนขาดดำเนินการ
+            </button>
+          </div>
+
+          {hasSelection && (
+            <button
+              type="button"
+              onClick={onClearSelection}
+              className="px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              ล้างพื้นที่ที่เลือก
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Map + Inspector Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* SVG Map Canvas */}
+        <div className="lg:col-span-8 bg-[#FAF9F6] border border-stone-200 rounded-lg p-3 sm:p-4 flex flex-col justify-between">
+          <div className="w-full overflow-hidden">
+            <svg
+              viewBox={REGION9_MAP_VIEWBOX}
+              role="img"
+              aria-label="แผนที่ขอบเขต 4 จังหวัด และ 88 อำเภอ ในเขต 9 นครราชสีมา"
+              className="w-full h-auto max-h-[520px] block select-none"
+              onMouseLeave={() => setHoveredKey(null)}
+            >
+              {level === 'district' ? (
+                <g>
+                  {REGION9_DISTRICTS.map((dist) => {
+                    const key = `${dist.province}::${normalizeDistrict(dist.district)}`;
+                    const st = districtStats.get(key);
+                    const isSelected =
+                      selectedProvince === dist.province &&
+                      normalizeDistrict(selectedDistrict) === normalizeDistrict(dist.district);
+                    const isHovered = hoveredKey === key;
+                    const dimmed =
+                      Boolean(selectedProvince) && selectedProvince !== dist.province && !isHovered;
+                    return (
+                      <path
+                        key={dist.code}
+                        d={dist.d}
+                        fill={getFillColor(st, metric)}
+                        fillOpacity={dimmed ? 0.3 : 1}
+                        stroke={isSelected ? '#1D4ED8' : isHovered ? '#0C0A09' : '#FFFFFF'}
+                        strokeWidth={isSelected ? 2.2 : isHovered ? 1.6 : 0.7}
+                        className="cursor-pointer transition-opacity duration-150"
+                        onMouseEnter={() => setHoveredKey(key)}
+                        onClick={() => onSelectDistrict(dist.province, dist.district)}
+                      >
+                        <title>
+                          {`อ.${dist.district} จ.${dist.province} — กองทุน ${st?.totalFunds ?? 0}, อนุมัติ ${st?.activeRatePct.toFixed(1) ?? '0.0'}%, ขาดดำเนินการ ${st?.inactiveTotal ?? 0}`}
+                        </title>
+                      </path>
+                    );
+                  })}
+                  {/* Crisp outer province boundaries */}
+                  {REGION9_PROVINCES.map((prov) => (
+                    <path
+                      key={`outline-${prov.code}`}
+                      d={prov.d}
+                      fill="none"
+                      stroke={selectedProvince === prov.name ? '#1D4ED8' : '#1C1917'}
+                      strokeWidth={selectedProvince === prov.name ? 2.2 : 1.3}
+                      strokeOpacity={selectedProvince && selectedProvince !== prov.name ? 0.45 : 0.85}
+                      pointerEvents="none"
+                    />
+                  ))}
+                </g>
+              ) : (
+                <g>
+                  {REGION9_PROVINCES.map((prov) => {
+                    const st = provinceStats.get(prov.name);
+                    const isSelected = selectedProvince === prov.name && !selectedDistrict;
+                    const isHovered = hoveredKey === prov.name;
+                    return (
+                      <path
+                        key={prov.code}
+                        d={prov.d}
+                        fill={getFillColor(st, metric)}
+                        stroke={isSelected ? '#1D4ED8' : isHovered ? '#0C0A09' : '#FFFFFF'}
+                        strokeWidth={isSelected ? 2.8 : isHovered ? 2.2 : 1.4}
+                        className="cursor-pointer transition-opacity duration-150"
+                        onMouseEnter={() => setHoveredKey(prov.name)}
+                        onClick={() => onSelectProvince(prov.name)}
+                      >
+                        <title>
+                          {`จ.${prov.name} — กองทุน ${st?.totalFunds ?? 0}, อนุมัติ ${st?.activeRatePct.toFixed(1) ?? '0.0'}%, ขาดดำเนินการ ${st?.inactiveTotal ?? 0}`}
+                        </title>
+                      </path>
+                    );
+                  })}
+                </g>
+              )}
+
+              {/* Province Labels */}
+              <g pointerEvents="none">
+                {REGION9_PROVINCES.map((prov) => {
+                  const st = provinceStats.get(prov.name);
+                  return (
+                    <g key={`lbl-${prov.code}`} transform={`translate(${prov.labelX}, ${prov.labelY})`}>
+                      <text
+                        textAnchor="middle"
+                        className="font-semibold"
+                        fontSize="14"
+                        fill="#0C0A09"
+                        stroke="#FFFFFF"
+                        strokeWidth="3.5"
+                        strokeLinejoin="round"
+                        paintOrder="stroke"
+                      >
+                        {prov.name}
+                      </text>
+                      {level === 'province' && st && (
+                        <text
+                          y="17"
+                          textAnchor="middle"
+                          fontSize="12"
+                          fill="#1C1917"
+                          stroke="#FFFFFF"
+                          strokeWidth="3"
+                          strokeLinejoin="round"
+                          paintOrder="stroke"
+                          className="font-mono"
+                        >
+                          {metric === 'active_rate'
+                            ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})`
+                            : `ขาด ${st.inactiveTotal} / ${st.totalFunds}`}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
+            </svg>
+          </div>
+
+          {/* Color Legend */}
+          <div className="mt-3 pt-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">
+            <span className="font-medium text-stone-700">
+              {metric === 'active_rate' ? 'ร้อยละกองทุนอนุมัติ CP ปี 2569–2570:' : 'จำนวนกองทุนขาดดำเนินการ (ต่อเนื่อง/68–70):'}
+            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              {legendItems.map((item) => (
+                <span key={item.label} className="inline-flex items-center gap-1.5 tabular-nums">
+                  <span
+                    className="w-3 h-3 rounded-xs border border-black/10"
+                    style={{ backgroundColor: item.color }}
+                    aria-hidden="true"
+                  />
+                  {item.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Side Inspector + Hotspot Priority List */}
+        <div className="lg:col-span-4 flex flex-col gap-4">
+          <div className="border border-stone-200 rounded-lg p-4 bg-stone-50/60">
+            {activeStats ? (
+              <div className="space-y-3">
+                <div>
+                  <p className="text-xs text-stone-500">
+                    {activeStats.district ? `จังหวัด${activeStats.province}` : 'ภาพรวมระดับจังหวัด'}
+                  </p>
+                  <h3 className="text-lg font-bold text-stone-900">
+                    {activeStats.district ? `อ.${activeStats.district}` : `จ.${activeStats.province}`}
+                  </h3>
+                </div>
+
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm border-t border-stone-200 pt-3">
+                  <div>
+                    <dt className="text-xs text-stone-500">กองทุนทั้งหมด</dt>
+                    <dd className="font-mono tabular-nums font-bold text-stone-900">
+                      {activeStats.totalFunds.toLocaleString()}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-stone-500">หน่วยจัดบริการ</dt>
+                    <dd className="font-mono tabular-nums font-bold text-stone-900">
+                      {activeStats.totalUnits.toLocaleString()}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-emerald-800">อนุมัติปี 69–70</dt>
+                    <dd className="font-mono tabular-nums font-semibold text-emerald-800">
+                      {activeStats.activeFunds} ({activeStats.activeRatePct.toFixed(1)}%)
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-amber-800">CP 2568 สิ้นสุด 69</dt>
+                    <dd className="font-mono tabular-nums font-semibold text-amber-800">
+                      {activeStats.ending2569}
+                    </dd>
+                  </div>
+                  <div className="col-span-2 pt-1 border-t border-stone-200 flex items-baseline justify-between">
+                    <dt className="text-xs text-rose-800">ขาดการดำเนินการรวม</dt>
+                    <dd className="font-mono tabular-nums font-bold text-rose-800">
+                      {activeStats.inactiveTotal}{' '}
+                      <span className="text-xs font-normal text-stone-500">
+                        (ต่อเนื่อง {activeStats.inactiveContinuous} · 68–70: {activeStats.inactive2568_2570})
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            ) : (
+              <div className="space-y-1.5 py-2">
+                <p className="text-sm font-semibold text-stone-900">ภาพรวมเขต 9 นครราชสีมา</p>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  ชี้เมาส์หรือคลิกบนอำเภอ/จังหวัดในแผนที่เพื่อดูรายละเอียดรายพื้นที่ และกรองตารางรายชื่อกองทุนหรือหน่วยจัดบริการด้านล่างอัตโนมัติ
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="border border-stone-200 rounded-lg p-4 flex-1 flex flex-col">
+            <h3 className="text-sm font-semibold text-stone-900">
+              {selectedProvince ? `5 อำเภอควรติดตาม (จ.${selectedProvince})` : '5 อำเภอควรติดตามในเขต 9'}
+            </h3>
+            <p className="text-xs text-stone-500 mt-0.5 mb-3">
+              {metric === 'inactive_count'
+                ? 'เรียงตามจำนวนกองทุนขาดดำเนินการมากที่สุด'
+                : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด'}
+            </p>
+            <ul className="divide-y divide-stone-100 flex-1">
+              {spotlightDistricts.map((d) => {
+                const isSelected =
+                  selectedProvince === d.province &&
+                  normalizeDistrict(selectedDistrict) === normalizeDistrict(d.district || '');
+                return (
+                  <li key={d.key}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectDistrict(d.province, d.district || '')}
+                      onMouseEnter={() => {
+                        if (level === 'district') setHoveredKey(d.key);
+                      }}
+                      onMouseLeave={() => setHoveredKey(null)}
+                      className={`w-full text-left py-2 px-2 -mx-2 rounded-md flex items-center justify-between gap-2 text-sm transition-colors cursor-pointer ${
+                        isSelected ? 'bg-blue-50 text-blue-900' : 'hover:bg-stone-50 text-stone-800'
+                      }`}
+                    >
+                      <span className="truncate">
+                        <span className="font-medium">อ.{d.district}</span>
+                        <span className="text-xs text-stone-500 ml-1.5">{d.province}</span>
+                      </span>
+                      <span className="font-mono tabular-nums text-xs whitespace-nowrap shrink-0">
+                        <span className="text-rose-800 font-semibold">ขาด {d.inactiveTotal}</span>
+                        <span className="text-stone-400 mx-1">/</span>
+                        <span className="text-stone-700">{d.activeRatePct.toFixed(0)}%</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

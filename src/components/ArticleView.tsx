@@ -71,7 +71,7 @@ function getHydratedArticle(slug: string): { article: KnowledgeArticle | null; n
 
 function syncDocumentHead(article: KnowledgeArticle, origin: string) {
   if (typeof document === 'undefined') return;
-  document.title = `${article.title} — ShortKB`;
+  document.title = `${article.title} — NHSO9 Knowledge`;
   const descEl = document.querySelector('meta[name="description"]');
   if (descEl && article.summary) descEl.setAttribute('content', article.summary);
   let canonEl = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;

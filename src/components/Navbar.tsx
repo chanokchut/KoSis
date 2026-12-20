@@ -42,7 +42,7 @@ export function Navbar({ route, isSignedIn, onNavigate, onPrimaryAction }: Navba
           onClick={(e) => handleLink(e, '/')}
           className="text-xl font-bold tracking-tight text-stone-900 whitespace-nowrap shrink-0"
         >
-          ShortKB
+          NHSO9 Knowledge
         </a>
 
         {/* Zone 2: 4 concise single-line text nav links */}
