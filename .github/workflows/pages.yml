@@ -13,7 +13,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: "pages-v2"
   cancel-in-progress: false
 
 jobs:
@@ -33,7 +33,7 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Install build script dependencies
-        run: npm install --no-save marked tsx
+        npm install --no-save --legacy-peer-deps marked tsx
 
       - name: Build static HTML from public Firestore data
         env:
