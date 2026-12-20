@@ -2,6 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
+import { fetchCarePlanDataset } from '../src/lib/carePlanData.ts';
+import {
+  renderCarePlanFundsMarkdown,
+  renderCarePlanStaticHtml,
+  renderCarePlanUnitsMarkdown,
+} from './build-care-plan-static.ts';
+import type { CarePlanDataset } from '../src/types/carePlan.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -9,7 +16,19 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const OUT_DIR = path.resolve(ROOT_DIR, 'gh-pages-dist');
 const INDEXNOW_KEY = 'shortkb2026indexnowkey9a8b7c6d5e4f';
 const BING_SITE_AUTH = (process.env.BING_SITE_AUTH || '').replace(/[^a-zA-Z0-9_-]/g, '').trim();
-const RESERVED_SLUGS = new Set(['k', 'index', 'sitemap', 'robots', 'llms', 'bingsiteauth', INDEXNOW_KEY]);
+const RESERVED_SLUGS = new Set([
+  'k',
+  'index',
+  'sitemap',
+  'robots',
+  'llms',
+  'bingsiteauth',
+  'care-plan',
+  'care-plan-api',
+  'care-plan-funds',
+  'care-plan-units',
+  INDEXNOW_KEY,
+]);
 
 interface FaqItem {
   q: string;
@@ -345,16 +364,26 @@ function renderArticlePage(article: PublicArticle, baseUrl: string): string {
 `;
 }
 
-function renderIndexPage(articles: PublicArticle[], baseUrl: string): string {
+function renderIndexPage(
+  articles: PublicArticle[],
+  baseUrl: string,
+  carePlan: CarePlanDataset | null,
+): string {
   const canonicalUrl = baseUrl ? `${baseUrl}/` : '';
-  const items = articles
-    .map((a) => {
+  const carePlanCard = carePlan
+    ? `<li><a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : './care-plan/')}">${escapeHtml(carePlan.title)}</a><p class="meta">แดชบอร์ด · <code>/care-plan/</code> · ข้อมูล ณ ${escapeHtml(carePlan.asOf)} · ${carePlan.totals.funds} กองทุน · ${carePlan.totals.units} หน่วยจัดบริการ</p><p>ติดตามสถานะการจัดทำ Care Plan แยกรายจังหวัด รายกองทุน และหน่วยจัดบริการ พร้อม JSON API สำหรับ LINE OA และ AI Agent</p></li>`
+    : '';
+  const items = [
+    carePlanCard,
+    ...articles.map((a) => {
       const pathPrefix = RESERVED_SLUGS.has(a.slug) ? `/k/${a.slug}/` : `/${a.slug}/`;
       const href = baseUrl ? `${baseUrl}${pathPrefix}` : `.${pathPrefix}`;
       const updated = a.updatedAt ? ` · อัปเดต ${escapeHtml(a.updatedAt.slice(0, 10))}` : '';
       const tags = a.hashtags.length > 0 ? ` · ${a.hashtags.map((t) => `#${escapeHtml(t)}`).join(' ')}` : '';
       return `<li><a href="${escapeHtml(href)}">${escapeHtml(a.title)}</a><p class="meta">${escapeHtml(a.category)} · <code>${escapeHtml(pathPrefix)}</code>${updated}${tags}</p><p>${escapeHtml(a.summary)}</p></li>`;
-    })
+    }),
+  ]
+    .filter(Boolean)
     .join('\n      ');
 
   return `<!doctype html>
@@ -391,13 +420,30 @@ function renderIndexPage(articles: PublicArticle[], baseUrl: string): string {
 async function main() {
   const baseUrl = getBaseUrl();
   const articles = await fetchPublicArticles();
+  let carePlan: CarePlanDataset | null = null;
+  try {
+    carePlan = await fetchCarePlanDataset();
+  } catch (err) {
+    console.warn('Warning: could not fetch Care Plan Google Sheet:', err instanceof Error ? err.message : err);
+  }
 
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.mkdirSync(path.join(OUT_DIR, 'k'), { recursive: true });
 
   fs.writeFileSync(path.join(OUT_DIR, '.nojekyll'), '');
   fs.writeFileSync(path.join(OUT_DIR, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
-  fs.writeFileSync(path.join(OUT_DIR, 'index.html'), renderIndexPage(articles, baseUrl), 'utf8');
+  fs.writeFileSync(path.join(OUT_DIR, 'index.html'), renderIndexPage(articles, baseUrl, carePlan), 'utf8');
+
+  if (carePlan) {
+    const carePlanDir = path.join(OUT_DIR, 'care-plan');
+    fs.mkdirSync(carePlanDir, { recursive: true });
+    const carePlanHtml = renderCarePlanStaticHtml(carePlan, baseUrl, BING_SITE_AUTH);
+    fs.writeFileSync(path.join(carePlanDir, 'index.html'), carePlanHtml, 'utf8');
+    fs.writeFileSync(path.join(OUT_DIR, 'care-plan.html'), carePlanHtml, 'utf8');
+    fs.writeFileSync(path.join(OUT_DIR, 'care-plan-api.json'), JSON.stringify(carePlan), 'utf8');
+    fs.writeFileSync(path.join(OUT_DIR, 'care-plan-funds.txt'), renderCarePlanFundsMarkdown(carePlan, baseUrl), 'utf8');
+    fs.writeFileSync(path.join(OUT_DIR, 'care-plan-units.txt'), renderCarePlanUnitsMarkdown(carePlan, baseUrl), 'utf8');
+  }
 
   if (BING_SITE_AUTH) {
     fs.writeFileSync(
@@ -461,12 +507,18 @@ async function main() {
   fs.writeFileSync(path.join(OUT_DIR, 'robots.txt'), robots, 'utf8');
 
   const latestMod = articles[0]?.updatedAt ? articles[0].updatedAt.slice(0, 10) : '';
+  const todayIso = new Date().toISOString().slice(0, 10);
   const urlEntries = [
     ...(baseUrl
       ? [
           `<url><loc>${escapeHtml(`${baseUrl}/`)}</loc>${
             latestMod ? `<lastmod>${escapeHtml(latestMod)}</lastmod>` : ''
           }<changefreq>daily</changefreq><priority>1.0</priority></url>`,
+        ]
+      : []),
+    ...(carePlan
+      ? [
+          `<url><loc>${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : '/care-plan/')}</loc><lastmod>${escapeHtml(todayIso)}</lastmod><changefreq>daily</changefreq><priority>0.95</priority></url>`,
         ]
       : []),
     ...articles.map((a) => {
@@ -488,6 +540,11 @@ async function main() {
     '',
     '## Pages',
     '',
+    ...(carePlan
+      ? [
+          `- [${carePlan.title}](${baseUrl ? `${baseUrl}/care-plan/` : '/care-plan/'}) (JSON API: ${baseUrl ? `${baseUrl}/care-plan-api.json` : '/care-plan-api.json'}) — แดชบอร์ดติดตามกองทุน LTC ${carePlan.totals.funds} กองทุน และหน่วยจัดบริการ ${carePlan.totals.units} หน่วย (ข้อมูล ณ ${carePlan.asOf})`,
+        ]
+      : []),
     ...articles.map((a) => {
       const loc = getArticleCanonicalUrl(a.slug, baseUrl);
       return `- [${a.title}](${loc}) — [${a.category}] ${a.summary}`;
@@ -498,7 +555,9 @@ async function main() {
     .join('\n');
   fs.writeFileSync(path.join(OUT_DIR, 'llms.txt'), llms, 'utf8');
 
-  console.log(`Built ${articles.length} static public pages into gh-pages-dist/ (baseUrl=${baseUrl || '(relative)'})`);
+  console.log(
+    `Built ${articles.length} static public pages${carePlan ? ` + Care Plan dashboard (${carePlan.totals.funds} funds, ${carePlan.totals.units} units)` : ''} into gh-pages-dist/ (baseUrl=${baseUrl || '(relative)'})`,
+  );
 }
 
 main().catch((err) => {

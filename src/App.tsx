@@ -10,12 +10,14 @@ import { ArticleView } from './components/ArticleView';
 import { DirectoryView } from './components/DirectoryView';
 import { CopilotGuideView } from './components/CopilotGuideView';
 import { StudioView } from './components/StudioView';
+import { CarePlanDashboardView } from './components/CarePlanDashboardView';
 
 const ADMIN_EMAIL = 'chanokchut.nhso@gmail.com';
 
 function parseRoute(pathname: string): AppRoute {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/') return { name: 'home' };
+  if (clean === '/care-plan') return { name: 'care-plan' };
   if (clean === '/all') return { name: 'all' };
   if (clean === '/copilot') return { name: 'copilot' };
   if (clean === '/studio') return { name: 'studio' };
@@ -112,6 +114,8 @@ function AppContent() {
     setTagFilter(queryPart ? getQueryTag(`?${queryPart}`) : '');
     if (nextRoute.name === 'home') {
       document.title = 'ShortKB — Public Knowledge Hub for Copilot Chat';
+    } else if (nextRoute.name === 'care-plan') {
+      document.title = 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — ShortKB';
     } else if (nextRoute.name === 'all') {
       document.title = 'สารบัญความรู้ทั้งหมด — ShortKB';
     } else if (nextRoute.name === 'copilot') {
@@ -166,6 +170,10 @@ function AppContent() {
             onNavigate={navigate}
             onCreateClick={() => navigate('/studio')}
           />
+        )}
+
+        {route.name === 'care-plan' && (
+          <CarePlanDashboardView origin={origin} />
         )}
 
         {route.name === 'all' && (

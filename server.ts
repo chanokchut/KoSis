@@ -4,6 +4,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import zlib from 'node:zlib';
 import { marked } from 'marked';
+import { fetchCarePlanDataset, queryCarePlan } from './src/lib/carePlanData.ts';
+import type { CarePlanDataset } from './src/types/carePlan.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -567,6 +569,7 @@ function injectHeadAndRoot(
 
 const RESERVED_TOP_ROUTES = new Set([
   'all',
+  'care-plan',
   'copilot',
   'studio',
   'k',
@@ -653,6 +656,7 @@ async function startServer() {
     const lastmodTag = (dateStr: string) => (dateStr ? `<lastmod>${escapeHtml(dateStr)}</lastmod>` : '');
     const urls = [
       `<url><loc>${escapeHtml(origin)}/</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>1.0</priority></url>`,
+      `<url><loc>${escapeHtml(origin)}/care-plan</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>0.95</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/all</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>0.8</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/copilot</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`,
       ...articles.map(
@@ -681,6 +685,7 @@ async function startServer() {
       '',
       '## Public Knowledge Pages',
       '',
+      `- [การดำเนินการ Care Plan กองทุน LTC เขต 9](${origin}/care-plan) (JSON API: ${origin}/api/care-plan) — แดชบอร์ดติดตามกองทุน LTC และหน่วยจัดบริการ 4 จังหวัด เขต 9 นครราชสีมา`,
       ...articles.map((a) => {
         const tagStr = a.hashtags.length > 0 ? ` (${a.hashtags.map((t) => `#${t}`).join(' ')})` : '';
         const updated = a.updatedAt ? ` [Updated: ${a.updatedAt.slice(0, 10)}]` : '';
@@ -768,6 +773,132 @@ async function startServer() {
     }
     res.setHeader('Cache-Control', 'public, max-age=120');
     res.json({ article });
+  });
+
+  let carePlanCache: { data: CarePlanDataset; expiresAt: number } | null = null;
+  const getCachedCarePlan = async (forceRefresh = false): Promise<CarePlanDataset> => {
+    const now = Date.now();
+    if (!forceRefresh && carePlanCache && carePlanCache.expiresAt > now) {
+      return carePlanCache.data;
+    }
+    const fresh = await fetchCarePlanDataset();
+    carePlanCache = { data: fresh, expiresAt: now + 5 * 60 * 1000 };
+    return fresh;
+  };
+
+  const renderCarePlanSsrHtml = (ds: CarePlanDataset, origin: string): string => {
+    const provinceRows = ds.provinces
+      .map(
+        (p) =>
+          `<tr><td>${escapeHtml(p.province)}</td><td>${p.totalFunds}</td><td>${p.approved2569 + p.approved2570}</td><td>${p.ending2569}</td><td>${p.inactiveContinuous}</td><td>${p.inactive2568_2570}</td><td>${p.totalUnits}</td><td>${p.activeRatePct.toFixed(2)}%</td></tr>`,
+      )
+      .join('');
+    const fundRows = ds.funds
+      .map(
+        (f) =>
+          `<tr><td>${escapeHtml(f.fundCode)}</td><td>${escapeHtml(f.fundName)}</td><td>${escapeHtml(f.province)}</td><td>${escapeHtml(f.district)}</td><td>${escapeHtml(f.subdistrict)}</td><td>${escapeHtml(f.status)}</td></tr>`,
+      )
+      .join('');
+    const unitRows = ds.units
+      .map(
+        (u) =>
+          `<tr><td>${escapeHtml(u.unitCode)}</td><td>${escapeHtml(u.unitName)}</td><td>${escapeHtml(u.affiliation)}</td><td>${escapeHtml(u.fundCode)}</td><td>${escapeHtml(u.province)}</td><td>${escapeHtml(u.district)}</td><td>${escapeHtml(u.subdistrict)}</td><td>${escapeHtml(u.status)}</td></tr>`,
+      )
+      .join('');
+
+    return `<main class="max-w-6xl mx-auto px-4 py-8">
+  <header>
+    <p><a href="${escapeHtml(origin)}/">ShortKB</a> / Care Plan กองทุน LTC เขต 9</p>
+    <h1>${escapeHtml(ds.title)}</h1>
+    <p>ข้อมูล ณ ${escapeHtml(ds.asOf)} · กองทุน LTC ทั้งหมด ${ds.totals.funds} กองทุน · อนุมัติปี 2569–2570 จำนวน ${ds.totals.activeFunds} กองทุน (${ds.totals.activeRatePct.toFixed(2)}%) · สิ้นสุดปี 2569 จำนวน ${ds.totals.ending2569} กองทุน · ขาดดำเนินการ ${ds.totals.inactiveTotal} กองทุน · หน่วยจัดบริการ ${ds.totals.units} หน่วย</p>
+  </header>
+  <section>
+    <h2>สรุปรายจังหวัด</h2>
+    <table aria-label="สรุป Care Plan แยกรายจังหวัด">
+      <thead><tr><th scope="col">จังหวัด</th><th scope="col">กองทุนทั้งหมด</th><th scope="col">อนุมัติ 2569–2570</th><th scope="col">สิ้นสุด 2569</th><th scope="col">ขาดต่อเนื่อง</th><th scope="col">ขาด 2568–2570</th><th scope="col">หน่วยจัดบริการ</th><th scope="col">ร้อยละอนุมัติ</th></tr></thead>
+      <tbody>${provinceRows}</tbody>
+    </table>
+  </section>
+  <section>
+    <h2>รายชื่อกองทุน LTC (${ds.totals.funds} กองทุน)</h2>
+    <table aria-label="รายชื่อกองทุน LTC เขต 9">
+      <thead><tr><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด</th><th scope="col">อำเภอ</th><th scope="col">ตำบล</th><th scope="col">สรุปการดำเนินการ</th></tr></thead>
+      <tbody>${fundRows}</tbody>
+    </table>
+  </section>
+  <section>
+    <h2>รายชื่อหน่วยจัดบริการ (${ds.totals.units} หน่วย)</h2>
+    <table aria-label="รายชื่อหน่วยจัดบริการ LTC เขต 9">
+      <thead><tr><th scope="col">รหัสหน่วยจัดบริการ</th><th scope="col">ชื่อหน่วยบริการ</th><th scope="col">สังกัด</th><th scope="col">รหัสกองทุน</th><th scope="col">จังหวัด</th><th scope="col">อำเภอ</th><th scope="col">ตำบล</th><th scope="col">สถานะกองทุน</th></tr></thead>
+      <tbody>${unitRows}</tbody>
+    </table>
+  </section>
+</main>`;
+  };
+
+  app.get('/api/care-plan', async (req, res) => {
+    try {
+      const forceRefresh = req.query.refresh === '1';
+      const ds = await getCachedCarePlan(forceRefresh);
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Cache-Control', forceRefresh ? 'no-cache' : 'public, max-age=180, s-maxage=300');
+      const q = typeof req.query.q === 'string' ? req.query.q : '';
+      const province = typeof req.query.province === 'string' ? req.query.province : '';
+      const district = typeof req.query.district === 'string' ? req.query.district : '';
+      const status = typeof req.query.status === 'string' ? req.query.status : '';
+      if (q || province || district || status) {
+        const limit = Number(req.query.limit) || 20;
+        res.json(queryCarePlan(ds, { q, province, district, status, limit }));
+        return;
+      }
+      res.json(ds);
+    } catch (err) {
+      res.status(502).json({
+        error: err instanceof Error ? err.message : 'Unable to load Google Sheets dataset',
+      });
+    }
+  });
+
+  app.get('/care-plan', async (req, res, next) => {
+    try {
+      const origin = getOrigin(req);
+      const template = await loadHtmlTemplate(req.originalUrl);
+      const ds = await getCachedCarePlan(false);
+      const canonicalUrl = `${origin}/care-plan`;
+      const jsonLd: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Dataset',
+            name: ds.title,
+            description: `แดชบอร์ดติดตามการดำเนินการ Care Plan กองทุน LTC เขต 9 นครราชสีมา ข้อมูล ณ ${ds.asOf} ครอบคลุม ${ds.totals.funds} กองทุน และ ${ds.totals.units} หน่วยจัดบริการ`,
+            url: canonicalUrl,
+            inLanguage: 'th',
+            isAccessibleForFree: true,
+            dateModified: ds.fetchedAt,
+          },
+        ],
+      };
+      const meta = {
+        title: 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — ShortKB',
+        description: `สรุปและค้นหาสถานะการจัดทำ Care Plan กองทุน LTC เขต 9 นครราชสีมา (${ds.totals.funds} กองทุน, ${ds.totals.units} หน่วยจัดบริการ) ข้อมูล ณ ${ds.asOf}`,
+        canonicalUrl,
+        ogType: 'article' as const,
+        sitemapUrl: `${origin}/sitemap.xml`,
+        jsonLd,
+        initialStateScript: '',
+        rootHtml: renderCarePlanSsrHtml(ds, origin),
+      };
+      const html = isExplicitStaticQuery(req)
+        ? renderPureStaticHtml(meta)
+        : injectHeadAndRoot(template, meta);
+      res.setHeader('Cache-Control', 'public, max-age=180, s-maxage=300, stale-while-revalidate=3600');
+      res.setHeader('X-Robots-Tag', ROBOTS_DIRECTIVE);
+      res.setHeader('Link', `<${canonicalUrl}>; rel="canonical", <${origin}/sitemap.xml>; rel="sitemap"`);
+      sendCompressed(req, res, 200, 'text/html; charset=utf-8', html);
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.post('/api/indexnow', async (req, res) => {
