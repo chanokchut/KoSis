@@ -215,7 +215,7 @@ function AppContent() {
 
       <footer className="border-t border-stone-200 bg-white mt-16">
         <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
-          <p>NHSO9 Knowledge — Public Short-Path Knowledge Hub for Microsoft Copilot Chat</p>
+          <p>NHSO9 Knowledge by Chanokchut.y</p>
           <div className="flex items-center gap-4 font-mono">
             <a href="/llms.txt" target="_blank" rel="noreferrer" className="hover:text-stone-900">
               /llms.txt

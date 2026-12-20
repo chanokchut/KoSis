@@ -100,7 +100,6 @@ function triggerCsvDownload(filename: string, headers: string[], rows: string[][
 export function CarePlanDashboardView() {
   const [data, setData] = useState<CarePlanDataset | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [tab, setTab] = useState<ActiveTab>('funds');
@@ -112,8 +111,7 @@ export function CarePlanDashboardView() {
   const [page, setPage] = useState(1);
 
   const loadData = useCallback(async (forceRefresh = false) => {
-    if (forceRefresh) setRefreshing(true);
-    else setLoading(true);
+    setLoading(true);
     setError(null);
     try {
       const url = forceRefresh ? '/api/care-plan?refresh=1' : '/api/care-plan';
@@ -124,10 +122,9 @@ export function CarePlanDashboardView() {
       const json = (await res.json()) as CarePlanDataset;
       setData(json);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ไม่สามารถดึงข้อมูลจาก Google Sheets ได้');
+      setError(err instanceof Error ? err.message : 'ไม่สามารถดึงข้อมูลจากแหล่งข้อมูลได้');
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, []);
 
@@ -302,27 +299,16 @@ export function CarePlanDashboardView() {
             สปสช. เขต 9 นครราชสีมา
             <span className="mx-2" aria-hidden="true">·</span>
             <span>ข้อมูล ณ {data.asOf || 'ล่าสุด'}</span>
-            <span className="mx-2" aria-hidden="true">·</span>
-            <span>ซิงก์สดจาก Google Sheets</span>
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">
             การดำเนินการ Care Plan กองทุน LTC เขต 9
           </h1>
           <p className="text-sm text-stone-600 max-w-2xl">
-            ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน ({data.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ ({data.totals.units.toLocaleString()} หน่วย)
+            ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน ({data.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ ({data.totals.units.toLocaleString()} หน่วยจัดบริการ)
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => loadData(true)}
-            disabled={refreshing}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-            {refreshing ? 'กำลังอัปเดต...' : 'อัปเดตข้อมูลล่าสุด'}
-          </button>
           <button
             type="button"
             onClick={handleExportCsv}
@@ -440,12 +426,17 @@ export function CarePlanDashboardView() {
                     isSelected ? 'bg-blue-50 ring-1 ring-blue-200' : 'hover:bg-stone-50'
                   }`}
                 >
-                  <div className="flex items-baseline justify-between gap-2 text-sm mb-1.5">
-                    <span className={`font-semibold ${isSelected ? 'text-blue-800' : 'text-stone-900'}`}>
-                      {p.province}
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm mb-1.5">
+                    <span className="inline-flex items-baseline gap-2">
+                      <span className={`font-semibold ${isSelected ? 'text-blue-800' : 'text-stone-900'}`}>
+                        {p.province}
+                      </span>
+                      <span className="text-xs text-stone-500 tabular-nums font-mono">
+                        กองทุนทั้งหมด {p.totalFunds.toLocaleString()}
+                      </span>
                     </span>
                     <span className="text-xs text-stone-600 tabular-nums font-mono">
-                      อนุมัติแล้ว {p.activeRatePct.toFixed(1)}% · {p.totalFunds} กองทุน · {p.totalUnits} หน่วย
+                      อนุมัติแล้ว {(p.approved2569 + p.approved2570).toLocaleString()} กองทุน ({p.activeRatePct.toFixed(1)}%) · {p.totalUnits.toLocaleString()} หน่วยจัดบริการ
                     </span>
                   </div>
                   <div className="w-full h-5 bg-stone-100 rounded overflow-hidden">

@@ -168,11 +168,11 @@ export function CarePlanMap({
     if (metric === 'inactive_count') {
       return list
         .sort((a, b) => b.inactiveTotal - a.inactiveTotal || a.activeRatePct - b.activeRatePct)
-        .slice(0, 5);
+        .slice(0, 10);
     }
     return list
       .sort((a, b) => a.activeRatePct - b.activeRatePct || b.inactiveTotal - a.inactiveTotal)
-      .slice(0, 5);
+      .slice(0, 10);
   }, [districtStats, selectedProvince, metric]);
 
   const legendItems =
@@ -493,9 +493,9 @@ export function CarePlanMap({
 
           <div className="border border-stone-200 rounded-lg p-4 flex-1 flex flex-col">
             <h3 className="text-sm font-semibold text-stone-900">
-              {selectedProvince ? `5 อำเภอควรติดตาม (จ.${selectedProvince})` : '5 อำเภอควรติดตามในเขต 9'}
+              {selectedProvince ? `10 อำเภอควรติดตาม (จ.${selectedProvince})` : '10 อำเภอควรติดตามในเขต 9'}
             </h3>
-            <p className="text-xs text-stone-500 mt-0.5 mb-3">
+            <p className="text-xs text-stone-500 mt-0.5 mb-2.5">
               {metric === 'inactive_count'
                 ? 'เรียงตามจำนวนกองทุนขาดดำเนินการมากที่สุด'
                 : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด'}
@@ -514,7 +514,7 @@ export function CarePlanMap({
                         if (level === 'district') setHoveredKey(d.key);
                       }}
                       onMouseLeave={() => setHoveredKey(null)}
-                      className={`w-full text-left py-2 px-2 -mx-2 rounded-md flex items-center justify-between gap-2 text-sm transition-colors cursor-pointer ${
+                      className={`w-full text-left py-1.5 px-2 -mx-2 rounded-md flex items-center justify-between gap-2 text-sm transition-colors cursor-pointer ${
                         isSelected ? 'bg-blue-50 text-blue-900' : 'hover:bg-stone-50 text-stone-800'
                       }`}
                     >

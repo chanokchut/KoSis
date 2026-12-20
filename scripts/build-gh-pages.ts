@@ -542,7 +542,7 @@ async function main() {
     '',
     ...(carePlan
       ? [
-          `- [${carePlan.title}](${baseUrl ? `${baseUrl}/care-plan/` : '/care-plan/'}) (JSON API: ${baseUrl ? `${baseUrl}/care-plan-api.json` : '/care-plan-api.json'}) — แดชบอร์ดติดตามกองทุน LTC ${carePlan.totals.funds} กองทุน และหน่วยจัดบริการ ${carePlan.totals.units} หน่วย (ข้อมูล ณ ${carePlan.asOf})`,
+          `- [${carePlan.title}](${baseUrl ? `${baseUrl}/care-plan/` : '/care-plan/'}) (JSON API: ${baseUrl ? `${baseUrl}/care-plan-api.json` : '/care-plan-api.json'}) — แดชบอร์ดติดตามกองทุน LTC ${carePlan.totals.funds} กองทุน และหน่วยจัดบริการ ${carePlan.totals.units} หน่วยจัดบริการ (ข้อมูล ณ ${carePlan.asOf})`,
         ]
       : []),
     ...articles.map((a) => {

@@ -177,7 +177,7 @@ export function renderCarePlanStaticHtml(
           ? `<div class="seg ${cls}" style="width:${((val / p.totalFunds) * 100).toFixed(2)}%" title="${esc(p.province)} — ${esc(label)}: ${val}"></div>`
           : '';
       return `<button type="button" class="prov-btn" data-prov="${esc(p.province)}">
-        <div class="prov-head"><strong>${esc(p.province)}</strong><span class="mono muted">อนุมัติแล้ว ${p.activeRatePct.toFixed(1)}% · ${p.totalFunds} กองทุน · ${p.totalUnits} หน่วย</span></div>
+        <div class="prov-head"><span><strong>${esc(p.province)}</strong> <span class="mono muted" style="margin-left:6px">กองทุนทั้งหมด ${p.totalFunds.toLocaleString()}</span></span><span class="mono muted">อนุมัติแล้ว ${(p.approved2569 + p.approved2570).toLocaleString()} กองทุน (${p.activeRatePct.toFixed(1)}%) · ${p.totalUnits.toLocaleString()} หน่วยจัดบริการ</span></div>
         <div class="bar-track"><div class="bar-stack" style="width:${widthScale.toFixed(2)}%">${seg(p.approved2570, 'bg-sky', 'อนุมัติ CP ปี 2570')}${seg(p.approved2569, 'bg-emerald', 'อนุมัติ CP ปี 2569')}${seg(p.ending2569, 'bg-amber', 'CP 2568 สิ้นสุดปี 2569')}${seg(p.inactiveContinuous, 'bg-orange', 'ขาดต่อเนื่อง')}${seg(p.inactive2568_2570, 'bg-rose', 'ขาด 2568–2570')}</div></div>
       </button>`;
     })
@@ -360,7 +360,7 @@ export function renderCarePlanStaticHtml(
       .prov-btn { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 8px; cursor: pointer; font-family: inherit; }
       .prov-btn:hover { background: #fafaf9; }
       .prov-btn.active { background: #eff6ff; border-color: #bfdbfe; }
-      .prov-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; margin-bottom: 6px; }
+      .prov-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; font-size: 14px; margin-bottom: 6px; }
       .bar-track { height: 18px; background: #f5f5f4; border-radius: 5px; overflow: hidden; }
       .bar-stack { height: 100%; display: flex; }
       .seg { height: 100%; }
@@ -416,7 +416,7 @@ export function renderCarePlanStaticHtml(
       .hot-list { list-style: none; padding: 0; margin: 10px 0 0; }
       .hot-list li { border-bottom: 1px solid #f5f5f4; }
       .hot-list li:last-child { border-bottom: 0; }
-      .hot-btn { width: 100%; border: 0; background: transparent; padding: 8px 6px; margin: 0 -6px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; font-family: inherit; font-size: 13px; text-align: left; }
+      .hot-btn { width: 100%; border: 0; background: transparent; padding: 6px 6px; margin: 0 -6px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; font-family: inherit; font-size: 13px; text-align: left; }
       .hot-btn:hover { background: #f5f5f4; }
       .hot-btn.selected { background: #eff6ff; color: #1e3a8a; }
       footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 36px; font-size: 12px; color: #57534e; }
@@ -447,15 +447,14 @@ export function renderCarePlanStaticHtml(
     <main class="wrap">
       <section class="hero">
         <div>
-          <p class="kicker">สปสช. เขต 9 นครราชสีมา · ข้อมูล ณ ${esc(ds.asOf)} · อัปเดตจาก Google Sheets อัตโนมัติทุกวัน</p>
+          <p class="kicker">สปสช. เขต 9 นครราชสีมา · ข้อมูล ณ ${esc(ds.asOf)}</p>
           <h1>${esc(ds.title)}</h1>
           <p class="muted" style="font-size:14px;margin:0;max-width:64ch">
-            ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${ds.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${ds.totals.units.toLocaleString()} หน่วย)
+            ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${ds.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${ds.totals.units.toLocaleString()} หน่วยจัดบริการ)
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn btn-primary" id="btnExportCsv">ส่งออก CSV</button>
-          <a class="btn" href="${esc(ds.sourceUrl)}" target="_blank" rel="noreferrer">เปิด Google Sheets</a>
         </div>
       </section>
 
@@ -516,7 +515,7 @@ export function renderCarePlanStaticHtml(
               <p class="muted" style="margin:6px 0 0">ชี้เมาส์หรือคลิกบนอำเภอ/จังหวัดในแผนที่เพื่อดูรายละเอียดรายพื้นที่ และกรองตารางด้านล่างอัตโนมัติ</p>
             </div>
             <div class="map-box" style="background:#fff;flex:1">
-              <div class="fw" style="font-size:14px" id="hotTitle">5 อำเภอควรติดตามในเขต 9</div>
+              <div class="fw" style="font-size:14px" id="hotTitle">10 อำเภอควรติดตามในเขต 9</div>
               <div class="muted" id="hotSub">เรียงตามร้อยละการอนุมัติต่ำที่สุด</div>
               <ul class="hot-list" id="hotList"></ul>
             </div>
@@ -843,7 +842,7 @@ export function renderCarePlanStaticHtml(
             return '<span><span class="swatch" style="background:' + it[0] + ';border:1px solid rgba(0,0,0,0.1)"></span>' + it[1] + '</span>';
           }).join('') + '</span>';
 
-          hotTitle.textContent = state.prov ? '5 อำเภอควรติดตาม (จ.' + state.prov + ')' : '5 อำเภอควรติดตามในเขต 9';
+          hotTitle.textContent = state.prov ? '10 อำเภอควรติดตาม (จ.' + state.prov + ')' : '10 อำเภอควรติดตามในเขต 9';
           hotSub.textContent = mapMetric === 'inactive' ? 'เรียงตามจำนวนกองทุนขาดดำเนินการมากที่สุด' : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด';
           var dList = Object.keys(MAP_DATA.districts).map(function (k) { return { key: k, v: MAP_DATA.districts[k] }; })
             .filter(function (x) { return !state.prov || x.v.province === state.prov; });
@@ -852,7 +851,7 @@ export function renderCarePlanStaticHtml(
               ? (b.v.inactiveTotal - a.v.inactiveTotal) || (a.v.activeRatePct - b.v.activeRatePct)
               : (a.v.activeRatePct - b.v.activeRatePct) || (b.v.inactiveTotal - a.v.inactiveTotal);
           });
-          hotList.innerHTML = dList.slice(0, 5).map(function (x) {
+          hotList.innerHTML = dList.slice(0, 10).map(function (x) {
             var sel = state.prov === x.v.province && normD(state.dist) === normD(x.v.district);
             return '<li><button type="button" class="hot-btn' + (sel ? ' selected' : '') + '" data-hp="' + x.v.province + '" data-hd="' + x.v.district + '"><span><strong>อ.' + x.v.district + '</strong> <span class="muted">' + x.v.province + '</span></span><span class="mono" style="font-size:12px"><span class="st-rose fw">ขาด ' + x.v.inactiveTotal + '</span> / ' + x.v.activeRatePct.toFixed(0) + '%</span></button></li>';
           }).join('');
