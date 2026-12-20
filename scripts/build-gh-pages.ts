@@ -9,6 +9,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const OUT_DIR = path.resolve(ROOT_DIR, 'gh-pages-dist');
 const INDEXNOW_KEY = 'shortkb2026indexnowkey9a8b7c6d5e4f';
 const BING_SITE_AUTH = (process.env.BING_SITE_AUTH || '').replace(/[^a-zA-Z0-9_-]/g, '').trim();
+const RESERVED_SLUGS = new Set(['k', 'index', 'sitemap', 'robots', 'llms', 'bingsiteauth', INDEXNOW_KEY]);
 
 interface FaqItem {
   q: string;
@@ -157,8 +158,13 @@ function enhanceTables(rawHtml: string, title: string): { html: string; rowCount
   return { html, rowCount };
 }
 
+function getArticleCanonicalUrl(slug: string, baseUrl: string): string {
+  const pathPrefix = RESERVED_SLUGS.has(slug) ? `/k/${slug}/` : `/${slug}/`;
+  return baseUrl ? `${baseUrl}${pathPrefix}` : pathPrefix;
+}
+
 function articleToMarkdown(article: PublicArticle, baseUrl: string): string {
-  const url = baseUrl ? `${baseUrl}/k/${article.slug}/` : `/k/${article.slug}/`;
+  const url = getArticleCanonicalUrl(article.slug, baseUrl);
   const tagsLine = article.hashtags.length > 0 ? `- Hashtags: ${article.hashtags.map((t) => `#${t}`).join(' ')}` : '';
   const lines = [
     `# ${article.title}`,
@@ -185,8 +191,8 @@ function articleToMarkdown(article: PublicArticle, baseUrl: string): string {
 }
 
 function buildJsonLd(article: PublicArticle, baseUrl: string, tableRowCount: number): Record<string, unknown> {
-  const canonicalUrl = baseUrl ? `${baseUrl}/k/${article.slug}/` : `./`;
-  const rootUrl = baseUrl ? `${baseUrl}/` : '../../';
+  const canonicalUrl = baseUrl ? getArticleCanonicalUrl(article.slug, baseUrl) : `./`;
+  const rootUrl = baseUrl ? `${baseUrl}/` : '../';
   const graph: Record<string, unknown>[] = [
     {
       '@type': 'Article',
@@ -269,8 +275,9 @@ const SHARED_CSS = `
 function renderArticlePage(article: PublicArticle, baseUrl: string): string {
   const rawBody = marked.parse(article.content, { async: false }) as string;
   const { html: bodyHtml, rowCount } = enhanceTables(rawBody, article.title);
-  const canonicalUrl = baseUrl ? `${baseUrl}/k/${article.slug}/` : '';
-  const homeHref = baseUrl ? `${baseUrl}/` : '../../';
+  const canonicalUrl = baseUrl ? getArticleCanonicalUrl(article.slug, baseUrl) : '';
+  const displayPath = RESERVED_SLUGS.has(article.slug) ? `/k/${article.slug}/` : `/${article.slug}/`;
+  const homeHref = baseUrl ? `${baseUrl}/` : '../';
   const updatedDate = article.updatedAt ? article.updatedAt.slice(0, 10) : '';
   const tagsText = article.hashtags.length > 0 ? article.hashtags.map((t) => `#${escapeHtml(t)}`).join(' · ') : '';
   const jsonLd = buildJsonLd(article, baseUrl, rowCount);
@@ -319,7 +326,7 @@ function renderArticlePage(article: PublicArticle, baseUrl: string): string {
             updatedDate
               ? ` · ปรับปรุงข้อมูลล่าสุด: <time itemprop="dateModified" datetime="${escapeHtml(article.updatedAt)}">${escapeHtml(updatedDate)}</time>`
               : ''
-          } · <code>/k/${escapeHtml(article.slug)}</code></p>
+          } · <code>${escapeHtml(displayPath)}</code></p>
           <h1 itemprop="headline">${escapeHtml(article.title)}</h1>
           ${tagsText ? `<p class="tags">${tagsText}</p>` : ''}
           <div class="summary" itemprop="description"><strong>สรุปย่อ:</strong> ${escapeHtml(article.summary)}</div>
@@ -342,10 +349,11 @@ function renderIndexPage(articles: PublicArticle[], baseUrl: string): string {
   const canonicalUrl = baseUrl ? `${baseUrl}/` : '';
   const items = articles
     .map((a) => {
-      const href = baseUrl ? `${baseUrl}/k/${a.slug}/` : `./k/${a.slug}/`;
+      const pathPrefix = RESERVED_SLUGS.has(a.slug) ? `/k/${a.slug}/` : `/${a.slug}/`;
+      const href = baseUrl ? `${baseUrl}${pathPrefix}` : `.${pathPrefix}`;
       const updated = a.updatedAt ? ` · อัปเดต ${escapeHtml(a.updatedAt.slice(0, 10))}` : '';
       const tags = a.hashtags.length > 0 ? ` · ${a.hashtags.map((t) => `#${escapeHtml(t)}`).join(' ')}` : '';
-      return `<li><a href="${escapeHtml(href)}">${escapeHtml(a.title)}</a><p class="meta">${escapeHtml(a.category)} · <code>/k/${escapeHtml(a.slug)}/</code>${updated}${tags}</p><p>${escapeHtml(a.summary)}</p></li>`;
+      return `<li><a href="${escapeHtml(href)}">${escapeHtml(a.title)}</a><p class="meta">${escapeHtml(a.category)} · <code>${escapeHtml(pathPrefix)}</code>${updated}${tags}</p><p>${escapeHtml(a.summary)}</p></li>`;
     })
     .join('\n      ');
 
@@ -402,6 +410,18 @@ async function main() {
   for (const article of articles) {
     const html = renderArticlePage(article, baseUrl);
     const md = articleToMarkdown(article, baseUrl);
+
+    // Primary 2-level path (e.g. /KoSis/ndp-list/ and /KoSis/ndp-list.html) for Microsoft 365 Copilot Agent Builder
+    if (!RESERVED_SLUGS.has(article.slug)) {
+      const shortDir = path.join(OUT_DIR, article.slug);
+      fs.mkdirSync(shortDir, { recursive: true });
+      fs.writeFileSync(path.join(shortDir, 'index.html'), html, 'utf8');
+      fs.writeFileSync(path.join(OUT_DIR, `${article.slug}.html`), html, 'utf8');
+      fs.writeFileSync(path.join(OUT_DIR, `${article.slug}.md`), md, 'utf8');
+      fs.writeFileSync(path.join(OUT_DIR, `${article.slug}.txt`), md, 'utf8');
+    }
+
+    // Preserve legacy /k/<slug>/ path (canonical points to 2-level URL)
     const slugDir = path.join(OUT_DIR, 'k', article.slug);
     fs.mkdirSync(slugDir, { recursive: true });
     fs.writeFileSync(path.join(slugDir, 'index.html'), html, 'utf8');
@@ -450,7 +470,7 @@ async function main() {
         ]
       : []),
     ...articles.map((a) => {
-      const loc = baseUrl ? `${baseUrl}/k/${a.slug}/` : `/k/${a.slug}/`;
+      const loc = getArticleCanonicalUrl(a.slug, baseUrl);
       const mod = a.updatedAt ? `<lastmod>${escapeHtml(a.updatedAt.slice(0, 10))}</lastmod>` : '';
       return `<url><loc>${escapeHtml(loc)}</loc>${mod}<changefreq>weekly</changefreq><priority>0.9</priority></url>`;
     }),
@@ -469,7 +489,7 @@ async function main() {
     '## Pages',
     '',
     ...articles.map((a) => {
-      const loc = baseUrl ? `${baseUrl}/k/${a.slug}/` : `/k/${a.slug}/`;
+      const loc = getArticleCanonicalUrl(a.slug, baseUrl);
       return `- [${a.title}](${loc}) — [${a.category}] ${a.summary}`;
     }),
     '',
