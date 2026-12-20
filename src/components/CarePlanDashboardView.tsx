@@ -303,7 +303,7 @@ export function CarePlanDashboardView() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">
             การดำเนินการ Care Plan กองทุน LTC เขต 9
           </h1>
-          <p className="text-sm text-stone-600 max-w-2xl">
+          <p className="text-sm text-stone-600 lg:whitespace-nowrap">
             ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน ({data.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ ({data.totals.units.toLocaleString()} หน่วยจัดบริการ)
           </p>
         </div>
@@ -751,13 +751,14 @@ export function CarePlanDashboardView() {
                   </tbody>
                 </table>
               ) : (
-                <table className="w-full text-sm border-collapse min-w-[960px]">
+                <table className="w-full text-sm border-collapse min-w-[1120px]">
                   <thead>
                     <tr className="bg-stone-50 border-b border-stone-200 text-xs text-stone-600">
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">รหัสหน่วย</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3">ชื่อหน่วยบริการ</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">สังกัด</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">รหัสกองทุน</th>
+                      <th scope="col" className="text-left font-semibold px-4 py-3">ชื่อกองทุน</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">จังหวัด / อำเภอ / ตำบล</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3">สถานะกองทุน</th>
                     </tr>
@@ -765,7 +766,7 @@ export function CarePlanDashboardView() {
                   <tbody>
                     {pageUnits.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-12 text-center text-stone-500">
+                        <td colSpan={7} className="px-4 py-12 text-center text-stone-500">
                           ไม่พบหน่วยจัดบริการที่ตรงกับเงื่อนไขการค้นหา
                           <button
                             type="button"
@@ -794,6 +795,7 @@ export function CarePlanDashboardView() {
                             <td className="px-4 py-2.5 font-mono tabular-nums text-stone-700 whitespace-nowrap">
                               {u.fundCode}
                             </td>
+                            <td className="px-4 py-2.5 text-stone-700">{u.fundName || '-'}</td>
                             <td className="px-4 py-2.5 text-stone-600 whitespace-nowrap">
                               {u.province} · {u.district} · {u.subdistrict}
                             </td>

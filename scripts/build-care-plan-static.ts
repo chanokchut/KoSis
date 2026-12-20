@@ -142,6 +142,7 @@ export function renderCarePlanStaticHtml(
 ): string {
   const canonicalUrl = baseUrl ? `${baseUrl}/care-plan/` : '';
   const homeHref = baseUrl ? `${baseUrl}/` : '../';
+  const faviconHref = baseUrl ? `${baseUrl}/favicon.svg` : '../favicon.svg';
   const maxFunds = Math.max(...ds.provinces.map((p) => p.totalFunds), 1);
 
   const jsonLd = {
@@ -223,6 +224,7 @@ export function renderCarePlanStaticHtml(
         <td>${esc(u.unitName)}</td>
         <td class="small nowrap">${esc(u.affiliation)}</td>
         <td class="mono">${esc(u.fundCode)}</td>
+        <td>${esc(u.fundName || '-')}</td>
         <td class="nowrap">${esc(u.province)} · ${esc(u.district)} · ${esc(u.subdistrict)}</td>
         <td class="${statusClass(u.statusCategory)} fw">${esc(shortLabel(u.statusCategory))}</td>
       </tr>`,
@@ -313,6 +315,7 @@ export function renderCarePlanStaticHtml(
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge</title>
+    <link rel="icon" type="image/svg+xml" href="${esc(faviconHref)}" />
     <meta name="description" content="ติดตามสถานะการดำเนินการ Care Plan กองทุน LTC เขต 9 นครราชสีมา ข้อมูล ณ ${esc(ds.asOf)} (${ds.totals.funds} กองทุน, ${ds.totals.units} หน่วยจัดบริการ)" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     ${bingSiteAuth ? `<meta name="msvalidate.01" content="${esc(bingSiteAuth)}" />` : ''}
@@ -419,9 +422,11 @@ export function renderCarePlanStaticHtml(
       .hot-btn { width: 100%; border: 0; background: transparent; padding: 6px 6px; margin: 0 -6px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; font-family: inherit; font-size: 13px; text-align: left; }
       .hot-btn:hover { background: #f5f5f4; }
       .hot-btn.selected { background: #eff6ff; color: #1e3a8a; }
+      .hero-sub { white-space: nowrap; }
       footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 36px; font-size: 12px; color: #57534e; }
       footer a { color: #1d4ed8; text-decoration: none; }
       @media (max-width: 960px) {
+        .hero-sub { white-space: normal; }
         .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .two-col, .map-grid { grid-template-columns: 1fr; }
         .filters { grid-template-columns: 1fr 1fr; }
@@ -449,8 +454,8 @@ export function renderCarePlanStaticHtml(
         <div>
           <p class="kicker">สปสช. เขต 9 นครราชสีมา · ข้อมูล ณ ${esc(ds.asOf)}</p>
           <h1>${esc(ds.title)}</h1>
-          <p class="muted" style="font-size:14px;margin:0;max-width:64ch">
-            ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${ds.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${ds.totals.units.toLocaleString()} หน่วยจัดบริการ)
+          <p class="muted" style="font-size:14px;margin:0;white-space:normal">
+            <span class="hero-sub">ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${ds.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${ds.totals.units.toLocaleString()} หน่วยจัดบริการ)</span>
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -586,7 +591,7 @@ export function renderCarePlanStaticHtml(
         <div id="panelUnits">
           <div class="table-wrap">
             <table id="unitsTable" aria-label="รายชื่อหน่วยจัดบริการ LTC เขต 9">
-              <thead><tr><th scope="col">รหัสหน่วยจัดบริการ</th><th scope="col">ชื่อหน่วยบริการ</th><th scope="col">สังกัด</th><th scope="col">รหัสกองทุน</th><th scope="col">จังหวัด / อำเภอ / ตำบล</th><th scope="col">สถานะกองทุน</th></tr></thead>
+              <thead><tr><th scope="col">รหัสหน่วยจัดบริการ</th><th scope="col">ชื่อหน่วยบริการ</th><th scope="col">สังกัด</th><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ / ตำบล</th><th scope="col">สถานะกองทุน</th></tr></thead>
               <tbody>${unitRowsHtml}</tbody>
             </table>
           </div>
@@ -743,7 +748,7 @@ export function renderCarePlanStaticHtml(
           var isUnits = state.tab === 'units';
           var matched = getFiltered(isUnits);
           var headers = isUnits
-            ? ['รหัสหน่วยจัดบริการ', 'ชื่อหน่วยบริการ', 'สังกัด', 'รหัสกองทุน', 'พื้นที่', 'สถานะ']
+            ? ['รหัสหน่วยจัดบริการ', 'ชื่อหน่วยบริการ', 'สังกัด', 'รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ']
             : ['รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ', 'CP ปี2569', 'CP ปี2570'];
           var csvCell = function (v) { var s = String(v || '').trim(); return (s.indexOf(',') !== -1 || s.indexOf('"') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s; };
           var lines = [headers.map(csvCell).join(',')];

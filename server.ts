@@ -802,7 +802,7 @@ async function startServer() {
     const unitRows = ds.units
       .map(
         (u) =>
-          `<tr><td>${escapeHtml(u.unitCode)}</td><td>${escapeHtml(u.unitName)}</td><td>${escapeHtml(u.affiliation)}</td><td>${escapeHtml(u.fundCode)}</td><td>${escapeHtml(u.province)}</td><td>${escapeHtml(u.district)}</td><td>${escapeHtml(u.subdistrict)}</td><td>${escapeHtml(u.status)}</td></tr>`,
+          `<tr><td>${escapeHtml(u.unitCode)}</td><td>${escapeHtml(u.unitName)}</td><td>${escapeHtml(u.affiliation)}</td><td>${escapeHtml(u.fundCode)}</td><td>${escapeHtml(u.fundName || '-')}</td><td>${escapeHtml(u.province)}</td><td>${escapeHtml(u.district)}</td><td>${escapeHtml(u.subdistrict)}</td><td>${escapeHtml(u.status)}</td></tr>`,
       )
       .join('');
 
@@ -829,7 +829,7 @@ async function startServer() {
   <section>
     <h2>รายชื่อหน่วยจัดบริการ (${ds.totals.units} หน่วย)</h2>
     <table aria-label="รายชื่อหน่วยจัดบริการ LTC เขต 9">
-      <thead><tr><th scope="col">รหัสหน่วยจัดบริการ</th><th scope="col">ชื่อหน่วยบริการ</th><th scope="col">สังกัด</th><th scope="col">รหัสกองทุน</th><th scope="col">จังหวัด</th><th scope="col">อำเภอ</th><th scope="col">ตำบล</th><th scope="col">สถานะกองทุน</th></tr></thead>
+      <thead><tr><th scope="col">รหัสหน่วยจัดบริการ</th><th scope="col">ชื่อหน่วยบริการ</th><th scope="col">สังกัด</th><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด</th><th scope="col">อำเภอ</th><th scope="col">ตำบล</th><th scope="col">สถานะกองทุน</th></tr></thead>
       <tbody>${unitRows}</tbody>
     </table>
   </section>

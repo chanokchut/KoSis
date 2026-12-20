@@ -297,6 +297,7 @@ function renderArticlePage(article: PublicArticle, baseUrl: string): string {
   const canonicalUrl = baseUrl ? getArticleCanonicalUrl(article.slug, baseUrl) : '';
   const displayPath = RESERVED_SLUGS.has(article.slug) ? `/k/${article.slug}/` : `/${article.slug}/`;
   const homeHref = baseUrl ? `${baseUrl}/` : '../';
+  const faviconHref = baseUrl ? `${baseUrl}/favicon.svg` : '../favicon.svg';
   const updatedDate = article.updatedAt ? article.updatedAt.slice(0, 10) : '';
   const tagsText = article.hashtags.length > 0 ? article.hashtags.map((t) => `#${escapeHtml(t)}`).join(' · ') : '';
   const jsonLd = buildJsonLd(article, baseUrl, rowCount);
@@ -313,6 +314,7 @@ function renderArticlePage(article: PublicArticle, baseUrl: string): string {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(article.title)} — NHSO9 Knowledge</title>
+    <link rel="icon" type="image/svg+xml" href="${escapeHtml(faviconHref)}" />
     <meta name="description" content="${escapeHtml(article.summary)}" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     ${BING_SITE_AUTH ? `<meta name="msvalidate.01" content="${escapeHtml(BING_SITE_AUTH)}" />` : ''}
@@ -392,6 +394,7 @@ function renderIndexPage(
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NHSO9 Knowledge — Public Knowledge Hub for Microsoft Copilot</title>
+    <link rel="icon" type="image/svg+xml" href="${escapeHtml(baseUrl ? `${baseUrl}/favicon.svg` : './favicon.svg')}" />
     <meta name="description" content="คลังความรู้สาธารณะแบบ Static HTML พร้อม Short URL สำหรับ Microsoft Copilot Chat และ AI Search" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     ${BING_SITE_AUTH ? `<meta name="msvalidate.01" content="${escapeHtml(BING_SITE_AUTH)}" />` : ''}
@@ -432,6 +435,10 @@ async function main() {
 
   fs.writeFileSync(path.join(OUT_DIR, '.nojekyll'), '');
   fs.writeFileSync(path.join(OUT_DIR, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
+  const faviconSrc = path.join(ROOT_DIR, 'public', 'favicon.svg');
+  if (fs.existsSync(faviconSrc)) {
+    fs.copyFileSync(faviconSrc, path.join(OUT_DIR, 'favicon.svg'));
+  }
   fs.writeFileSync(path.join(OUT_DIR, 'index.html'), renderIndexPage(articles, baseUrl, carePlan), 'utf8');
 
   if (carePlan) {
