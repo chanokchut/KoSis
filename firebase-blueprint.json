@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "KnowledgeArticle": {
+      "title": "KnowledgeArticle",
+      "description": "A public or draft knowledge base article accessible via a short URL path for Copilot Chat grounding.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9][a-z0-9-]{0,47}$",
+          "description": "Short URL-safe slug identifier used in /k/{slug}."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Primary article heading rendered as H1."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Concise TL;DR executive summary placed at the top of the page for quick Copilot extraction."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Department or topic category such as HR, IT, Policy, or Operations."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250000,
+          "description": "Structured Markdown body content converted to clean semantic HTML on the server."
+        },
+        "sourceNote": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional reference note indicating origin (e.g., SharePoint HR Policy)."
+        },
+        "hashtags": {
+          "type": "array",
+          "description": "Bounded list of up to 10 hashtags (without # prefix) representing multiple topics covered in the knowledge page."
+        },
+        "faqs": {
+          "type": "array",
+          "description": "Bounded list of up to 10 Q&A pairs for FAQPage JSON-LD and direct Copilot answers."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "When true, the article is publicly readable without login at /k/{slug}."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the article creator."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name or team label of the publisher (never stores email/PII)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the article was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the article was last updated."
+        }
+      },
+      "required": [
+        "slug",
+        "title",
+        "summary",
+        "category",
+        "content",
+        "sourceNote",
+        "hashtags",
+        "faqs",
+        "isPublic",
+        "ownerId",
+        "authorName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted admin role assignment keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role marker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when admin role was granted."
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/articles/{slug}": {
+      "schema": {
+        "$ref": "#/entities/KnowledgeArticle"
+      },
+      "description": "Knowledge articles keyed by their short URL slug."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Admin users authorized to manage all knowledge articles."
+    }
+  }
+}

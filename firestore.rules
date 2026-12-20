@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 48 && slug.matches('^[a-z0-9][a-z0-9-]{0,47}$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'chanokchut.nhso@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Domain Validation Blueprints ---
+    function isValidFaqList(faqs) {
+      return faqs is list
+        && faqs.size() <= 10
+        && (
+          faqs.size() == 0 || (
+            faqs[0] is map
+            && faqs[0].keys().hasAll(['q', 'a'])
+            && faqs[0].keys().hasOnly(['q', 'a'])
+            && faqs[0].q is string
+            && faqs[0].q.size() >= 1
+            && faqs[0].q.size() <= 300
+            && faqs[0].a is string
+            && faqs[0].a.size() >= 1
+            && faqs[0].a.size() <= 1000
+          )
+        );
+    }
+
+    function isValidHashtagList(hashtags) {
+      return hashtags is list
+        && hashtags.size() <= 10
+        && (
+          hashtags.size() == 0 || (
+            hashtags[0] is string
+            && hashtags[0].size() >= 1
+            && hashtags[0].size() <= 40
+          )
+        );
+    }
+
+    function isValidKnowledgeArticle(data, slug) {
+      return data.keys().hasAll([
+          'slug', 'title', 'summary', 'category', 'content',
+          'sourceNote', 'hashtags', 'faqs', 'isPublic', 'ownerId', 'authorName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'title', 'summary', 'category', 'content',
+          'sourceNote', 'hashtags', 'faqs', 'isPublic', 'ownerId', 'authorName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.slug is string && data.slug == slug && isValidSlug(data.slug)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 250000
+        && data.sourceNote is string && data.sourceNote.size() <= 120
+        && isValidHashtagList(data.hashtags)
+        && isValidFaqList(data.faqs)
+        && data.isPublic is bool
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['role', 'createdAt'])
+        && data.keys().hasOnly(['role', 'createdAt'])
+        && data.role is string && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: /articles/{slug} ---
+    match /articles/{slug} {
+      allow get: if isValidSlug(slug) && (
+        existing().isPublic == true ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow list: if existing().isPublic == true ||
+        (isVerifiedUser() && existing().ownerId == request.auth.uid) ||
+        isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidSlug(slug)
+        && isValidKnowledgeArticle(incoming(), slug)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidSlug(slug)
+        && isValidKnowledgeArticle(incoming(), slug)
+        && incoming().ownerId == existing().ownerId
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'summary', 'category', 'content', 'sourceNote',
+              'hashtags', 'faqs', 'isPublic', 'authorName', 'updatedAt'
+            ])) ||
+          (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'summary', 'category', 'content', 'sourceNote',
+              'hashtags', 'faqs', 'isPublic', 'authorName', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidSlug(slug)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // --- Collection: /admins/{userId} ---
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}

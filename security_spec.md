@@ -1,0 +1,24 @@
+# Firestore Security Specification
+
+## 1. Data Invariants
+1. Every document in `/articles/{slug}` must have a valid short slug matching `^[a-z0-9][a-z0-9-]{0,47}$` equal to the document ID `{slug}`.
+2. An article cannot be created with an `ownerId` different from `request.auth.uid`, and `request.auth.token.email_verified` must be `true`.
+3. `ownerId`, `slug`, and `createdAt` are immutable after creation; `createdAt` (on create) and `updatedAt` (on create/update) must equal `request.time`.
+4. Private/draft articles (`isPublic == false`) are strictly readable only by their `ownerId` or an admin (`isAdmin()`).
+5. Public articles (`isPublic == true`) are readable without authentication so Copilot Chat web fetchers and Express SSR can retrieve them cleanly, while containing zero PII (no emails, phones, or private credentials).
+6. All string fields enforce strict `.size()` limits, `faqs` is bounded to `<= 10` entries with strict key/type checks, and `hasAll`/`hasOnly` + `affectedKeys().hasOnly(...)` block shadow fields.
+7. `/admins/{userId}` cannot be self-written by regular users; only existing admins can grant/revoke admin docs.
+
+## 2. Dirty Dozen Attack Payloads (Must Return PERMISSION_DENIED)
+1. **Unauthenticated Create**: Create `/articles/test` with `request.auth == null`.
+2. **Unverified Email Create**: Create `/articles/test` with `email_verified: false`.
+3. **Owner Spoofing**: Authenticated user `uid_a` creates `/articles/test` with `ownerId: "uid_b"`.
+4. **Shadow Field Injection**: Create `/articles/test` with an extra field `isFeatured: true`.
+5. **Slug Mismatch**: Create `/articles/short` with body `slug: "other"`.
+6. **ID Poisoning (Oversized / Invalid Slug)**: Create `/articles/../../etc/passwd` or 200-char slug.
+7. **Timestamp Forgery**: Create `/articles/test` with backdated `createdAt` != `request.time`.
+8. **Immutable Owner Tampering**: Update `/articles/test` attempting to change `ownerId`.
+9. **Unauthorized Update**: User `uid_b` (non-owner, non-admin) updates `uid_a`'s article.
+10. **Private Draft Scraping**: Unauthenticated user calls `get` or `list` on an article with `isPublic: false`.
+11. **Array Bomb / Type Poisoning**: Create `/articles/test` with `faqs` of length 15 or `faqs[0]` containing invalid keys.
+12. **Self-Admin Privilege Escalation**: Non-admin user writes `/admins/{theirUid}` with `{ role: "admin" }`.

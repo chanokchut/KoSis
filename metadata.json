@@ -1,0 +1,6 @@
+{
+  "name": "ShortKB — Public Knowledge Hub for Copilot Chat",
+  "description": "Public knowledge base with ultra-short URLs and clean server-rendered HTML designed for Microsoft Copilot Chat web grounding without OneDrive or SharePoint pay-as-you-go limits.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,487 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { marked } from 'marked';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+const OUT_DIR = path.resolve(ROOT_DIR, 'gh-pages-dist');
+const INDEXNOW_KEY = 'shortkb2026indexnowkey9a8b7c6d5e4f';
+const BING_SITE_AUTH = (process.env.BING_SITE_AUTH || '').replace(/[^a-zA-Z0-9_-]/g, '').trim();
+
+interface FaqItem {
+  q: string;
+  a: string;
+}
+
+interface PublicArticle {
+  slug: string;
+  title: string;
+  summary: string;
+  category: string;
+  content: string;
+  sourceNote: string;
+  hashtags: string[];
+  faqs: FaqItem[];
+  isPublic: boolean;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface FirebaseConfigFile {
+  projectId: string;
+  firestoreDatabaseId: string;
+}
+
+function getBaseUrl(): string {
+  const cliArg = process.argv.find((a) => a.startsWith('--base-url='));
+  const raw = cliArg ? cliArg.slice('--base-url='.length) : process.env.PAGES_BASE_URL || '';
+  return raw.trim().replace(/\/+$/, '');
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function parseFirestoreValue(val: Record<string, unknown> | undefined): unknown {
+  if (!val) return undefined;
+  if ('stringValue' in val) return val.stringValue;
+  if ('booleanValue' in val) return val.booleanValue;
+  if ('timestampValue' in val) return val.timestampValue;
+  if ('integerValue' in val) return Number(val.integerValue);
+  if ('doubleValue' in val) return Number(val.doubleValue);
+  if ('arrayValue' in val) {
+    const arr = (val.arrayValue as { values?: Record<string, unknown>[] })?.values ?? [];
+    return arr.map((item) => parseFirestoreValue(item));
+  }
+  if ('mapValue' in val) {
+    const fields = (val.mapValue as { fields?: Record<string, Record<string, unknown>> })?.fields ?? {};
+    const obj: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(fields)) {
+      obj[k] = parseFirestoreValue(v);
+    }
+    return obj;
+  }
+  return undefined;
+}
+
+function parseArticleDocument(doc: { fields?: Record<string, Record<string, unknown>> }): PublicArticle | null {
+  if (!doc || !doc.fields) return null;
+  const f = doc.fields;
+  if (parseFirestoreValue(f.isPublic) !== true) return null;
+
+  const rawFaqs = parseFirestoreValue(f.faqs);
+  const faqs: FaqItem[] = Array.isArray(rawFaqs)
+    ? rawFaqs
+        .filter((x): x is { q: string; a: string } => Boolean(x && typeof x === 'object' && 'q' in x && 'a' in x))
+        .map((x) => ({ q: String(x.q), a: String(x.a) }))
+    : [];
+
+  const rawTags = parseFirestoreValue(f.hashtags);
+  const hashtags: string[] = Array.isArray(rawTags)
+    ? rawTags.map((t) => String(t).replace(/^#+/, '').trim()).filter(Boolean)
+    : [];
+
+  return {
+    slug: String(parseFirestoreValue(f.slug) ?? ''),
+    title: String(parseFirestoreValue(f.title) ?? ''),
+    summary: String(parseFirestoreValue(f.summary) ?? ''),
+    category: String(parseFirestoreValue(f.category) ?? 'General'),
+    content: String(parseFirestoreValue(f.content) ?? ''),
+    sourceNote: String(parseFirestoreValue(f.sourceNote) ?? ''),
+    hashtags,
+    faqs,
+    isPublic: true,
+    authorName: String(parseFirestoreValue(f.authorName) ?? ''),
+    createdAt: String(parseFirestoreValue(f.createdAt) ?? ''),
+    updatedAt: String(parseFirestoreValue(f.updatedAt) ?? ''),
+  };
+}
+
+async function fetchPublicArticles(): Promise<PublicArticle[]> {
+  const cfgPath = path.resolve(ROOT_DIR, 'firebase-applet-config.json');
+  const fbConfig = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as FirebaseConfigFile;
+  const base = `https://firestore.googleapis.com/v1/projects/${fbConfig.projectId}/databases/${fbConfig.firestoreDatabaseId}/documents`;
+
+  const res = await fetch(`${base}:runQuery`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'articles' }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'isPublic' },
+            op: 'EQUAL',
+            value: { booleanValue: true },
+          },
+        },
+        limit: 500,
+      },
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Firestore query failed with HTTP ${res.status}`);
+  }
+  const rows = (await res.json()) as Array<{ document?: { fields?: Record<string, Record<string, unknown>> } }>;
+  const articles: PublicArticle[] = [];
+  for (const row of rows) {
+    if (row.document) {
+      const parsed = parseArticleDocument(row.document);
+      if (parsed && parsed.slug && /^[a-z0-9][a-z0-9-]{0,47}$/.test(parsed.slug)) {
+        articles.push(parsed);
+      }
+    }
+  }
+  return articles.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+}
+
+function enhanceTables(rawHtml: string, title: string): { html: string; rowCount: number } {
+  const safeCaption = escapeHtml(title);
+  const tbodyMatches = rawHtml.match(/<tbody>([\s\S]*?)<\/tbody>/gi) || [];
+  let rowCount = 0;
+  for (const tbody of tbodyMatches) {
+    rowCount += (tbody.match(/<tr>/gi) || []).length;
+  }
+  const html = rawHtml
+    .replace(/<table>/gi, `<div class="table-wrap"><table aria-label="${safeCaption}"><caption class="sr-only">${safeCaption}</caption>`)
+    .replace(/<\/table>/gi, '</table></div>')
+    .replace(/<th>/gi, '<th scope="col">');
+  return { html, rowCount };
+}
+
+function articleToMarkdown(article: PublicArticle, baseUrl: string): string {
+  const url = baseUrl ? `${baseUrl}/k/${article.slug}/` : `/k/${article.slug}/`;
+  const tagsLine = article.hashtags.length > 0 ? `- Hashtags: ${article.hashtags.map((t) => `#${t}`).join(' ')}` : '';
+  const lines = [
+    `# ${article.title}`,
+    '',
+    `- URL: ${url}`,
+    `- Category: ${article.category}`,
+    tagsLine,
+    `- Updated: ${article.updatedAt ? article.updatedAt.slice(0, 10) : ''}`,
+    article.sourceNote ? `- Source: ${article.sourceNote}` : '',
+    '',
+    `## สรุปย่อ (Summary)`,
+    article.summary,
+    '',
+    article.content,
+  ].filter((l) => l !== '');
+
+  if (article.faqs.length > 0) {
+    lines.push('', '## คำถามที่พบบ่อย (FAQ)');
+    for (const item of article.faqs) {
+      lines.push(`### ${item.q}`, item.a, '');
+    }
+  }
+  return lines.join('\n');
+}
+
+function buildJsonLd(article: PublicArticle, baseUrl: string, tableRowCount: number): Record<string, unknown> {
+  const canonicalUrl = baseUrl ? `${baseUrl}/k/${article.slug}/` : `./`;
+  const rootUrl = baseUrl ? `${baseUrl}/` : '../../';
+  const graph: Record<string, unknown>[] = [
+    {
+      '@type': 'Article',
+      '@id': `${canonicalUrl}#article`,
+      headline: article.title,
+      description: article.summary,
+      inLanguage: 'th',
+      isAccessibleForFree: true,
+      articleSection: article.category,
+      keywords: article.hashtags.join(', '),
+      datePublished: article.createdAt || undefined,
+      dateModified: article.updatedAt || undefined,
+      author: { '@type': 'Organization', name: article.authorName || 'ShortKB' },
+      publisher: { '@type': 'Organization', name: 'ShortKB', url: rootUrl },
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+      url: canonicalUrl,
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'ShortKB', item: rootUrl },
+        { '@type': 'ListItem', position: 2, name: article.title, item: canonicalUrl },
+      ],
+    },
+  ];
+  if (tableRowCount > 0) {
+    graph.push({
+      '@type': 'Dataset',
+      '@id': `${canonicalUrl}#dataset`,
+      name: article.title,
+      description: article.summary,
+      url: canonicalUrl,
+      inLanguage: 'th',
+      isAccessibleForFree: true,
+      dateModified: article.updatedAt || undefined,
+      keywords: article.hashtags,
+      creator: { '@type': 'Organization', name: article.authorName || 'ShortKB' },
+    });
+  }
+  if (article.faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: article.faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    });
+  }
+  return { '@context': 'https://schema.org', '@graph': graph };
+}
+
+const SHARED_CSS = `
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "IBM Plex Sans Thai", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; color: #1c1917; background: #faf9f6; line-height: 1.65; }
+  .wrap { width: 100%; max-width: 1440px; margin: 0 auto; padding: 32px 24px 56px; }
+  nav.crumb { font-size: 13px; color: #57534e; margin-bottom: 16px; }
+  nav.crumb a { color: #1d4ed8; text-decoration: none; }
+  nav.crumb a:hover { text-decoration: underline; }
+  .card { background: #fff; border: 1px solid #e7e5e4; border-radius: 12px; padding: 28px 32px; }
+  .meta { font-size: 13px; color: #57534e; margin: 0 0 8px; }
+  h1 { font-size: clamp(22px, 3vw, 32px); line-height: 1.25; margin: 0 0 12px; color: #0c0a09; }
+  .tags { font-size: 13px; color: #1e40af; margin: 0 0 16px; }
+  .summary { background: #f5f5f4; border: 1px solid #e7e5e4; border-radius: 8px; padding: 14px 18px; margin: 16px 0 24px; }
+  .table-wrap { overflow-x: auto; max-height: 75vh; border: 1px solid #e7e5e4; border-radius: 8px; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+  th, td { border-bottom: 1px solid #e7e5e4; border-right: 1px solid #f5f5f4; padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { position: sticky; top: 0; background: #f5f5f4; font-weight: 600; color: #1c1917; white-space: nowrap; }
+  tbody tr:hover td { background: #fafaf9; }
+  .list { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 12px; }
+  .list li { background: #fff; border: 1px solid #e7e5e4; border-radius: 10px; padding: 18px 20px; }
+  .list a { color: #1d4ed8; font-weight: 600; font-size: 17px; text-decoration: none; }
+  .list a:hover { text-decoration: underline; }
+  footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid #e7e5e4; font-size: 13px; color: #57534e; }
+  footer a { color: #1d4ed8; text-decoration: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  @media (max-width: 640px) { .wrap { padding: 16px 12px 36px; } .card { padding: 18px 16px; } }
+`;
+
+function renderArticlePage(article: PublicArticle, baseUrl: string): string {
+  const rawBody = marked.parse(article.content, { async: false }) as string;
+  const { html: bodyHtml, rowCount } = enhanceTables(rawBody, article.title);
+  const canonicalUrl = baseUrl ? `${baseUrl}/k/${article.slug}/` : '';
+  const homeHref = baseUrl ? `${baseUrl}/` : '../../';
+  const updatedDate = article.updatedAt ? article.updatedAt.slice(0, 10) : '';
+  const tagsText = article.hashtags.length > 0 ? article.hashtags.map((t) => `#${escapeHtml(t)}`).join(' · ') : '';
+  const jsonLd = buildJsonLd(article, baseUrl, rowCount);
+  const faqHtml =
+    article.faqs.length > 0
+      ? `<section><h2>คำถามที่พบบ่อย (FAQ)</h2><dl>${article.faqs
+          .map((i) => `<dt><strong>${escapeHtml(i.q)}</strong></dt><dd>${escapeHtml(i.a)}</dd>`)
+          .join('')}</dl></section>`
+      : '';
+
+  return `<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(article.title)} — ShortKB</title>
+    <meta name="description" content="${escapeHtml(article.summary)}" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    ${BING_SITE_AUTH ? `<meta name="msvalidate.01" content="${escapeHtml(BING_SITE_AUTH)}" />` : ''}
+    ${article.hashtags.length > 0 ? `<meta name="keywords" content="${escapeHtml(article.hashtags.join(', '))}" />` : ''}
+    ${canonicalUrl ? `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />` : ''}
+    ${baseUrl ? `<link rel="sitemap" type="application/xml" href="${escapeHtml(`${baseUrl}/sitemap.xml`)}" />` : ''}
+    <meta property="og:site_name" content="ShortKB" />
+    <meta property="og:locale" content="th_TH" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="${escapeHtml(article.title)} — ShortKB" />
+    <meta property="og:description" content="${escapeHtml(article.summary)}" />
+    ${canonicalUrl ? `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />` : ''}
+    ${article.updatedAt ? `<meta property="article:modified_time" content="${escapeHtml(article.updatedAt)}" />` : ''}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${escapeHtml(article.title)} — ShortKB" />
+    <meta name="twitter:description" content="${escapeHtml(article.summary)}" />
+    <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>${SHARED_CSS}</style>
+  </head>
+  <body>
+    <main class="wrap">
+      <nav class="crumb" aria-label="Breadcrumb"><a href="${escapeHtml(homeHref)}">ShortKB</a> / <span>${escapeHtml(article.category)}</span></nav>
+      <article class="card" itemscope itemtype="https://schema.org/Article">
+        <meta itemprop="inLanguage" content="th" />
+        <header>
+          <p class="meta"><span itemprop="articleSection">${escapeHtml(article.category)}</span>${
+            updatedDate
+              ? ` · ปรับปรุงข้อมูลล่าสุด: <time itemprop="dateModified" datetime="${escapeHtml(article.updatedAt)}">${escapeHtml(updatedDate)}</time>`
+              : ''
+          } · <code>/k/${escapeHtml(article.slug)}</code></p>
+          <h1 itemprop="headline">${escapeHtml(article.title)}</h1>
+          ${tagsText ? `<p class="tags">${tagsText}</p>` : ''}
+          <div class="summary" itemprop="description"><strong>สรุปย่อ:</strong> ${escapeHtml(article.summary)}</div>
+          ${rowCount > 0 ? `<p class="meta">จำนวนรายการข้อมูลในตาราง: <strong>${rowCount}</strong> รายการ</p>` : ''}
+          ${article.sourceNote ? `<p class="meta">แหล่งอ้างอิงเดิม: ${escapeHtml(article.sourceNote)}</p>` : ''}
+        </header>
+        <section itemprop="articleBody">${bodyHtml}</section>
+        ${faqHtml}
+        <footer>
+          <a href="${escapeHtml(homeHref)}">กลับหน้าหลักคลังความรู้ ShortKB</a>
+        </footer>
+      </article>
+    </main>
+  </body>
+</html>
+`;
+}
+
+function renderIndexPage(articles: PublicArticle[], baseUrl: string): string {
+  const canonicalUrl = baseUrl ? `${baseUrl}/` : '';
+  const items = articles
+    .map((a) => {
+      const href = baseUrl ? `${baseUrl}/k/${a.slug}/` : `./k/${a.slug}/`;
+      const updated = a.updatedAt ? ` · อัปเดต ${escapeHtml(a.updatedAt.slice(0, 10))}` : '';
+      const tags = a.hashtags.length > 0 ? ` · ${a.hashtags.map((t) => `#${escapeHtml(t)}`).join(' ')}` : '';
+      return `<li><a href="${escapeHtml(href)}">${escapeHtml(a.title)}</a><p class="meta">${escapeHtml(a.category)} · <code>/k/${escapeHtml(a.slug)}/</code>${updated}${tags}</p><p>${escapeHtml(a.summary)}</p></li>`;
+    })
+    .join('\n      ');
+
+  return `<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShortKB — Public Knowledge Hub for Microsoft Copilot</title>
+    <meta name="description" content="คลังความรู้สาธารณะแบบ Static HTML พร้อม Short URL สำหรับ Microsoft Copilot Chat และ AI Search" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    ${BING_SITE_AUTH ? `<meta name="msvalidate.01" content="${escapeHtml(BING_SITE_AUTH)}" />` : ''}
+    ${canonicalUrl ? `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />` : ''}
+    ${baseUrl ? `<link rel="sitemap" type="application/xml" href="${escapeHtml(`${baseUrl}/sitemap.xml`)}" />` : ''}
+    <style>${SHARED_CSS}</style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="card">
+        <h1>ShortKB — Public Knowledge Hub</h1>
+        <p class="meta">คลังความรู้สาธารณะแบบ Static HTML ที่ออกแบบให้ Microsoft Copilot และ Bing Search อ่านข้อมูลได้โดยตรง (${articles.length} หน้า)</p>
+        <ul class="list">
+          ${items}
+        </ul>
+        <footer>
+          <a href="./sitemap.xml">sitemap.xml</a> · <a href="./robots.txt">robots.txt</a> · <a href="./llms.txt">llms.txt</a>
+        </footer>
+      </div>
+    </main>
+  </body>
+</html>
+`;
+}
+
+async function main() {
+  const baseUrl = getBaseUrl();
+  const articles = await fetchPublicArticles();
+
+  fs.rmSync(OUT_DIR, { recursive: true, force: true });
+  fs.mkdirSync(path.join(OUT_DIR, 'k'), { recursive: true });
+
+  fs.writeFileSync(path.join(OUT_DIR, '.nojekyll'), '');
+  fs.writeFileSync(path.join(OUT_DIR, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
+  fs.writeFileSync(path.join(OUT_DIR, 'index.html'), renderIndexPage(articles, baseUrl), 'utf8');
+
+  if (BING_SITE_AUTH) {
+    fs.writeFileSync(
+      path.join(OUT_DIR, 'BingSiteAuth.xml'),
+      `<?xml version="1.0"?>\n<users>\n\t<user>${escapeHtml(BING_SITE_AUTH)}</user>\n</users>\n`,
+      'utf8',
+    );
+  }
+
+  for (const article of articles) {
+    const html = renderArticlePage(article, baseUrl);
+    const md = articleToMarkdown(article, baseUrl);
+    const slugDir = path.join(OUT_DIR, 'k', article.slug);
+    fs.mkdirSync(slugDir, { recursive: true });
+    fs.writeFileSync(path.join(slugDir, 'index.html'), html, 'utf8');
+    fs.writeFileSync(path.join(OUT_DIR, 'k', `${article.slug}.html`), html, 'utf8');
+    fs.writeFileSync(path.join(OUT_DIR, 'k', `${article.slug}.md`), md, 'utf8');
+    fs.writeFileSync(path.join(OUT_DIR, 'k', `${article.slug}.txt`), md, 'utf8');
+  }
+
+  const robots = [
+    'User-agent: Bingbot',
+    'Allow: /',
+    '',
+    'User-agent: msnbot',
+    'Allow: /',
+    '',
+    'User-agent: OAI-SearchBot',
+    'Allow: /',
+    '',
+    'User-agent: GPTBot',
+    'Allow: /',
+    '',
+    'User-agent: ClaudeBot',
+    'Allow: /',
+    '',
+    'User-agent: PerplexityBot',
+    'Allow: /',
+    '',
+    'User-agent: Googlebot',
+    'Allow: /',
+    '',
+    'User-agent: *',
+    'Allow: /',
+    '',
+    baseUrl ? `Sitemap: ${baseUrl}/sitemap.xml` : '',
+    '',
+  ].join('\n');
+  fs.writeFileSync(path.join(OUT_DIR, 'robots.txt'), robots, 'utf8');
+
+  const latestMod = articles[0]?.updatedAt ? articles[0].updatedAt.slice(0, 10) : '';
+  const urlEntries = [
+    ...(baseUrl
+      ? [
+          `<url><loc>${escapeHtml(`${baseUrl}/`)}</loc>${
+            latestMod ? `<lastmod>${escapeHtml(latestMod)}</lastmod>` : ''
+          }<changefreq>daily</changefreq><priority>1.0</priority></url>`,
+        ]
+      : []),
+    ...articles.map((a) => {
+      const loc = baseUrl ? `${baseUrl}/k/${a.slug}/` : `/k/${a.slug}/`;
+      const mod = a.updatedAt ? `<lastmod>${escapeHtml(a.updatedAt.slice(0, 10))}</lastmod>` : '';
+      return `<url><loc>${escapeHtml(loc)}</loc>${mod}<changefreq>weekly</changefreq><priority>0.9</priority></url>`;
+    }),
+  ];
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  ${urlEntries.join('\n  ')}\n</urlset>\n`;
+  fs.writeFileSync(path.join(OUT_DIR, 'sitemap.xml'), sitemap, 'utf8');
+
+  const llms = [
+    '# ShortKB — Static Public Knowledge Hub',
+    '',
+    `> Static, authentication-free HTML pages generated for Microsoft Copilot and Bing Search.`,
+    '',
+    baseUrl ? `Base URL: ${baseUrl}` : '',
+    baseUrl ? `Sitemap: ${baseUrl}/sitemap.xml` : '',
+    '',
+    '## Pages',
+    '',
+    ...articles.map((a) => {
+      const loc = baseUrl ? `${baseUrl}/k/${a.slug}/` : `/k/${a.slug}/`;
+      return `- [${a.title}](${loc}) — [${a.category}] ${a.summary}`;
+    }),
+    '',
+  ]
+    .filter((l) => l !== undefined)
+    .join('\n');
+  fs.writeFileSync(path.join(OUT_DIR, 'llms.txt'), llms, 'utf8');
+
+  console.log(`Built ${articles.length} static public pages into gh-pages-dist/ (baseUrl=${baseUrl || '(relative)'})`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
