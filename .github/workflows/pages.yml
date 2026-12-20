@@ -33,7 +33,7 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Install build script dependencies
-        npm install --no-save --legacy-peer-deps marked tsx
+        run: npm install --no-save --legacy-peer-deps marked tsx
 
       - name: Build static HTML from public Firestore data
         env:
