@@ -322,7 +322,7 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
                 onNavigate('/care-plan/watchlist');
               }
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-blue-800 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-600 border border-red-600 rounded-lg hover:bg-red-700 transition-colors whitespace-nowrap shrink-0"
           >
             <ClipboardList className="w-4 h-4" />
             บัญชีเร่งรัด (Watchlist)

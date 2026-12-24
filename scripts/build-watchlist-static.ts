@@ -81,6 +81,23 @@ h2{font-size:16px;margin:0}
 .kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .card{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:20px}
 .kpi-num{font-size:30px;font-weight:700;margin:6px 0 4px}
+.summary-bar{display:grid;gap:16px}
+.summary-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
+.summary-prog{flex:1;min-width:260px;display:grid;gap:8px}
+.summary-prog-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.prog-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px}
+.leg-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;padding:0;cursor:pointer;font-family:inherit;font-size:12px;color:#44403c}
+.leg-btn:hover,.leg-btn.active{text-decoration:underline;font-weight:700}
+.dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+.prog-track{height:12px;width:100%;background:#f5f5f4;border-radius:999px;overflow:hidden;display:flex}
+.prog-seg{height:100%;transition:width .25s ease}
+.summary-meta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;font-size:12px;border-left:1px solid #e7e5e4;padding-left:18px}
+.prov-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding-top:14px;border-top:1px solid #f5f5f4}
+.prov-tile{text-align:left;border:1px solid #e7e5e4;background:#fafaf9;border-radius:8px;padding:10px 12px;cursor:pointer;font-family:inherit;color:#1c1917;transition:background .15s,border-color .15s}
+.prov-tile:hover{background:#f5f5f4;border-color:#d6d3d1}
+.prov-tile.active{background:#eff6ff;border-color:#60a5fa;box-shadow:0 0 0 1px #93c5fd}
+.prov-tile-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.prov-tile-sub{margin-top:4px;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11px;color:#57534e}
 .banner{padding:12px 16px;border-radius:10px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .banner-ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
 .banner-err{background:#fff1f2;border:1px solid #fecdd3;color:#9f1239}
@@ -126,12 +143,13 @@ tbody tr:hover td{background:#fafaf9}
 footer{font-size:12px;color:#57534e;max-width:1440px;margin:0 auto;padding:0 24px 36px}
 footer a{color:#1d4ed8;text-decoration:none}
 @media (max-width:960px){
-  .kpi-grid,.grid-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-grid,.grid-form,.prov-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .summary-meta{border-left:0;padding-left:0;border-top:1px solid #e7e5e4;padding-top:12px;width:100%}
   .span-3{grid-column:span 2}
   .filters{grid-template-columns:1fr 1fr}
 }
 @media (max-width:560px){
-  .kpi-grid,.grid-form,.filters{grid-template-columns:1fr}
+  .kpi-grid,.grid-form,.filters,.prov-strip{grid-template-columns:1fr}
   .span-2,.span-3{grid-column:span 1}
   .wrap,.topbar-in,footer{padding-left:14px;padding-right:14px}
 }
@@ -159,7 +177,7 @@ footer a{color:#1d4ed8;text-decoration:none}
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" class="btn" style="background:#ecfdf5;border-color:#a7f3d0;color:#065f46" id="btnSyncDash">อัปเดตสถานะจาก Dashboard</button>
       <button type="button" class="btn" id="btnExport">ส่งออก CSV</button>
-      <button type="button" class="btn btn-primary" id="btnNew">+ เพิ่มกองทุนเร่งรัด</button>
+      <button type="button" class="btn" style="background:#ea580c;border-color:#ea580c;color:#fff" id="btnNew">+ เพิ่มกองทุนเร่งรัด</button>
     </div>
   </section>
 
@@ -171,6 +189,35 @@ footer a{color:#1d4ed8;text-decoration:none}
     <div class="card"><div class="muted" style="color:#9f1239;font-weight:600">เร่งด่วนมาก (ยังไม่ปิดงาน)</div><div class="kpi-num mono" id="kpiCritical">0</div><div class="muted">ต้องเร่งรัดเป็นลำดับแรก</div></div>
     <div class="card"><div class="muted" style="color:#92400e;font-weight:600">เลยกำหนดวันแก้ไข</div><div class="kpi-num mono" id="kpiOverdue">0</div><div class="muted"><button type="button" id="btnOverdueFilter" style="border:0;background:transparent;color:#1d4ed8;padding:0;cursor:pointer;font-family:inherit;font-size:12px">กรองเฉพาะเลยกำหนด</button></div></div>
     <div class="card"><div class="muted" style="color:#065f46;font-weight:600">แก้ไขเสร็จสิ้น</div><div class="kpi-num mono" id="kpiResolved">0</div><div class="muted" id="kpiResolvedPct">0% ของรายการทั้งหมด</div></div>
+  </section>
+
+  <section class="card summary-bar" aria-label="แถบสรุปข้อมูลแยกตามสถานะและจังหวัด">
+    <div class="summary-top">
+      <div class="summary-prog">
+        <div class="summary-prog-head">
+          <h2 style="font-size:14px">ความคืบหน้าการติดตามผล</h2>
+          <div class="prog-legend">
+            <button type="button" class="leg-btn" id="legPending"><span class="dot" style="background:#f97316"></span>รอติดตาม <span class="mono" style="font-weight:600" id="sumPending">0</span></button>
+            <button type="button" class="leg-btn" id="legProgress"><span class="dot" style="background:#0ea5e9"></span>กำลังดำเนินการ <span class="mono" style="font-weight:600" id="sumInProgress">0</span></button>
+            <button type="button" class="leg-btn" id="legResolved"><span class="dot" style="background:#059669"></span>แก้ไขเสร็จสิ้น <span class="mono" style="font-weight:600" id="sumResolved">0</span></button>
+          </div>
+        </div>
+        <div class="prog-track">
+          <div class="prog-seg" id="barResolved" style="background:#059669;width:0%"></div>
+          <div class="prog-seg" id="barProgress" style="background:#0ea5e9;width:0%"></div>
+          <div class="prog-seg" id="barPending" style="background:#f97316;width:0%"></div>
+        </div>
+      </div>
+      <div class="summary-meta">
+        <button type="button" class="leg-btn" id="priCritBtn" style="color:#9f1239">เร่งด่วนมาก <span class="mono" style="font-weight:600" id="sumPCrit">0</span></button>
+        <button type="button" class="leg-btn" id="priHighBtn" style="color:#92400e">เร่งด่วนสูง <span class="mono" style="font-weight:600" id="sumPHigh">0</span></button>
+        <button type="button" class="leg-btn" id="priNormBtn" style="color:#57534e">ติดตามปกติ <span class="mono" style="font-weight:600" id="sumPNorm">0</span></button>
+        <span style="color:#d6d3d1">|</span>
+        <span style="color:#57534e">ยังไม่ระบุผู้รับผิดชอบ <strong class="mono" style="color:#1c1917" id="sumUnassigned">0</strong></span>
+        <span style="color:#065f46">อนุมัติ CP บน Dashboard <strong class="mono" id="sumApprovedDash">0</strong></span>
+      </div>
+    </div>
+    <div class="prov-strip" id="provStrip"></div>
   </section>
 
   <section class="card form-card" id="formCard" style="display:none">
@@ -676,13 +723,33 @@ footer a{color:#1d4ed8;text-decoration:none}
   function render(){
     var total = entries.length;
     var active = 0, critical = 0, overdue = 0, resolved = 0;
+    var pending = 0, inProgress = 0, pCrit = 0, pHigh = 0, pNorm = 0, unassigned = 0, approvedDash = 0;
+    var provMap = {};
+    PROVINCES.forEach(function(p){
+      provMap[p] = { province: p, total: 0, criticalOpen: 0, highOpen: 0, resolved: 0, approvedDash: 0 };
+    });
     entries.forEach(function(e){
-      if(e.followUpStatus === 'resolved') resolved++;
+      var isRes = e.followUpStatus === 'resolved';
+      var isApp = Boolean(e.carePlanStatus && e.carePlanStatus.indexOf('อนุมัติ') === 0);
+      if(isApp) approvedDash++;
+      if(!isRes && !String(e.ownerName||'').trim()) unassigned++;
+      if(isRes) resolved++;
       else {
         active++;
+        if(e.followUpStatus === 'in_progress') inProgress++;
+        else pending++;
         if(e.priority === 'critical') critical++;
         if(isOverdue(e)) overdue++;
       }
+      if(e.priority === 'critical') pCrit++;
+      else if(e.priority === 'high') pHigh++;
+      else pNorm++;
+      var b = provMap[e.province] || (provMap[e.province] = { province: e.province, total: 0, criticalOpen: 0, highOpen: 0, resolved: 0, approvedDash: 0 });
+      b.total++;
+      if(isRes) b.resolved++;
+      else if(e.priority === 'critical') b.criticalOpen++;
+      else if(e.priority === 'high') b.highOpen++;
+      if(isApp) b.approvedDash++;
     });
     $('kpiTotal').textContent = total.toLocaleString();
     $('kpiActive').textContent = 'กำลังติดตาม ' + active.toLocaleString() + ' กองทุน';
@@ -691,6 +758,80 @@ footer a{color:#1d4ed8;text-decoration:none}
     $('kpiResolved').textContent = resolved.toLocaleString();
     $('kpiResolvedPct').textContent = (total ? Math.round((resolved/total)*100) : 0) + '% ของรายการทั้งหมด';
     $('btnOverdueFilter').textContent = $('fltOverdue').checked ? 'แสดงทุกรายการ' : 'กรองเฉพาะเลยกำหนด';
+
+    $('sumPending').textContent = pending.toLocaleString();
+    $('sumInProgress').textContent = inProgress.toLocaleString();
+    $('sumResolved').textContent = resolved.toLocaleString();
+    $('sumPCrit').textContent = pCrit.toLocaleString();
+    $('sumPHigh').textContent = pHigh.toLocaleString();
+    $('sumPNorm').textContent = pNorm.toLocaleString();
+    $('sumUnassigned').textContent = unassigned.toLocaleString();
+    $('sumApprovedDash').textContent = approvedDash.toLocaleString();
+    $('barResolved').style.width = (total ? (resolved/total)*100 : 0) + '%';
+    $('barProgress').style.width = (total ? (inProgress/total)*100 : 0) + '%';
+    $('barPending').style.width = (total ? (pending/total)*100 : 0) + '%';
+
+    var curSt = $('fltStatus').value;
+    var curPr = $('fltPriority').value;
+    var curProv = $('fltProv').value;
+    $('legPending').classList.toggle('active', curSt === 'pending');
+    $('legProgress').classList.toggle('active', curSt === 'in_progress');
+    $('legResolved').classList.toggle('active', curSt === 'resolved');
+    $('priCritBtn').classList.toggle('active', curPr === 'critical');
+    $('priHighBtn').classList.toggle('active', curPr === 'high');
+    $('priNormBtn').classList.toggle('active', curPr === 'normal');
+
+    var pStrip = $('provStrip');
+    pStrip.innerHTML = '';
+    Object.keys(provMap).forEach(function(pk){
+      var pv = provMap[pk];
+      var pct = pv.total ? Math.round((pv.resolved/pv.total)*100) : 0;
+      var tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'prov-tile' + (curProv === pv.province ? ' active' : '');
+      tile.addEventListener('click', function(){
+        $('fltProv').value = ($('fltProv').value === pv.province) ? '' : pv.province;
+        render();
+      });
+      var top = document.createElement('div');
+      top.className = 'prov-tile-top';
+      var nm = document.createElement('span');
+      nm.style.fontWeight = '600';
+      nm.style.fontSize = '13px';
+      nm.textContent = 'จ.' + pv.province;
+      var cnt = document.createElement('span');
+      cnt.className = 'mono';
+      cnt.style.fontWeight = '700';
+      cnt.style.fontSize = '17px';
+      cnt.textContent = pv.total.toLocaleString();
+      top.appendChild(nm);
+      top.appendChild(cnt);
+      var sub = document.createElement('div');
+      sub.className = 'prov-tile-sub';
+      var sCrit = document.createElement('span');
+      sCrit.style.color = '#be123c';
+      sCrit.style.fontWeight = '500';
+      sCrit.textContent = 'เร่งด่วนมาก ' + pv.criticalOpen;
+      var sHigh = document.createElement('span');
+      sHigh.style.color = '#b45309';
+      sHigh.textContent = 'สูง ' + pv.highOpen;
+      var sRes = document.createElement('span');
+      sRes.style.color = '#047857';
+      sRes.textContent = 'ปิดงาน ' + pv.resolved + ' (' + pct + '%)';
+      sub.appendChild(sCrit);
+      sub.appendChild(sHigh);
+      sub.appendChild(sRes);
+      if(pv.approvedDash > 0){
+        var sApp = document.createElement('span');
+        sApp.style.color = '#065f46';
+        sApp.style.fontWeight = '600';
+        sApp.textContent = 'อนุมัติแล้ว ' + pv.approvedDash;
+        sub.appendChild(sApp);
+      }
+      tile.appendChild(top);
+      tile.appendChild(sub);
+      pStrip.appendChild(tile);
+    });
 
     var list = getFiltered();
     $('btnExport').disabled = list.length === 0;
@@ -880,6 +1021,18 @@ footer a{color:#1d4ed8;text-decoration:none}
   $('btnCloseForm').addEventListener('click', function(){ $('formCard').style.display = 'none'; });
   $('btnCancelForm').addEventListener('click', function(){ $('formCard').style.display = 'none'; });
   $('btnOverdueFilter').addEventListener('click', function(){ $('fltOverdue').checked = !$('fltOverdue').checked; render(); });
+  [['legPending','pending'],['legProgress','in_progress'],['legResolved','resolved']].forEach(function(pair){
+    $(pair[0]).addEventListener('click', function(){
+      $('fltStatus').value = ($('fltStatus').value === pair[1]) ? '' : pair[1];
+      render();
+    });
+  });
+  [['priCritBtn','critical'],['priHighBtn','high'],['priNormBtn','normal']].forEach(function(pair){
+    $(pair[0]).addEventListener('click', function(){
+      $('fltPriority').value = ($('fltPriority').value === pair[1]) ? '' : pair[1];
+      render();
+    });
+  });
   ['fltSearch','fltProv','fltStatus','fltPriority','fltOverdue'].forEach(function(id){
     $(id).addEventListener(id==='fltSearch' ? 'input' : 'change', render);
   });

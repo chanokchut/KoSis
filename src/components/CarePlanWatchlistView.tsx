@@ -523,13 +523,91 @@ export function CarePlanWatchlistView({
 
   const stats = useMemo(() => {
     const total = entries.length;
-    const criticalOpen = entries.filter(
-      (e) => e.priority === 'critical' && e.followUpStatus !== 'resolved',
-    ).length;
-    const active = entries.filter((e) => e.followUpStatus !== 'resolved').length;
-    const resolved = entries.filter((e) => e.followUpStatus === 'resolved').length;
-    const overdue = entries.filter((e) => isOverdue(e, todayIso)).length;
-    return { total, criticalOpen, active, resolved, overdue };
+    let criticalOpen = 0;
+    let active = 0;
+    let pending = 0;
+    let inProgress = 0;
+    let resolved = 0;
+    let overdue = 0;
+    let pCritical = 0;
+    let pHigh = 0;
+    let pNormal = 0;
+    let unassigned = 0;
+    let approvedOnDash = 0;
+
+    const byProvinceMap = new Map<
+      string,
+      {
+        province: string;
+        total: number;
+        criticalOpen: number;
+        highOpen: number;
+        resolved: number;
+        approvedOnDash: number;
+      }
+    >();
+    for (const prov of REGION9_PROVINCE_LIST) {
+      byProvinceMap.set(prov, {
+        province: prov,
+        total: 0,
+        criticalOpen: 0,
+        highOpen: 0,
+        resolved: 0,
+        approvedOnDash: 0,
+      });
+    }
+
+    for (const e of entries) {
+      const isResolved = e.followUpStatus === 'resolved';
+      const isApprovedDash = e.carePlanStatus.startsWith('อนุมัติ');
+      if (isApprovedDash) approvedOnDash += 1;
+      if (!isResolved && !e.ownerName.trim()) unassigned += 1;
+
+      if (isResolved) {
+        resolved += 1;
+      } else {
+        active += 1;
+        if (e.followUpStatus === 'in_progress') inProgress += 1;
+        else pending += 1;
+        if (e.priority === 'critical') criticalOpen += 1;
+        if (isOverdue(e, todayIso)) overdue += 1;
+      }
+
+      if (e.priority === 'critical') pCritical += 1;
+      else if (e.priority === 'high') pHigh += 1;
+      else pNormal += 1;
+
+      const bucket = byProvinceMap.get(e.province) ?? {
+        province: e.province,
+        total: 0,
+        criticalOpen: 0,
+        highOpen: 0,
+        resolved: 0,
+        approvedOnDash: 0,
+      };
+      bucket.total += 1;
+      if (isResolved) bucket.resolved += 1;
+      else if (e.priority === 'critical') bucket.criticalOpen += 1;
+      else if (e.priority === 'high') bucket.highOpen += 1;
+      if (isApprovedDash) bucket.approvedOnDash += 1;
+      byProvinceMap.set(e.province, bucket);
+    }
+
+    return {
+      total,
+      criticalOpen,
+      active,
+      pending,
+      inProgress,
+      resolved,
+      overdue,
+      pCritical,
+      pHigh,
+      pNormal,
+      unassigned,
+      approvedOnDash,
+      byProvince: Array.from(byProvinceMap.values()),
+    };
   }, [entries, todayIso]);
 
   const filteredEntries = useMemo(() => {
@@ -626,7 +704,7 @@ export function CarePlanWatchlistView({
           <button
             type="button"
             onClick={openNewForm}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-orange-600 border border-orange-600 rounded-lg hover:bg-orange-700 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             เพิ่มกองทุนเร่งรัด
@@ -717,6 +795,181 @@ export function CarePlanWatchlistView({
           <p className="text-xs text-stone-500 mt-2">
             {stats.total > 0 ? `${Math.round((stats.resolved / stats.total) * 100)}%` : '0%'} ของรายการทั้งหมด
           </p>
+        </div>
+      </section>
+
+      {/* Summary Strip */}
+      <section
+        aria-label="แถบสรุปข้อมูลแยกตามสถานะและจังหวัด"
+        className="bg-white border border-stone-200 rounded-xl p-5 space-y-5"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex-1 min-w-0 space-y-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-sm font-semibold text-stone-900">
+                ความคืบหน้าการติดตามผล
+              </h2>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setStatusFilter((prev) => (prev === 'pending' ? '' : 'pending'))
+                  }
+                  className={`inline-flex items-center gap-1.5 cursor-pointer hover:underline ${
+                    statusFilter === 'pending' ? 'font-bold text-orange-900 underline' : 'text-stone-700'
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-sm bg-orange-500 shrink-0" />
+                  รอติดตาม <span className="font-mono font-semibold tabular-nums">{stats.pending.toLocaleString()}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setStatusFilter((prev) => (prev === 'in_progress' ? '' : 'in_progress'))
+                  }
+                  className={`inline-flex items-center gap-1.5 cursor-pointer hover:underline ${
+                    statusFilter === 'in_progress' ? 'font-bold text-sky-900 underline' : 'text-stone-700'
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-sm bg-sky-500 shrink-0" />
+                  กำลังดำเนินการ <span className="font-mono font-semibold tabular-nums">{stats.inProgress.toLocaleString()}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setStatusFilter((prev) => (prev === 'resolved' ? '' : 'resolved'))
+                  }
+                  className={`inline-flex items-center gap-1.5 cursor-pointer hover:underline ${
+                    statusFilter === 'resolved' ? 'font-bold text-emerald-900 underline' : 'text-stone-700'
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600 shrink-0" />
+                  แก้ไขเสร็จสิ้น <span className="font-mono font-semibold tabular-nums">{stats.resolved.toLocaleString()}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="h-3 w-full bg-stone-100 rounded-full overflow-hidden flex">
+              {stats.total > 0 && (
+                <>
+                  {stats.resolved > 0 && (
+                    <div
+                      className="bg-emerald-600 h-full transition-all"
+                      style={{ width: `${(stats.resolved / stats.total) * 100}%` }}
+                      title={`แก้ไขเสร็จสิ้น ${stats.resolved} กองทุน`}
+                    />
+                  )}
+                  {stats.inProgress > 0 && (
+                    <div
+                      className="bg-sky-500 h-full transition-all"
+                      style={{ width: `${(stats.inProgress / stats.total) * 100}%` }}
+                      title={`กำลังดำเนินการ ${stats.inProgress} กองทุน`}
+                    />
+                  )}
+                  {stats.pending > 0 && (
+                    <div
+                      className="bg-orange-500 h-full transition-all"
+                      style={{ width: `${(stats.pending / stats.total) * 100}%` }}
+                      title={`รอติดตาม ${stats.pending} กองทุน`}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs border-t lg:border-t-0 lg:border-l border-stone-200 pt-3 lg:pt-0 lg:pl-5 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                setPriorityFilter((prev) => (prev === 'critical' ? '' : 'critical'))
+              }
+              className={`cursor-pointer hover:underline ${
+                priorityFilter === 'critical' ? 'font-bold text-rose-900 underline' : 'text-rose-800'
+              }`}
+            >
+              เร่งด่วนมาก <span className="font-mono font-semibold tabular-nums">{stats.pCritical.toLocaleString()}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setPriorityFilter((prev) => (prev === 'high' ? '' : 'high'))
+              }
+              className={`cursor-pointer hover:underline ${
+                priorityFilter === 'high' ? 'font-bold text-amber-900 underline' : 'text-amber-800'
+              }`}
+            >
+              เร่งด่วนสูง <span className="font-mono font-semibold tabular-nums">{stats.pHigh.toLocaleString()}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setPriorityFilter((prev) => (prev === 'normal' ? '' : 'normal'))
+              }
+              className={`cursor-pointer hover:underline ${
+                priorityFilter === 'normal' ? 'font-bold text-stone-900 underline' : 'text-stone-600'
+              }`}
+            >
+              ติดตามปกติ <span className="font-mono font-semibold tabular-nums">{stats.pNormal.toLocaleString()}</span>
+            </button>
+            <span className="text-stone-300 hidden sm:inline" aria-hidden="true">|</span>
+            <span className="text-stone-600">
+              ยังไม่ระบุผู้รับผิดชอบ{' '}
+              <span className="font-mono font-semibold text-stone-900 tabular-nums">
+                {stats.unassigned.toLocaleString()}
+              </span>
+            </span>
+            <span className="text-emerald-800">
+              อนุมัติ CP บน Dashboard{' '}
+              <span className="font-mono font-semibold tabular-nums">
+                {stats.approvedOnDash.toLocaleString()}
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-stone-100">
+          {stats.byProvince.map((p) => {
+            const isSelected = provinceFilter === p.province;
+            const resolvedPct = p.total > 0 ? Math.round((p.resolved / p.total) * 100) : 0;
+            return (
+              <button
+                key={p.province}
+                type="button"
+                onClick={() =>
+                  setProvinceFilter((prev) => (prev === p.province ? '' : p.province))
+                }
+                className={`text-left rounded-lg border px-3.5 py-2.5 transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-blue-50 border-blue-400 ring-1 ring-blue-300'
+                    : 'bg-stone-50/70 border-stone-200 hover:border-stone-300 hover:bg-stone-50'
+                }`}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-semibold text-stone-900">
+                    จ.{p.province}
+                  </span>
+                  <span className="text-lg font-bold font-mono tabular-nums text-stone-900">
+                    {p.total.toLocaleString()}
+                  </span>
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-stone-600 tabular-nums">
+                  <span className="text-rose-700 font-medium">
+                    เร่งด่วนมาก {p.criticalOpen}
+                  </span>
+                  <span className="text-amber-700">สูง {p.highOpen}</span>
+                  <span className="text-emerald-700">
+                    ปิดงาน {p.resolved} ({resolvedPct}%)
+                  </span>
+                  {p.approvedOnDash > 0 && (
+                    <span className="text-emerald-800 font-semibold">
+                      อนุมัติแล้ว {p.approvedOnDash}
+                    </span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 
