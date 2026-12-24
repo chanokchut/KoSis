@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
 import { fetchCarePlanDataset } from '../src/lib/carePlanData.ts';
 import {
+  CARE_PLAN_PROVINCE_PAGES,
   renderCarePlanFundsMarkdown,
+  renderCarePlanProvinceHtml,
   renderCarePlanStaticHtml,
   renderCarePlanUnitsMarkdown,
 } from './build-care-plan-static.ts';
@@ -24,6 +26,10 @@ const RESERVED_SLUGS = new Set([
   'llms',
   'bingsiteauth',
   'care-plan',
+  'care-plan-chaiyaphum',
+  'care-plan-korat',
+  'care-plan-buriram',
+  'care-plan-surin',
   'care-plan-api',
   'care-plan-funds',
   'care-plan-units',
@@ -68,6 +74,53 @@ function escapeHtml(text: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function truncateGraphemes(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  const target = Math.max(1, maxLen - 1);
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    const seg = new Intl.Segmenter('th', { granularity: 'grapheme' });
+    let out = '';
+    for (const part of seg.segment(text)) {
+      if (out.length + part.segment.length > target) break;
+      out += part.segment;
+    }
+    return out.trimEnd() + '…';
+  }
+  return text.slice(0, target).trimEnd() + '…';
+}
+
+function buildSeoTitle(rawTitle: string, brand = 'NHSO9 Knowledge', maxLen = 60): string {
+  const clean = rawTitle.replace(/\s+/g, ' ').trim();
+  const full = `${clean} — ${brand}`;
+  if (full.length <= maxLen) return full;
+  if (clean.length <= maxLen) return clean;
+  return truncateGraphemes(clean, maxLen);
+}
+
+function buildSeoDescription(rawSummary: string, rawTitle: string, maxLen = 155): string {
+  let clean = rawSummary.replace(/\s+/g, ' ').trim();
+  if (clean.length > maxLen) {
+    // Prefer cutting at a space boundary near the end so Thai/English words stay whole
+    const soft = truncateGraphemes(clean, maxLen);
+    const lastSpace = soft.lastIndexOf(' ');
+    if (lastSpace > Math.floor(maxLen * 0.65)) {
+      return soft.slice(0, lastSpace).trimEnd() + '…';
+    }
+    return soft;
+  }
+  if (clean.length < 50) {
+    const titleClean = rawTitle.replace(/\s+/g, ' ').trim();
+    const includesTitle = clean && titleClean && clean.toLowerCase().includes(titleClean.toLowerCase());
+    const expanded = !clean
+      ? `${titleClean} — คลังความรู้ NHSO9 Knowledge`
+      : includesTitle
+        ? `${clean} — เอกสารและตัวอย่างบนคลังความรู้ NHSO9 Knowledge`
+        : `${clean} — ${titleClean} | NHSO9 Knowledge`;
+    return expanded.length <= maxLen ? expanded : truncateGraphemes(expanded, maxLen);
+  }
+  return clean;
 }
 
 function parseFirestoreValue(val: Record<string, unknown> | undefined): unknown {
@@ -300,6 +353,8 @@ function renderArticlePage(article: PublicArticle, baseUrl: string): string {
   const faviconHref = baseUrl ? `${baseUrl}/favicon.svg` : '../favicon.svg';
   const updatedDate = article.updatedAt ? article.updatedAt.slice(0, 10) : '';
   const tagsText = article.hashtags.length > 0 ? article.hashtags.map((t) => `#${escapeHtml(t)}`).join(' · ') : '';
+  const seoTitle = buildSeoTitle(article.title);
+  const seoDesc = buildSeoDescription(article.summary, article.title);
   const jsonLd = buildJsonLd(article, baseUrl, rowCount);
   const faqHtml =
     article.faqs.length > 0
@@ -313,9 +368,9 @@ function renderArticlePage(article: PublicArticle, baseUrl: string): string {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${escapeHtml(article.title)} — NHSO9 Knowledge</title>
+    <title>${escapeHtml(seoTitle)}</title>
     <link rel="icon" type="image/svg+xml" href="${escapeHtml(faviconHref)}" />
-    <meta name="description" content="${escapeHtml(article.summary)}" />
+    <meta name="description" content="${escapeHtml(seoDesc)}" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
     ${BING_SITE_AUTH ? `<meta name="msvalidate.01" content="${escapeHtml(BING_SITE_AUTH)}" />` : ''}
     ${article.hashtags.length > 0 ? `<meta name="keywords" content="${escapeHtml(article.hashtags.join(', '))}" />` : ''}
@@ -324,13 +379,13 @@ function renderArticlePage(article: PublicArticle, baseUrl: string): string {
     <meta property="og:site_name" content="NHSO9 Knowledge" />
     <meta property="og:locale" content="th_TH" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="${escapeHtml(article.title)} — NHSO9 Knowledge" />
-    <meta property="og:description" content="${escapeHtml(article.summary)}" />
+    <meta property="og:title" content="${escapeHtml(seoTitle)}" />
+    <meta property="og:description" content="${escapeHtml(seoDesc)}" />
     ${canonicalUrl ? `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />` : ''}
     ${article.updatedAt ? `<meta property="article:modified_time" content="${escapeHtml(article.updatedAt)}" />` : ''}
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${escapeHtml(article.title)} — NHSO9 Knowledge" />
-    <meta name="twitter:description" content="${escapeHtml(article.summary)}" />
+    <meta name="twitter:title" content="${escapeHtml(seoTitle)}" />
+    <meta name="twitter:description" content="${escapeHtml(seoDesc)}" />
     <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -373,7 +428,7 @@ function renderIndexPage(
 ): string {
   const canonicalUrl = baseUrl ? `${baseUrl}/` : '';
   const carePlanCard = carePlan
-    ? `<li><a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : './care-plan/')}">${escapeHtml(carePlan.title)}</a><p class="meta">แดชบอร์ด · <code>/care-plan/</code> · ข้อมูล ณ ${escapeHtml(carePlan.asOf)} · ${carePlan.totals.funds} กองทุน · ${carePlan.totals.units} หน่วยจัดบริการ</p><p>ติดตามสถานะการจัดทำ Care Plan แยกรายจังหวัด รายกองทุน และหน่วยจัดบริการ พร้อมแผนที่พื้นที่ 4 จังหวัด 88 อำเภอ</p></li>`
+    ? `<li><a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : './care-plan/')}">${escapeHtml(carePlan.title)}</a><p class="meta">แดชบอร์ด · <code>/care-plan/</code> · ข้อมูล ณ ${escapeHtml(carePlan.asOf)} · ${carePlan.totals.funds} กองทุน · ${carePlan.totals.units} หน่วยจัดบริการ</p><p>ติดตามสถานะการจัดทำ Care Plan แยกรายจังหวัด รายกองทุน และหน่วยจัดบริการ พร้อมแผนที่พื้นที่ 4 จังหวัด 88 อำเภอ</p><p class="meta" style="margin:6px 0 0">แยกรายจังหวัด: ${CARE_PLAN_PROVINCE_PAGES.map((p) => `<a href="${escapeHtml(baseUrl ? `${baseUrl}/${p.slug}/` : `./${p.slug}/`)}" style="font-size:13px">จ.${escapeHtml(p.province)}</a>`).join(' · ')}</p></li>`
     : '';
   const items = [
     carePlanCard,
@@ -388,6 +443,49 @@ function renderIndexPage(
     .filter(Boolean)
     .join('\n      ');
 
+  const indexJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${canonicalUrl || './'}#website`,
+        name: 'NHSO9 Knowledge',
+        url: canonicalUrl || undefined,
+        inLanguage: 'th',
+        description: 'คลังความรู้สาธารณะแบบ Static HTML พร้อม Short URL สำหรับ Microsoft Copilot Chat และ AI Search',
+      },
+      {
+        '@type': 'CollectionPage',
+        '@id': `${canonicalUrl || './'}#collection`,
+        name: 'NHSO9 Knowledge — Public Knowledge Hub',
+        url: canonicalUrl || undefined,
+        inLanguage: 'th',
+        isPartOf: { '@id': `${canonicalUrl || './'}#website` },
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: [
+            ...(carePlan
+              ? [
+                  {
+                    '@type': 'ListItem',
+                    position: 1,
+                    name: carePlan.title,
+                    url: baseUrl ? `${baseUrl}/care-plan/` : './care-plan/',
+                  },
+                ]
+              : []),
+            ...articles.map((a, idx) => ({
+              '@type': 'ListItem',
+              position: idx + (carePlan ? 2 : 1),
+              name: a.title,
+              url: getArticleCanonicalUrl(a.slug, baseUrl),
+            })),
+          ],
+        },
+      },
+    ],
+  };
+
   return `<!doctype html>
 <html lang="th">
   <head>
@@ -400,6 +498,7 @@ function renderIndexPage(
     ${BING_SITE_AUTH ? `<meta name="msvalidate.01" content="${escapeHtml(BING_SITE_AUTH)}" />` : ''}
     ${canonicalUrl ? `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />` : ''}
     ${baseUrl ? `<link rel="sitemap" type="application/xml" href="${escapeHtml(`${baseUrl}/sitemap.xml`)}" />` : ''}
+    <script type="application/ld+json">${JSON.stringify(indexJsonLd).replace(/</g, '\\u003c')}</script>
     <style>${SHARED_CSS}</style>
   </head>
   <body>
@@ -450,6 +549,13 @@ async function main() {
     fs.writeFileSync(path.join(OUT_DIR, 'care-plan-api.json'), JSON.stringify(carePlan), 'utf8');
     fs.writeFileSync(path.join(OUT_DIR, 'care-plan-funds.txt'), renderCarePlanFundsMarkdown(carePlan, baseUrl), 'utf8');
     fs.writeFileSync(path.join(OUT_DIR, 'care-plan-units.txt'), renderCarePlanUnitsMarkdown(carePlan, baseUrl), 'utf8');
+    for (const p of CARE_PLAN_PROVINCE_PAGES) {
+      const provDir = path.join(OUT_DIR, p.slug);
+      fs.mkdirSync(provDir, { recursive: true });
+      const provHtml = renderCarePlanProvinceHtml(carePlan, p.province, p.slug, baseUrl, BING_SITE_AUTH);
+      fs.writeFileSync(path.join(provDir, 'index.html'), provHtml, 'utf8');
+      fs.writeFileSync(path.join(OUT_DIR, `${p.slug}.html`), provHtml, 'utf8');
+    }
   }
 
   if (BING_SITE_AUTH) {
@@ -526,6 +632,10 @@ async function main() {
     ...(carePlan
       ? [
           `<url><loc>${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : '/care-plan/')}</loc><lastmod>${escapeHtml(todayIso)}</lastmod><changefreq>daily</changefreq><priority>0.95</priority></url>`,
+          ...CARE_PLAN_PROVINCE_PAGES.map(
+            (p) =>
+              `<url><loc>${escapeHtml(baseUrl ? `${baseUrl}/${p.slug}/` : `/${p.slug}/`)}</loc><lastmod>${escapeHtml(todayIso)}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
+          ),
         ]
       : []),
     ...articles.map((a) => {
@@ -550,6 +660,10 @@ async function main() {
     ...(carePlan
       ? [
           `- [${carePlan.title}](${baseUrl ? `${baseUrl}/care-plan/` : '/care-plan/'}) (JSON API: ${baseUrl ? `${baseUrl}/care-plan-api.json` : '/care-plan-api.json'}) — แดชบอร์ดติดตามกองทุน LTC ${carePlan.totals.funds} กองทุน และหน่วยจัดบริการ ${carePlan.totals.units} หน่วยจัดบริการ (ข้อมูล ณ ${carePlan.asOf})`,
+          ...CARE_PLAN_PROVINCE_PAGES.map((p) => {
+            const ps = carePlan.provinces.find((x) => x.province === p.province);
+            return `- [Care Plan กองทุน LTC จ.${p.province}](${baseUrl ? `${baseUrl}/${p.slug}/` : `/${p.slug}/`}) — ${ps ? `${ps.totalFunds} กองทุน, ${ps.totalUnits} หน่วยจัดบริการ` : ''}`;
+          }),
         ]
       : []),
     ...articles.map((a) => {

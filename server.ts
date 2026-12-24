@@ -980,9 +980,28 @@ async function startServer() {
     const { html: rootHtml, tableRowCount } = renderSsrArticleHtml(article, origin);
     const jsonLd = buildArticleJsonLd(article, origin, tableRowCount);
 
+    const cleanTitle = article.title.replace(/\s+/g, ' ').trim();
+    const seoTitle =
+      `${cleanTitle} — NHSO9 Knowledge`.length <= 60
+        ? `${cleanTitle} — NHSO9 Knowledge`
+        : cleanTitle.length <= 60
+          ? cleanTitle
+          : cleanTitle.slice(0, 59).trimEnd() + '…';
+    const rawDesc = article.summary.replace(/\s+/g, ' ').trim();
+    const seoDesc =
+      rawDesc.length > 155
+        ? (() => {
+            const cut = rawDesc.slice(0, 154);
+            const sp = cut.lastIndexOf(' ');
+            return (sp > 100 ? cut.slice(0, sp) : cut).trimEnd() + '…';
+          })()
+        : rawDesc.length < 50
+          ? `${rawDesc} — ${cleanTitle} | NHSO9 Knowledge`.slice(0, 155)
+          : rawDesc;
+
     const articleMeta = {
-      title: `${article.title} — NHSO9 Knowledge`,
-      description: article.summary,
+      title: seoTitle,
+      description: seoDesc,
       keywords: article.hashtags.join(', '),
       canonicalUrl,
       ogType: 'article' as const,
