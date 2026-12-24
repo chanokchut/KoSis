@@ -149,8 +149,8 @@ h1{font-size:clamp(22px,3vw,30px);margin:6px 0 8px;line-height:1.25}
 .filters input{flex:1;min-width:240px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .s-card{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px}
-.s-head{display:flex;gap:12px;align-items:flex-start}
-.avatar{width:46px;height:46px;border-radius:10px;color:#fff;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+.s-head{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+.avatar{width:200px;height:200px;border-radius:14px;color:#fff;font-weight:600;font-size:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border:1px solid #e7e5e4}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .s-name{font-size:15px;font-weight:700;margin:0;line-height:1.35}
 .nick{font-size:12px;font-weight:500;color:#57534e}

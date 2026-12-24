@@ -66,11 +66,13 @@ function StaffAvatar({
   photoUrl,
   sizeClass = 'w-12 h-12',
   textClass = 'text-sm',
+  roundedClass = 'rounded-xl',
 }: {
   member: StaffMember;
   photoUrl?: string;
   sizeClass?: string;
   textClass?: string;
+  roundedClass?: string;
 }) {
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
   const tierMeta = getStaffTierMeta(member.tier);
@@ -82,13 +84,13 @@ function StaffAvatar({
         src={photoUrl}
         alt={`รูปภาพ ${member.fullNameTh}`}
         onError={() => setBrokenUrl(photoUrl || null)}
-        className={`${sizeClass} rounded-xl object-cover border border-stone-200 bg-stone-100 shrink-0`}
+        className={`${sizeClass} ${roundedClass} object-cover border border-stone-200 bg-stone-100 shrink-0`}
       />
     );
   }
   return (
     <div
-      className={`${sizeClass} rounded-xl flex items-center justify-center font-semibold shrink-0 ${textClass} ${tierMeta.avatarBg}`}
+      className={`${sizeClass} ${roundedClass} flex items-center justify-center font-semibold shrink-0 ${textClass} ${tierMeta.avatarBg}`}
       aria-hidden="true"
     >
       {getInitials(member)}
@@ -655,25 +657,27 @@ export function StaffDirectoryView({ user, isAdmin, onSignIn }: StaffDirectoryVi
                 key={member.id}
                 className="bg-white border border-stone-200 rounded-xl p-5 flex flex-col gap-4 hover:border-stone-300 transition-colors"
               >
-                <div className="flex items-start gap-3.5">
+                <div className="flex flex-col items-center text-center gap-3.5">
                   <button
                     type="button"
                     onClick={() => openEditor(member)}
                     title="คลิกเพื่อเพิ่มหรือเปลี่ยนรูปภาพและงานที่รับผิดชอบ"
-                    className="relative group shrink-0 cursor-pointer rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                    className="relative group shrink-0 cursor-pointer rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500/40"
                   >
                     <StaffAvatar
                       member={member}
                       photoUrl={duty?.photoUrl}
-                      sizeClass="w-14 h-14"
-                      textClass="text-sm"
+                      sizeClass="w-[200px] h-[200px]"
+                      roundedClass="rounded-2xl"
+                      textClass="text-4xl"
                     />
-                    <span className="absolute inset-0 rounded-xl bg-black/45 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Camera className="w-4 h-4" />
+                    <span className="absolute inset-0 rounded-2xl bg-black/45 text-white flex flex-col items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity text-xs font-medium">
+                      <Camera className="w-6 h-6" />
+                      <span>เปลี่ยนรูปภาพ</span>
                     </span>
                   </button>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline gap-x-1.5">
+                  <div className="min-w-0 w-full">
+                    <div className="flex flex-wrap items-baseline justify-center gap-x-1.5">
                       <h2 className="text-base font-semibold text-stone-900 leading-snug">
                         {member.fullNameTh}
                       </h2>
@@ -837,8 +841,8 @@ export function StaffDirectoryView({ user, isAdmin, onSignIn }: StaffDirectoryVi
                           <StaffAvatar
                             member={member}
                             photoUrl={duty?.photoUrl}
-                            sizeClass="w-10 h-10"
-                            textClass="text-xs"
+                            sizeClass="w-16 h-16"
+                            textClass="text-sm"
                           />
                           <div className="min-w-0">
                             <div className="font-semibold text-stone-900">
@@ -989,8 +993,8 @@ export function StaffDirectoryView({ user, isAdmin, onSignIn }: StaffDirectoryVi
                   <StaffAvatar
                     member={editingMember}
                     photoUrl={photoUrl}
-                    sizeClass="w-16 h-16"
-                    textClass="text-base"
+                    sizeClass="w-28 h-28"
+                    textClass="text-2xl"
                   />
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <p className="text-xs font-semibold text-stone-800">รูปภาพบุคลากร</p>
