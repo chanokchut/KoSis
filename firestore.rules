@@ -35,6 +35,10 @@ service cloud.firestore {
       return code is string && code.size() >= 1 && code.size() <= 32 && code.matches('^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$');
     }
 
+    function isValidStaffId(staffId) {
+      return staffId is string && staffId.size() >= 1 && staffId.size() <= 48 && staffId.matches('^[a-z0-9][a-z0-9_-]{0,47}$');
+    }
+
     function isAdmin() {
       return isVerifiedUser() && (
         request.auth.token.email == 'chanokchut.nhso@gmail.com' ||
@@ -132,6 +136,43 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidStaffDuty(data, staffId) {
+      return data.keys().hasAll([
+          'staffId', 'workGroup', 'responsibilities',
+          'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'staffId', 'workGroup', 'photoUrl', 'responsibilities',
+          'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.staffId is string && data.staffId == staffId && isValidStaffId(data.staffId)
+        && data.workGroup is string && data.workGroup.size() <= 120 && data.workGroup in [
+          '',
+          'งานปฐมภูมิ/งานสร้างเสริมสุขภาพและป้องกันโรค',
+          'บริหารงานกองทุน',
+          'กองทุนท้องถิ่น/ภาคประชาชน',
+          'กำกับติดตามและประเมินผล',
+          'นโยบายและแผนงบประมาณ',
+          'สนับสนุนองค์กร'
+        ]
+        && (
+          !('photoUrl' in data) || (
+            data.photoUrl is string
+            && data.photoUrl.size() <= 80000
+            && (
+              data.photoUrl == ''
+              || data.photoUrl.matches('^https://.*')
+              || data.photoUrl.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$')
+            )
+          )
+        )
+        && data.responsibilities is string && data.responsibilities.size() <= 2000
+        && data.updatedByUid is string && isValidId(data.updatedByUid)
+        && data.updatedByName is string && data.updatedByName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // --- Collection: /articles/{slug} ---
     match /articles/{slug} {
       allow get: if isValidSlug(slug) && (
@@ -209,6 +250,34 @@ service cloud.firestore {
         ]);
 
       allow delete: if isAdmin() && isValidFundCode(fundCode);
+    }
+
+    // --- Collection: /staff_duties/{staffId} ---
+    // Editable work group and assigned duties layered over static NHSO Region 9 directory.
+    // Publicly readable (zero private PII); create/update requires verified Google sign-in; delete is admin-only.
+    match /staff_duties/{staffId} {
+      allow get: if isValidStaffId(staffId);
+      allow list: if true;
+
+      allow create: if isVerifiedUser()
+        && isValidStaffId(staffId)
+        && isValidStaffDuty(incoming(), staffId)
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidStaffId(staffId)
+        && isValidStaffDuty(incoming(), staffId)
+        && incoming().staffId == existing().staffId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'workGroup', 'photoUrl', 'responsibilities', 'updatedByUid', 'updatedByName', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidStaffId(staffId);
     }
   }
 }

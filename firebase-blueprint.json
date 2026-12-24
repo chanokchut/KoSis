@@ -203,6 +203,77 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "StaffDuty": {
+      "title": "StaffDuty",
+      "description": "Editable work group and assigned duties/responsibilities for NHSO Region 9 staff directory.",
+      "type": "object",
+      "properties": {
+        "staffId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,47}$",
+          "description": "Staff identifier matching the document ID."
+        },
+        "workGroup": {
+          "type": "string",
+          "maxLength": 120,
+          "enum": [
+            "",
+            "งานปฐมภูมิ/งานสร้างเสริมสุขภาพและป้องกันโรค",
+            "บริหารงานกองทุน",
+            "กองทุนท้องถิ่น/ภาคประชาชน",
+            "กำกับติดตามและประเมินผล",
+            "นโยบายและแผนงบประมาณ",
+            "สนับสนุนองค์กร"
+          ],
+          "description": "Assigned work group (กลุ่มงาน)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 80000,
+          "pattern": "^(|https://.*|data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+)$",
+          "description": "Optional resized avatar thumbnail data URL (JPEG/PNG/WebP <= 80KB) or HTTPS image URL."
+        },
+        "responsibilities": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Assigned duties and responsibilities text (งานที่ได้รับมอบหมาย/รับผิดชอบ)."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user who last updated this record."
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Display name of the last editor (no email/PII)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the duty record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the duty record was last updated."
+        }
+      },
+      "required": [
+        "staffId",
+        "workGroup",
+        "photoUrl",
+        "responsibilities",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -223,6 +294,12 @@
         "$ref": "#/entities/WatchlistEntry"
       },
       "description": "Open-access LTC Priority Watchlist entries keyed by fund code for NHSO Region 9 follow-up."
+    },
+    "/staff_duties/{staffId}": {
+      "schema": {
+        "$ref": "#/entities/StaffDuty"
+      },
+      "description": "Editable work group and assigned responsibilities keyed by staff identifier."
     }
   }
 }

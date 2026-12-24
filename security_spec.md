@@ -32,3 +32,11 @@ By explicit user request, this single page allows open read/create/update **with
 - Strict `hasAll`/`hasOnly` and `affectedKeys().hasOnly(...)` block shadow fields; `fundCode` and `createdAt` are immutable after create; timestamps must equal `request.time`.
 - `delete` remains restricted to `isAdmin()` to prevent accidental or malicious bulk deletion.
 
+## 4. NHSO Region 9 Staff Assigned Duties (`/staff_duties/{staffId}`)
+Stores editable work group, optional resized staff photo, & assigned duties/responsibilities layered over the static 39-person NHSO Region 9 directory (`/src/data/staffDirectory.ts`).
+- `get` and `list` are publicly readable (only work group, optional avatar thumbnail/HTTPS URL, assigned duties, editor UID/display name, and server timestamps).
+- `staffId` must equal document ID `{staffId}` and match `^[a-z0-9][a-z0-9_-]{0,47}$`.
+- `workGroup` must be empty or one of the 6 official NHSO Region 9 work groups.
+- `photoUrl` (optional) must be `<= 80,000` chars and match empty, `https://...`, or raster `data:image/(jpeg|jpg|png|webp);base64,...` (no SVG/HTML/JS URIs).
+- `create` and `update` require `isVerifiedUser()` (`request.auth != null && request.auth.token.email_verified == true`), `updatedByUid == request.auth.uid`, strict `hasAll`/`hasOnly`, `affectedKeys().hasOnly(['workGroup', 'photoUrl', 'responsibilities', 'updatedByUid', 'updatedByName', 'updatedAt'])`, immutable `staffId`/`createdAt`, and server timestamps equal to `request.time`.
+- `delete` is restricted to `isAdmin()`.

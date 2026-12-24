@@ -12,6 +12,7 @@ import { CopilotGuideView } from './components/CopilotGuideView';
 import { StudioView } from './components/StudioView';
 import { CarePlanDashboardView } from './components/CarePlanDashboardView';
 import { CarePlanWatchlistView } from './components/CarePlanWatchlistView';
+import { StaffDirectoryView } from './components/StaffDirectoryView';
 
 const ADMIN_EMAIL = 'chanokchut.nhso@gmail.com';
 
@@ -20,6 +21,7 @@ function parseRoute(pathname: string): AppRoute {
   if (clean === '/') return { name: 'home' };
   if (clean === '/care-plan') return { name: 'care-plan' };
   if (clean === '/care-plan/watchlist' || clean === '/watchlist') return { name: 'watchlist' };
+  if (clean === '/staff') return { name: 'staff' };
   if (clean === '/all') return { name: 'all' };
   if (clean === '/copilot') return { name: 'copilot' };
   if (clean === '/studio') return { name: 'studio' };
@@ -128,6 +130,8 @@ function AppContent() {
       document.title = 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge';
     } else if (nextRoute.name === 'watchlist') {
       document.title = 'บัญชีเร่งรัด LTC รายกองทุน (Priority Watchlist) — NHSO9 Knowledge';
+    } else if (nextRoute.name === 'staff') {
+      document.title = 'บุคลากร สปสช. เขต 9 นครราชสีมา — NHSO9 Knowledge';
     } else if (nextRoute.name === 'all') {
       document.title = 'สารบัญความรู้ทั้งหมด — NHSO9 Knowledge';
     } else if (nextRoute.name === 'copilot') {
@@ -193,6 +197,16 @@ function AppContent() {
             initialFundCode={fundParam || undefined}
             isAdmin={isAdmin}
             onNavigate={navigate}
+          />
+        )}
+
+        {route.name === 'staff' && (
+          <StaffDirectoryView
+            user={user}
+            isAdmin={isAdmin}
+            onSignIn={async () => {
+              await signInWithGoogle();
+            }}
           />
         )}
 

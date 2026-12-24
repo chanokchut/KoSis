@@ -5,6 +5,7 @@ export type AppRoute =
   | { name: 'home' }
   | { name: 'care-plan' }
   | { name: 'watchlist' }
+  | { name: 'staff' }
   | { name: 'all' }
   | { name: 'copilot' }
   | { name: 'studio'; editSlug?: string }
@@ -23,6 +24,7 @@ export function Navbar({ route, isSignedIn, onNavigate, onPrimaryAction }: Navba
   const navItems = [
     { label: 'หน้าแรก', path: '/', active: route.name === 'home' },
     { label: 'Care Plan เขต 9', path: '/care-plan', active: route.name === 'care-plan' || route.name === 'watchlist' },
+    { label: 'บุคลากรเขต 9', path: '/staff', active: route.name === 'staff' },
     { label: 'สารบัญทั้งหมด', path: '/all', active: route.name === 'all' },
     { label: 'เชื่อมต่อ Copilot', path: '/copilot', active: route.name === 'copilot' },
     { label: 'สตูดิโอจัดการ', path: '/studio', active: route.name === 'studio' },
