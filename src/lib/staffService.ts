@@ -63,8 +63,8 @@ export function normalizeStaffId(raw: string): string {
 }
 
 /**
- * Center-crops and compresses an uploaded image file to a small square JPEG avatar data URL
- * guaranteed to fit cleanly inside STAFF_DUTY_LIMITS.photoUrlMax (80 KB string).
+ * Crops (biased slightly upward for faces) and compresses an uploaded image file to a 3:4 portrait
+ * JPEG avatar data URL guaranteed to fit cleanly inside STAFF_DUTY_LIMITS.photoUrlMax (80 KB string).
  */
 export async function compressImageToAvatarDataUrl(file: File): Promise<string> {
   const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
