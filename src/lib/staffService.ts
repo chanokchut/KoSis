@@ -89,22 +89,39 @@ export async function compressImageToAvatarDataUrl(file: File): Promise<string> 
     el.src = dataUrl;
   });
 
-  const size = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
-  if (!size) throw new Error('ไม่สามารถอ่านขนาดรูปภาพได้');
-  const sx = Math.max(0, Math.floor(((img.naturalWidth || img.width) - size) / 2));
-  const sy = Math.max(0, Math.floor(((img.naturalHeight || img.height) - size) / 2));
+  const imgW = img.naturalWidth || img.width;
+  const imgH = img.naturalHeight || img.height;
+  if (!imgW || !imgH) throw new Error('ไม่สามารถอ่านขนาดรูปภาพได้');
 
-  const targetSizes = [220, 180, 140];
-  const qualities = [0.76, 0.62, 0.48];
-  for (const dim of targetSizes) {
+  const targetRatio = 3 / 4;
+  const srcRatio = imgW / imgH;
+  let cropW = imgW;
+  let cropH = imgH;
+  let sx = 0;
+  let sy = 0;
+  if (srcRatio > targetRatio) {
+    cropW = Math.floor(imgH * targetRatio);
+    sx = Math.max(0, Math.floor((imgW - cropW) / 2));
+  } else {
+    cropH = Math.floor(imgW / targetRatio);
+    sy = Math.max(0, Math.floor((imgH - cropH) / 4));
+  }
+
+  const targetDims: Array<[number, number]> = [
+    [210, 280],
+    [180, 240],
+    [150, 200],
+  ];
+  const qualities = [0.78, 0.65, 0.52];
+  for (const [dw, dh] of targetDims) {
     const canvas = document.createElement('canvas');
-    canvas.width = dim;
-    canvas.height = dim;
+    canvas.width = dw;
+    canvas.height = dh;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('เบราว์เซอร์ไม่รองรับการย่อรูปภาพ');
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, dim, dim);
-    ctx.drawImage(img, sx, sy, size, size, 0, 0, dim, dim);
+    ctx.fillRect(0, 0, dw, dh);
+    ctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, dw, dh);
     for (const q of qualities) {
       const out = canvas.toDataURL('image/jpeg', q);
       if (out.length <= STAFF_DUTY_LIMITS.photoUrlMax) {

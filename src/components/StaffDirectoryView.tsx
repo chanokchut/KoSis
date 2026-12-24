@@ -84,7 +84,7 @@ function StaffAvatar({
         src={photoUrl}
         alt={`รูปภาพ ${member.fullNameTh}`}
         onError={() => setBrokenUrl(photoUrl || null)}
-        className={`${sizeClass} ${roundedClass} object-cover border border-stone-200 bg-stone-100 shrink-0`}
+        className={`${sizeClass} ${roundedClass} object-cover object-top border border-stone-200 bg-stone-100 shrink-0`}
       />
     );
   }
@@ -662,12 +662,12 @@ export function StaffDirectoryView({ user, isAdmin, onSignIn }: StaffDirectoryVi
                     type="button"
                     onClick={() => openEditor(member)}
                     title="คลิกเพื่อเพิ่มหรือเปลี่ยนรูปภาพและงานที่รับผิดชอบ"
-                    className="relative group shrink-0 cursor-pointer rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                    className="relative group w-full max-w-[186px] shrink-0 cursor-pointer rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500/40"
                   >
                     <StaffAvatar
                       member={member}
                       photoUrl={duty?.photoUrl}
-                      sizeClass="w-[200px] h-[200px]"
+                      sizeClass="w-full aspect-[3/4]"
                       roundedClass="rounded-2xl"
                       textClass="text-4xl"
                     />
@@ -691,7 +691,7 @@ export function StaffDirectoryView({ user, isAdmin, onSignIn }: StaffDirectoryVi
                       {member.fullNameEn}
                     </p>
                     <span
-                      className={`inline-block mt-2 px-2 py-0.5 text-[11px] font-medium rounded-md border ${tierMeta.badgeClass}`}
+                      className={`inline-block mt-2 px-2 py-0.5 text-xs font-medium rounded-md border ${tierMeta.badgeClass}`}
                     >
                       {member.position}
                     </span>
@@ -754,14 +754,14 @@ export function StaffDirectoryView({ user, isAdmin, onSignIn }: StaffDirectoryVi
                 {/* Assigned Duties */}
                 <div className="mt-auto bg-stone-50/80 border border-stone-200/80 rounded-lg p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-600">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600">
                       <Briefcase className="w-3.5 h-3.5 text-stone-400" />
                       กลุ่มงาน / งานที่รับผิดชอบ
                     </span>
                     <button
                       type="button"
                       onClick={() => openEditor(member)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                         hasDuty || duty?.photoUrl
                           ? 'text-blue-800 bg-blue-50 border border-blue-200 hover:bg-blue-100'
                           : 'text-white bg-orange-600 border border-orange-600 hover:bg-orange-700'
@@ -784,17 +784,17 @@ export function StaffDirectoryView({ user, isAdmin, onSignIn }: StaffDirectoryVi
                   {hasDuty ? (
                     <div className="space-y-1.5">
                       {duty?.workGroup && (
-                        <span className="inline-block px-2 py-0.5 text-[11px] font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded-md">
+                        <span className="inline-block px-2 py-0.5 text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded-md">
                           {duty.workGroup}
                         </span>
                       )}
                       {duty?.responsibilities && (
-                        <p className="text-xs text-stone-800 whitespace-pre-line leading-relaxed">
+                        <p className="text-sm text-stone-800 whitespace-pre-line leading-relaxed">
                           {duty.responsibilities}
                         </p>
                       )}
                       {duty?.updatedAt && (
-                        <p className="text-[10px] text-stone-400 pt-0.5">
+                        <p className="text-xs text-stone-400 pt-0.5">
                           อัปเดตล่าสุด {formatThaiDateTime(duty.updatedAt)}
                           {duty.updatedByName ? ` · โดย ${duty.updatedByName}` : ''}
                         </p>
@@ -841,8 +841,8 @@ export function StaffDirectoryView({ user, isAdmin, onSignIn }: StaffDirectoryVi
                           <StaffAvatar
                             member={member}
                             photoUrl={duty?.photoUrl}
-                            sizeClass="w-16 h-16"
-                            textClass="text-sm"
+                            sizeClass="w-14 aspect-[3/4]"
+                            textClass="text-xs"
                           />
                           <div className="min-w-0">
                             <div className="font-semibold text-stone-900">
@@ -993,7 +993,7 @@ export function StaffDirectoryView({ user, isAdmin, onSignIn }: StaffDirectoryVi
                   <StaffAvatar
                     member={editingMember}
                     photoUrl={photoUrl}
-                    sizeClass="w-28 h-28"
+                    sizeClass="w-24 aspect-[3/4]"
                     textClass="text-2xl"
                   />
                   <div className="space-y-1.5 flex-1 min-w-0">
@@ -1035,8 +1035,8 @@ export function StaffDirectoryView({ user, isAdmin, onSignIn }: StaffDirectoryVi
                         </button>
                       )}
                     </div>
-                    <p className="text-[11px] text-stone-500">
-                      ระบบจะครอปสี่เหลี่ยมจัตุรัสและย่อขนาดให้อัตโนมัติ (JPG, PNG, WebP)
+                    <p className="text-xs text-stone-500">
+                      ระบบจะครอปสัดส่วน 3:4 และย่อขนาดให้อัตโนมัติ (JPG, PNG, WebP)
                     </p>
                   </div>
                 </div>

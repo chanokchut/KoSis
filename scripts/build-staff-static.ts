@@ -150,20 +150,27 @@ h1{font-size:clamp(22px,3vw,30px);margin:6px 0 8px;line-height:1.25}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .s-card{background:#fff;border:1px solid #e7e5e4;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:12px}
 .s-head{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
-.avatar{width:200px;height:200px;border-radius:14px;color:#fff;font-weight:600;font-size:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border:1px solid #e7e5e4}
-.avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.s-name{font-size:15px;font-weight:700;margin:0;line-height:1.35}
-.nick{font-size:12px;font-weight:500;color:#57534e}
-.s-en{font-size:12px;color:#57534e;margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.badge{display:inline-block;padding:2px 8px;border-radius:6px;border:1px solid transparent;font-size:11px;font-weight:500;line-height:1.4}
-.s-contact{border-top:1px solid #f5f5f4;padding-top:10px;font-size:12px;display:grid;gap:3px}
+.avatar{width:186px;max-width:100%;aspect-ratio:3/4;border-radius:14px;color:#fff;font-weight:600;font-size:2.4rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;border:1px solid #e7e5e4}
+.avatar img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.s-name{font-size:1rem;font-weight:700;margin:0;line-height:1.35}
+.nick{font-size:.82rem;font-weight:500;color:#57534e}
+.s-en{font-size:.8rem;color:#57534e;margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;border:1px solid transparent;font-size:.75rem;font-weight:500;line-height:1.4}
+.s-contact{border-top:1px solid #f5f5f4;padding-top:10px;font-size:.82rem;display:grid;gap:3px}
 .s-contact a{color:#44403c;text-decoration:none}
 .s-contact a:hover{color:#1d4ed8;text-decoration:underline}
 .duty-box{margin-top:auto;background:#fafaf9;border:1px solid #e7e5e4;border-radius:8px;padding:10px 12px;display:grid;gap:4px}
-.duty-lbl{font-size:11px;font-weight:600;color:#57534e}
-.duty-grp{display:inline-block;justify-self:start;padding:2px 8px;border-radius:6px;border:1px solid #bfdbfe;background:#eff6ff;font-size:11px;font-weight:600;color:#1e40af}
-.duty-txt{font-size:12px;white-space:pre-line;line-height:1.5;color:#1c1917}
-.note{font-size:12px;color:#57534e}
+.duty-lbl{font-size:.75rem;font-weight:600;color:#57534e}
+.duty-grp{display:inline-block;justify-self:start;padding:2px 8px;border-radius:6px;border:1px solid #bfdbfe;background:#eff6ff;font-size:.75rem;font-weight:600;color:#1e40af}
+.duty-txt{font-size:.875rem;white-space:pre-line;line-height:1.5;color:#1c1917}
+.font-ctrl{display:inline-flex;align-items:center;border:1px solid #d6d3d1;border-radius:8px;background:#fafaf9;padding:2px;gap:2px}
+.font-ctrl button{border:0;background:transparent;color:#57534e;font-family:inherit;font-size:12px;font-weight:600;padding:5px 9px;border-radius:6px;cursor:pointer}
+.font-ctrl button.active{background:#fff;color:#1d4ed8;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+html.fs-sm{font-size:14px}
+html.fs-md{font-size:16px}
+html.fs-lg{font-size:18px}
+html.fs-xl{font-size:20px}
+.note{font-size:.8rem;color:#57534e}
 footer{font-size:12px;color:#57534e;max-width:1440px;margin:0 auto;padding:0 24px 36px}
 footer a{color:#1d4ed8;text-decoration:none}
 @media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tier-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -190,7 +197,15 @@ footer a{color:#1d4ed8;text-decoration:none}
       <h1>บุคลากร สปสช. เขต 9 นครราชสีมา</h1>
       <p class="muted" style="font-size:14px;margin:0">ทำเนียบบุคลากร ช่องทางติดต่อ และงานที่ได้รับมอบหมาย/รับผิดชอบ (แก้ไขงานที่รับผิดชอบผ่านหน้าเว็บหลักเมื่อเข้าสู่ระบบ Google)</p>
     </div>
-    <button type="button" class="btn btn-primary" id="btnExport">ส่งออก CSV</button>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="font-ctrl" role="group" aria-label="ปรับขนาดตัวอักษร">
+        <button type="button" data-fs="sm" title="เล็ก">ก-</button>
+        <button type="button" data-fs="md" title="ปกติ" class="active">ก</button>
+        <button type="button" data-fs="lg" title="ใหญ่">ก+</button>
+        <button type="button" data-fs="xl" title="ใหญ่มาก">ก++</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="btnExport">ส่งออก CSV</button>
+    </div>
   </section>
 
   <section class="card" aria-label="สรุปจำนวนบุคลากร">
@@ -368,6 +383,21 @@ footer a{color:#1d4ed8;text-decoration:none}
       applyFilters();
     });
   });
+
+  function applyFs(fs){
+    var valid = (fs === 'sm' || fs === 'md' || fs === 'lg' || fs === 'xl') ? fs : 'md';
+    var root = document.documentElement;
+    root.classList.remove('fs-sm','fs-md','fs-lg','fs-xl');
+    root.classList.add('fs-' + valid);
+    document.querySelectorAll('.font-ctrl button').forEach(function(b){
+      b.classList.toggle('active', b.getAttribute('data-fs') === valid);
+    });
+    try{ localStorage.setItem('nhso9_font_scale', valid); }catch(e){}
+  }
+  document.querySelectorAll('.font-ctrl button').forEach(function(b){
+    b.addEventListener('click', function(){ applyFs(b.getAttribute('data-fs')); });
+  });
+  try{ applyFs(localStorage.getItem('nhso9_font_scale') || 'md'); }catch(e){ applyFs('md'); }
 
   loadDuties();
 })();
