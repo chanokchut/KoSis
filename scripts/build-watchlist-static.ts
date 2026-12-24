@@ -100,6 +100,10 @@ label{display:block;font-size:12px;font-weight:600;color:#44403c;margin-bottom:4
 input[type=text],input[type=date],select,textarea{width:100%;padding:8px 10px;font-size:13px;border:1px solid #d6d3d1;border-radius:7px;background:#fff;font-family:inherit;color:#1c1917}
 input:disabled{background:#f5f5f4;color:#57534e}
 textarea{resize:vertical;min-height:76px}
+.lock-card{background:#fafaf9;border:1px solid #e7e5e4;border-radius:10px;padding:14px 16px;display:grid;gap:10px}
+.lock-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;font-size:13px}
+.lock-grid dt{font-size:11px;color:#57534e}
+.lock-grid dd{margin:2px 0 0;font-weight:600;color:#1c1917}
 .form-foot{display:flex;justify-content:flex-end;gap:8px;padding-top:12px;border-top:1px solid #f5f5f4}
 .table-card{padding:0;overflow:hidden}
 .filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;padding:14px 20px;background:#fafaf9;border-bottom:1px solid #e7e5e4;align-items:center}
@@ -153,7 +157,7 @@ footer a{color:#1d4ed8;text-decoration:none}
       <p class="muted" style="font-size:14px;margin:0">ระบุรหัสกองทุน ชื่อ อปท. อำเภอ จังหวัด สถานะ Care Plan ผู้รับผิดชอบ ปัญหา และกำหนดวันแก้ไข พร้อมบันทึกรวมในฐานข้อมูลกลาง</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" class="btn" id="btnRefresh">รีเฟรช</button>
+      <button type="button" class="btn" style="background:#ecfdf5;border-color:#a7f3d0;color:#065f46" id="btnSyncDash">อัปเดตสถานะจาก Dashboard</button>
       <button type="button" class="btn" id="btnExport">ส่งออก CSV</button>
       <button type="button" class="btn btn-primary" id="btnNew">+ เพิ่มกองทุนเร่งรัด</button>
     </div>
@@ -185,7 +189,20 @@ footer a{color:#1d4ed8;text-decoration:none}
       </div>
       <div id="dupWarn" class="banner banner-warn" style="display:none"></div>
       <div id="formErr" class="banner banner-err" style="display:none"></div>
-      <div class="grid-form">
+      <div class="lock-card" id="lockCard" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong style="font-size:12px;color:#44403c">ข้อมูลอ้างอิงจากแดชบอร์ด Care Plan (แก้ไขไม่ได้)</strong>
+          <button type="button" id="btnUnlockDash" style="display:none;border:0;background:transparent;color:#1d4ed8;font-size:12px;cursor:pointer;font-family:inherit;padding:0">เปลี่ยนกองทุน</button>
+        </div>
+        <dl class="lock-grid">
+          <div><dt>รหัสกองทุน</dt><dd class="mono" id="lCode">-</dd></div>
+          <div class="span-3"><dt>ชื่อ อปท. / กองทุน</dt><dd id="lName">-</dd></div>
+          <div><dt>จังหวัด</dt><dd id="lProv">-</dd></div>
+          <div><dt>อำเภอ</dt><dd id="lDist">-</dd></div>
+          <div class="span-2"><dt>สถานะ Care Plan (อัปเดตผ่านปุ่ม Dashboard)</dt><dd id="lCpStatus">-</dd></div>
+        </dl>
+      </div>
+      <div class="grid-form" id="manualDashFields">
         <div>
           <label for="fCode">รหัสกองทุน <span class="req">*</span></label>
           <input type="text" id="fCode" class="mono" required maxlength="32" placeholder="เช่น J0971" />
@@ -220,6 +237,8 @@ footer a{color:#1d4ed8;text-decoration:none}
             <option value="อื่น ๆ"></option>
           </datalist>
         </div>
+      </div>
+      <div class="grid-form">
         <div>
           <label for="fPriority">ระดับความเร่งด่วน</label>
           <select id="fPriority">
@@ -330,6 +349,7 @@ footer a{color:#1d4ed8;text-decoration:none}
   var entries = [];
   var catalog = [];
   var editingCode = null;
+  var lockedByDash = false;
   var prefillHandled = false;
 
   var $ = function(id){ return document.getElementById(id); };
@@ -447,35 +467,46 @@ footer a{color:#1d4ed8;text-decoration:none}
 
     var docUrl = BASE + '/' + COLLECTION + '/' + encodeURIComponent(code);
     var docName = DB_ROOT + '/' + COLLECTION + '/' + code;
-    var checkRes = await fetch(docUrl);
-    var exists = checkRes.ok;
+    var exists = Boolean(editingCode);
+    if(!exists){
+      var checkRes = await fetch(docUrl);
+      exists = checkRes.ok;
+    }
 
-    var fields = {
-      fundName: { stringValue: fundName },
-      district: { stringValue: district },
-      province: { stringValue: province },
-      carePlanStatus: { stringValue: carePlanStatus },
-      priority: { stringValue: priority },
-      followUpStatus: { stringValue: followUpStatus },
-      ownerName: { stringValue: ownerName },
-      issue: { stringValue: issue },
-      resolutionNote: { stringValue: resolutionNote },
-      dueDate: { stringValue: dueDate }
-    };
-    var fieldPaths = Object.keys(fields);
     var fieldTransforms = [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }];
     var writeOp = {};
     if(exists){
+      // Update ONLY staff tracking fields; never alter Dashboard reference fields on edit.
+      var trackFields = {
+        priority: { stringValue: priority },
+        followUpStatus: { stringValue: followUpStatus },
+        ownerName: { stringValue: ownerName },
+        issue: { stringValue: issue },
+        resolutionNote: { stringValue: resolutionNote },
+        dueDate: { stringValue: dueDate }
+      };
       writeOp = {
-        update: { name: docName, fields: fields },
-        updateMask: { fieldPaths: fieldPaths },
+        update: { name: docName, fields: trackFields },
+        updateMask: { fieldPaths: Object.keys(trackFields) },
         updateTransforms: fieldTransforms
       };
     } else {
-      fields.fundCode = { stringValue: code };
+      var allFields = {
+        fundCode: { stringValue: code },
+        fundName: { stringValue: fundName },
+        district: { stringValue: district },
+        province: { stringValue: province },
+        carePlanStatus: { stringValue: carePlanStatus },
+        priority: { stringValue: priority },
+        followUpStatus: { stringValue: followUpStatus },
+        ownerName: { stringValue: ownerName },
+        issue: { stringValue: issue },
+        resolutionNote: { stringValue: resolutionNote },
+        dueDate: { stringValue: dueDate }
+      };
       fieldTransforms.unshift({ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' });
       writeOp = {
-        update: { name: docName, fields: fields },
+        update: { name: docName, fields: allFields },
         updateTransforms: fieldTransforms
       };
     }
@@ -489,6 +520,71 @@ footer a{color:#1d4ed8;text-decoration:none}
       throw new Error('บันทึกข้อมูลไม่สำเร็จ กรุณาตรวจสอบค่าที่กรอกแล้วลองใหม่อีกครั้ง');
     }
     return { code: code, fundName: fundName, mode: exists ? 'updated' : 'created' };
+  }
+
+  async function syncFromDashboard(){
+    if(!entries.length) return;
+    var btn = $('btnSyncDash');
+    btn.disabled = true;
+    btn.textContent = 'กำลังอัปเดต...';
+    try{
+      var sep = CFG.apiJsonUrl.indexOf('?') >= 0 ? '&' : '?';
+      var res = await fetch(CFG.apiJsonUrl + sep + 't=' + Date.now());
+      if(!res.ok) throw new Error('โหลดข้อมูลแดชบอร์ดไม่สำเร็จ');
+      var json = await res.json();
+      if(!json || !Array.isArray(json.funds)) throw new Error('ไม่พบรายการกองทุนจากแดชบอร์ด');
+      catalog = json.funds;
+      var byCode = {};
+      json.funds.forEach(function(f){
+        var c = normCode(f.fundCode);
+        if(c) byCode[c] = f;
+      });
+      var writes = [];
+      var approvedCount = 0;
+      entries.forEach(function(e){
+        var match = byCode[normCode(e.fundCode)];
+        if(!match) return;
+        var nextName = String(match.fundName||'').trim().slice(0,160) || e.fundName;
+        var nextDist = String(match.district||'').trim().replace(/^อ\\.\\s*/,'').replace(/^อำเภอ\\s*/,'').slice(0,80) || e.district;
+        var nextProv = PROVINCES.indexOf(match.province) >= 0 ? match.province : e.province;
+        var nextStatus = statusShort(match.statusCategory, match.status);
+        if(match.statusCategory === 'approved_2569' || match.statusCategory === 'approved_2570') approvedCount++;
+        if(nextName !== e.fundName || nextDist !== e.district || nextProv !== e.province || nextStatus !== e.carePlanStatus){
+          writes.push({
+            update: {
+              name: DB_ROOT + '/' + COLLECTION + '/' + normCode(e.fundCode),
+              fields: {
+                fundName: { stringValue: nextName },
+                district: { stringValue: nextDist },
+                province: { stringValue: nextProv },
+                carePlanStatus: { stringValue: nextStatus }
+              }
+            },
+            updateMask: { fieldPaths: ['fundName','district','province','carePlanStatus'] },
+            updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }]
+          });
+        }
+      });
+      for(var i=0;i<writes.length;i+=50){
+        var cRes = await fetch(BASE + ':commit', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ writes: writes.slice(i, i+50) })
+        });
+        if(!cRes.ok) throw new Error('บันทึกสถานะจากแดชบอร์ดไม่สำเร็จ');
+      }
+      await loadEntries();
+      if(writes.length === 0){
+        showNotice('ตรวจสอบ ' + entries.length + ' กองทุนเทียบกับแดชบอร์ดล่าสุดแล้ว (ข้อมูลตรงกันทั้งหมด' + (approvedCount ? ' · มี ' + approvedCount + ' กองทุนที่อนุมัติ Care Plan แล้ว' : '') + ')');
+      } else {
+        showNotice('อัปเดตสถานะจากแดชบอร์ดเรียบร้อย ' + writes.length + ' กองทุน (จาก ' + entries.length + ' กองทุน' + (approvedCount ? ' · พบอนุมัติ Care Plan แล้ว ' + approvedCount + ' กองทุน' : '') + ')');
+      }
+    }catch(err){
+      showError(err && err.message ? err.message : 'ไม่สามารถอัปเดตสถานะจากแดชบอร์ดได้');
+    }finally{
+      btn.disabled = false;
+      btn.textContent = 'อัปเดตสถานะจาก Dashboard';
+    }
   }
 
   async function quickStatus(code, nextStatus){
@@ -507,16 +603,33 @@ footer a{color:#1d4ed8;text-decoration:none}
     if(!res.ok) throw new Error('HTTP ' + res.status);
   }
 
+  function setDashLockUi(locked, canUnlock){
+    lockedByDash = locked;
+    $('lockCard').style.display = locked ? 'grid' : 'none';
+    $('manualDashFields').style.display = locked ? 'none' : 'grid';
+    $('btnUnlockDash').style.display = (locked && canUnlock) ? 'inline' : 'none';
+    ['fCode','fName','fProvince','fDistrict','fCareStatus'].forEach(function(id){
+      var el = $(id);
+      if(el) el.required = !locked;
+    });
+    if(locked){
+      $('lCode').textContent = $('fCode').value || '-';
+      $('lName').textContent = $('fName').value || '-';
+      $('lProv').textContent = $('fProvince').value || '-';
+      $('lDist').textContent = $('fDistrict').value || '-';
+      $('lCpStatus').textContent = $('fCareStatus').value || '-';
+    }
+  }
+
   function openForm(entry){
     $('formErr').style.display = 'none';
     $('dupWarn').style.display = 'none';
     if(entry){
       editingCode = entry.fundCode;
-      $('formTitle').textContent = 'แก้ไขรายการกองทุน ' + entry.fundCode;
+      $('formTitle').textContent = 'แก้ไขข้อมูลการติดตามกองทุน ' + entry.fundCode;
       $('btnSave').textContent = 'บันทึกการแก้ไข';
       $('lookupWrap').style.display = 'none';
       $('fCode').value = entry.fundCode;
-      $('fCode').disabled = true;
       $('fName').value = entry.fundName;
       $('fProvince').value = entry.province;
       $('fDistrict').value = entry.district;
@@ -527,17 +640,18 @@ footer a{color:#1d4ed8;text-decoration:none}
       $('fDueDate').value = entry.dueDate;
       $('fIssue').value = entry.issue;
       $('fNote').value = entry.resolutionNote;
+      setDashLockUi(true, false);
     } else {
       editingCode = null;
       $('formTitle').textContent = 'เพิ่มกองทุนเข้าบัญชีเร่งรัด LTC';
       $('btnSave').textContent = 'บันทึกเข้าบัญชีเร่งรัด';
       $('lookupWrap').style.display = catalog.length ? 'block' : 'none';
-      $('fCode').disabled = false;
       $('wlForm').reset();
       $('fProvince').value = 'นครราชสีมา';
       $('fCareStatus').value = 'ขาดดำเนินการต่อเนื่อง';
       $('fPriority').value = 'critical';
       $('fStatus').value = 'pending';
+      setDashLockUi(false, false);
     }
     $('formCard').style.display = 'block';
     $('formCard').scrollIntoView({behavior:'smooth', block:'start'});
@@ -616,6 +730,10 @@ footer a{color:#1d4ed8;text-decoration:none}
       var tdCp = document.createElement('td');
       tdCp.style.fontSize = '12px';
       tdCp.textContent = e.carePlanStatus;
+      if(e.carePlanStatus && e.carePlanStatus.indexOf('อนุมัติ') === 0){
+        tdCp.style.color = '#065f46';
+        tdCp.style.fontWeight = '600';
+      }
       tr.appendChild(tdCp);
 
       var tdPr = document.createElement('td');
@@ -730,6 +848,7 @@ footer a{color:#1d4ed8;text-decoration:none}
       $('fProvince').value = PROVINCES.indexOf(found.province) >= 0 ? found.province : 'นครราชสีมา';
       $('fDistrict').value = found.district || '';
       $('fCareStatus').value = statusShort(found.statusCategory, found.status);
+      setDashLockUi(true, true);
     }
   }
 
@@ -755,7 +874,8 @@ footer a{color:#1d4ed8;text-decoration:none}
   }
 
   $('btnNew').addEventListener('click', function(){ openForm(null); });
-  $('btnRefresh').addEventListener('click', loadEntries);
+  $('btnSyncDash').addEventListener('click', syncFromDashboard);
+  $('btnUnlockDash').addEventListener('click', function(){ setDashLockUi(false, false); });
   $('btnExport').addEventListener('click', exportCsv);
   $('btnCloseForm').addEventListener('click', function(){ $('formCard').style.display = 'none'; });
   $('btnCancelForm').addEventListener('click', function(){ $('formCard').style.display = 'none'; });
@@ -809,6 +929,7 @@ footer a{color:#1d4ed8;text-decoration:none}
           $('fDistrict').value = f.district || '';
           $('fCareStatus').value = statusShort(f.statusCategory, f.status);
           $('fPriority').value = (f.statusCategory==='inactive_continuous'||f.statusCategory==='inactive_2568_2570') ? 'critical' : (f.statusCategory==='ending_2569' ? 'high' : 'normal');
+          setDashLockUi(true, true);
         }
         $('catalogLookup').value = '';
         ul.style.display = 'none';

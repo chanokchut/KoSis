@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Download,
   Edit3,
+  Lock,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -28,11 +29,14 @@ import {
   type WatchlistPriority,
 } from '../types/watchlist';
 import {
+  createWatchlistEntry,
   deleteWatchlistEntry,
   fetchWatchlistEntries,
+  formatCarePlanStatusFromFund,
   normalizeFundCode,
-  saveWatchlistEntry,
+  syncWatchlistFromDashboard,
   updateWatchlistFollowUpStatus,
+  updateWatchlistTracking,
 } from '../lib/watchlistService';
 
 interface CarePlanWatchlistViewProps {
@@ -148,23 +152,6 @@ function downloadWatchlistCsv(rows: WatchlistEntry[]) {
   URL.revokeObjectURL(url);
 }
 
-function mapFundRowStatusLabel(row: CarePlanFundRow): string {
-  switch (row.statusCategory) {
-    case 'approved_2570':
-      return 'อนุมัติ CP ปี 2570';
-    case 'approved_2569':
-      return 'อนุมัติ CP ปี 2569';
-    case 'ending_2569':
-      return 'CP ปี 2568 (สิ้นสุด 2569)';
-    case 'inactive_continuous':
-      return 'ขาดดำเนินการต่อเนื่อง';
-    case 'inactive_2568_2570':
-      return 'ขาดดำเนินการ 2568–2570';
-    default:
-      return row.status || 'อื่น ๆ';
-  }
-}
-
 export function CarePlanWatchlistView({
   initialFundCode,
   isAdmin,
@@ -180,8 +167,10 @@ export function CarePlanWatchlistView({
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingCode, setEditingCode] = useState<string | null>(null);
+  const [lockedByDashboard, setLockedByDashboard] = useState(false);
   const [form, setForm] = useState<WatchlistEntryInput>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [updatingCode, setUpdatingCode] = useState<string | null>(null);
@@ -246,6 +235,7 @@ export function CarePlanWatchlistView({
     if (existing) {
       prefillHandledRef.current = norm;
       setEditingCode(existing.fundCode);
+      setLockedByDashboard(true);
       setForm({
         fundCode: existing.fundCode,
         fundName: existing.fundName,
@@ -268,13 +258,14 @@ export function CarePlanWatchlistView({
     if (matched) {
       prefillHandledRef.current = norm;
       setEditingCode(null);
+      setLockedByDashboard(true);
       setForm({
         ...EMPTY_FORM,
         fundCode: normalizeFundCode(matched.fundCode),
         fundName: matched.fundName,
         district: matched.district,
         province: matched.province,
-        carePlanStatus: mapFundRowStatusLabel(matched),
+        carePlanStatus: formatCarePlanStatusFromFund(matched),
         priority:
           matched.statusCategory === 'inactive_continuous' ||
           matched.statusCategory === 'inactive_2568_2570'
@@ -288,6 +279,7 @@ export function CarePlanWatchlistView({
     } else if (fundCatalog.length > 0) {
       prefillHandledRef.current = norm;
       setEditingCode(null);
+      setLockedByDashboard(false);
       setForm({ ...EMPTY_FORM, fundCode: norm });
       setFormOpen(true);
       setFormError(null);
@@ -313,6 +305,7 @@ export function CarePlanWatchlistView({
     const existing = entries.find((e) => e.fundCode.toUpperCase() === norm);
     if (existing) {
       setEditingCode(existing.fundCode);
+      setLockedByDashboard(true);
       setForm({
         fundCode: existing.fundCode,
         fundName: existing.fundName,
@@ -326,16 +319,17 @@ export function CarePlanWatchlistView({
         resolutionNote: existing.resolutionNote,
         dueDate: existing.dueDate,
       });
-      setNotice(`พบกองทุน ${existing.fundCode} ในบัญชีเร่งรัดแล้ว — เปิดโหมดแก้ไขข้อมูลเดิม`);
+      setNotice(`พบกองทุน ${existing.fundCode} ในบัญชีเร่งรัดแล้ว — เปิดโหมดแก้ไขข้อมูลการติดตาม`);
     } else {
       setEditingCode(null);
+      setLockedByDashboard(true);
       setForm((prev) => ({
         ...prev,
         fundCode: norm,
         fundName: row.fundName,
         district: row.district,
         province: row.province,
-        carePlanStatus: mapFundRowStatusLabel(row),
+        carePlanStatus: formatCarePlanStatusFromFund(row),
         priority:
           row.statusCategory === 'inactive_continuous' ||
           row.statusCategory === 'inactive_2568_2570'
@@ -352,6 +346,7 @@ export function CarePlanWatchlistView({
 
   const openNewForm = () => {
     setEditingCode(null);
+    setLockedByDashboard(false);
     setForm(EMPTY_FORM);
     setCatalogLookup('');
     setFormError(null);
@@ -363,6 +358,7 @@ export function CarePlanWatchlistView({
 
   const openEditForm = (entry: WatchlistEntry) => {
     setEditingCode(entry.fundCode);
+    setLockedByDashboard(true);
     setForm({
       fundCode: entry.fundCode,
       fundName: entry.fundName,
@@ -387,8 +383,56 @@ export function CarePlanWatchlistView({
   const handleCloseForm = () => {
     setFormOpen(false);
     setEditingCode(null);
+    setLockedByDashboard(false);
     setFormError(null);
     setShowSuggestions(false);
+  };
+
+  const handleSyncDashboard = async () => {
+    if (entries.length === 0) return;
+    setSyncing(true);
+    setNotice(null);
+    setLoadError(null);
+    try {
+      const res = await fetch('/api/care-plan?refresh=1');
+      if (!res.ok) {
+        throw new Error(`โหลดข้อมูลแดชบอร์ดไม่สำเร็จ (HTTP ${res.status})`);
+      }
+      const json = (await res.json()) as CarePlanDataset;
+      if (!Array.isArray(json.funds) || json.funds.length === 0) {
+        throw new Error('ไม่พบรายการกองทุนจากแดชบอร์ด Care Plan');
+      }
+      setFundCatalog(json.funds);
+      const result = await syncWatchlistFromDashboard(entries, json.funds);
+      setEntries(result.updatedEntries);
+      if (result.updated === 0) {
+        setNotice(
+          `ตรวจสอบ ${result.checked} กองทุนเทียบกับแดชบอร์ดล่าสุดแล้ว (ข้อมูลตรงกันทั้งหมด${
+            result.approvedCount > 0
+              ? ` · มี ${result.approvedCount} กองทุนที่อนุมัติ Care Plan แล้ว`
+              : ''
+          })`,
+        );
+      } else {
+        setNotice(
+          `อัปเดตสถานะจากแดชบอร์ดเรียบร้อย ${result.updated} กองทุน (จาก ${result.checked} กองทุน${
+            result.approvedCount > 0
+              ? ` · พบอนุมัติ Care Plan แล้ว ${result.approvedCount} กองทุน`
+              : ''
+          }) โดยข้อมูลการติดตามที่เจ้าหน้าที่กรอกไว้ยังอยู่ครบ`,
+        );
+      }
+    } catch (err) {
+      setLoadError(
+        err instanceof Error
+          ? err.message.startsWith('{')
+            ? 'อัปเดตข้อมูลจากแดชบอร์ดไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'
+            : err.message
+          : 'ไม่สามารถอัปเดตสถานะจากแดชบอร์ดได้',
+      );
+    } finally {
+      setSyncing(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -397,18 +441,28 @@ export function CarePlanWatchlistView({
     setFormError(null);
     setNotice(null);
     try {
-      const result = await saveWatchlistEntry(form);
-      setEntries((prev) => {
-        const filtered = prev.filter((item) => item.fundCode !== result.entry.fundCode);
-        return [result.entry, ...filtered];
-      });
-      setNotice(
-        result.mode === 'updated'
-          ? `อัปเดตข้อมูลกองทุน ${result.entry.fundCode} (${result.entry.fundName}) เรียบร้อยแล้ว`
-          : `บันทึกกองทุน ${result.entry.fundCode} (${result.entry.fundName}) เข้าบัญชีเร่งรัดเรียบร้อยแล้ว`,
-      );
+      if (editingCode) {
+        const updated = await updateWatchlistTracking(editingCode, {
+          priority: form.priority,
+          followUpStatus: form.followUpStatus,
+          ownerName: form.ownerName,
+          issue: form.issue,
+          resolutionNote: form.resolutionNote,
+          dueDate: form.dueDate,
+        });
+        setEntries((prev) => prev.map((item) => (item.fundCode === updated.fundCode ? updated : item)));
+        setNotice(`บันทึกข้อมูลการติดตามกองทุน ${updated.fundCode} (${updated.fundName}) เรียบร้อยแล้ว`);
+      } else {
+        const created = await createWatchlistEntry(form);
+        setEntries((prev) => {
+          const filtered = prev.filter((item) => item.fundCode !== created.fundCode);
+          return [created, ...filtered];
+        });
+        setNotice(`บันทึกกองทุน ${created.fundCode} (${created.fundName}) เข้าบัญชีเร่งรัดเรียบร้อยแล้ว`);
+      }
       setFormOpen(false);
       setEditingCode(null);
+      setLockedByDashboard(false);
       setForm(EMPTY_FORM);
     } catch (err) {
       setFormError(
@@ -553,11 +607,12 @@ export function CarePlanWatchlistView({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={loadEntries}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors cursor-pointer"
+            onClick={handleSyncDashboard}
+            disabled={syncing || loading || entries.length === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 disabled:opacity-45 transition-colors whitespace-nowrap cursor-pointer"
           >
-            <RefreshCw className="w-4 h-4" />
-            รีเฟรช
+            <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+            {syncing ? 'กำลังอัปเดต...' : 'อัปเดตสถานะจาก Dashboard'}
           </button>
           <button
             type="button"
@@ -733,7 +788,7 @@ export function CarePlanWatchlistView({
                               {row.fundName}
                             </span>
                             <span className="text-xs text-stone-500 whitespace-nowrap">
-                              {mapFundRowStatusLabel(row)}
+                              {formatCarePlanStatusFromFund(row)}
                             </span>
                           </div>
                           <p className="text-xs text-stone-500 mt-0.5">
@@ -751,7 +806,7 @@ export function CarePlanWatchlistView({
               <div className="text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-3">
                 <span>
                   รหัสกองทุน <strong>{existingMatchForCode.fundCode}</strong> มีอยู่ในบัญชีเร่งรัดแล้ว
-                  หากบันทึกจะอัปเดตทับรายการเดิม
+                  ระบบจะอัปเดตเฉพาะข้อมูลการติดตามโดยไม่เปลี่ยนข้อมูลอ้างอิงจาก Dashboard
                 </span>
                 <button
                   type="button"
@@ -772,99 +827,143 @@ export function CarePlanWatchlistView({
               </div>
             )}
 
+            {editingCode || lockedByDashboard ? (
+              <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700">
+                    <Lock className="w-3.5 h-3.5 text-stone-500" />
+                    ข้อมูลอ้างอิงจากแดชบอร์ด Care Plan (แก้ไขไม่ได้)
+                  </p>
+                  {!editingCode && (
+                    <button
+                      type="button"
+                      onClick={() => setLockedByDashboard(false)}
+                      className="text-xs text-blue-700 hover:underline cursor-pointer"
+                    >
+                      เปลี่ยนกองทุน
+                    </button>
+                  )}
+                </div>
+                <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+                  <div>
+                    <dt className="text-xs text-stone-500">รหัสกองทุน</dt>
+                    <dd className="font-mono font-semibold text-stone-900 mt-0.5">{form.fundCode}</dd>
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <dt className="text-xs text-stone-500">ชื่อ อปท. / กองทุน</dt>
+                    <dd className="font-medium text-stone-900 mt-0.5">{form.fundName}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-stone-500">จังหวัด</dt>
+                    <dd className="text-stone-800 mt-0.5">{form.province}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-stone-500">อำเภอ</dt>
+                    <dd className="text-stone-800 mt-0.5">{form.district}</dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs text-stone-500">สถานะ Care Plan (อัปเดตผ่านปุ่ม Dashboard)</dt>
+                    <dd className="font-medium text-stone-800 mt-0.5">{form.carePlanStatus}</dd>
+                  </div>
+                </dl>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-2 border-b border-stone-100">
+                <div>
+                  <label htmlFor="wl-fundCode" className="block text-xs font-medium text-stone-700 mb-1">
+                    รหัสกองทุน <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="wl-fundCode"
+                    type="text"
+                    required
+                    maxLength={WATCHLIST_LIMITS.fundCodeMax}
+                    value={form.fundCode}
+                    onChange={(e) => setForm((prev) => ({ ...prev, fundCode: normalizeFundCode(e.target.value) }))}
+                    placeholder="เช่น J0971"
+                    className="w-full px-3 py-2 text-sm font-mono bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <label htmlFor="wl-fundName" className="block text-xs font-medium text-stone-700 mb-1">
+                    ชื่อ อปท. / กองทุน <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="wl-fundName"
+                    type="text"
+                    required
+                    maxLength={WATCHLIST_LIMITS.fundNameMax}
+                    value={form.fundName}
+                    onChange={(e) => setForm((prev) => ({ ...prev, fundName: e.target.value }))}
+                    placeholder="เช่น กองทุนหลักประกันสุขภาพ อบต. ..."
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="wl-province" className="block text-xs font-medium text-stone-700 mb-1">
+                    จังหวัด <span className="text-rose-600">*</span>
+                  </label>
+                  <select
+                    id="wl-province"
+                    required
+                    value={form.province}
+                    onChange={(e) => setForm((prev) => ({ ...prev, province: e.target.value }))}
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600"
+                  >
+                    {REGION9_PROVINCE_LIST.map((prov) => (
+                      <option key={prov} value={prov}>
+                        {prov}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="wl-district" className="block text-xs font-medium text-stone-700 mb-1">
+                    อำเภอ <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="wl-district"
+                    type="text"
+                    required
+                    maxLength={WATCHLIST_LIMITS.districtMax}
+                    value={form.district}
+                    onChange={(e) => setForm((prev) => ({ ...prev, district: e.target.value }))}
+                    placeholder="เช่น เมืองนครราชสีมา"
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="wl-carePlanStatus"
+                    className="block text-xs font-medium text-stone-700 mb-1"
+                  >
+                    สถานะ Care Plan <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="wl-carePlanStatus"
+                    list="wl-cp-status-list"
+                    type="text"
+                    required
+                    maxLength={WATCHLIST_LIMITS.carePlanStatusMax}
+                    value={form.carePlanStatus}
+                    onChange={(e) => setForm((prev) => ({ ...prev, carePlanStatus: e.target.value }))}
+                    placeholder="เลือกหรือพิมพ์สถานะ Care Plan"
+                    className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600"
+                  />
+                  <datalist id="wl-cp-status-list">
+                    {CARE_PLAN_STATUS_PRESETS.map((st) => (
+                      <option key={st} value={st} />
+                    ))}
+                  </datalist>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div>
-                <label htmlFor="wl-fundCode" className="block text-xs font-medium text-stone-700 mb-1">
-                  รหัสกองทุน <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  id="wl-fundCode"
-                  type="text"
-                  required
-                  maxLength={WATCHLIST_LIMITS.fundCodeMax}
-                  disabled={Boolean(editingCode)}
-                  value={form.fundCode}
-                  onChange={(e) => setForm((prev) => ({ ...prev, fundCode: normalizeFundCode(e.target.value) }))}
-                  placeholder="เช่น J0971"
-                  className="w-full px-3 py-2 text-sm font-mono bg-white border border-stone-300 rounded-lg disabled:bg-stone-100 disabled:text-stone-600 focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600"
-                />
-              </div>
-
-              <div className="sm:col-span-2 lg:col-span-3">
-                <label htmlFor="wl-fundName" className="block text-xs font-medium text-stone-700 mb-1">
-                  ชื่อ อปท. / กองทุน <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  id="wl-fundName"
-                  type="text"
-                  required
-                  maxLength={WATCHLIST_LIMITS.fundNameMax}
-                  value={form.fundName}
-                  onChange={(e) => setForm((prev) => ({ ...prev, fundName: e.target.value }))}
-                  placeholder="เช่น กองทุนหลักประกันสุขภาพ อบต. ..."
-                  className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="wl-province" className="block text-xs font-medium text-stone-700 mb-1">
-                  จังหวัด <span className="text-rose-600">*</span>
-                </label>
-                <select
-                  id="wl-province"
-                  required
-                  value={form.province}
-                  onChange={(e) => setForm((prev) => ({ ...prev, province: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600"
-                >
-                  {REGION9_PROVINCE_LIST.map((prov) => (
-                    <option key={prov} value={prov}>
-                      {prov}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="wl-district" className="block text-xs font-medium text-stone-700 mb-1">
-                  อำเภอ <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  id="wl-district"
-                  type="text"
-                  required
-                  maxLength={WATCHLIST_LIMITS.districtMax}
-                  value={form.district}
-                  onChange={(e) => setForm((prev) => ({ ...prev, district: e.target.value }))}
-                  placeholder="เช่น เมืองนครราชสีมา"
-                  className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="wl-carePlanStatus"
-                  className="block text-xs font-medium text-stone-700 mb-1"
-                >
-                  สถานะ Care Plan <span className="text-rose-600">*</span>
-                </label>
-                <input
-                  id="wl-carePlanStatus"
-                  list="wl-cp-status-list"
-                  type="text"
-                  required
-                  maxLength={WATCHLIST_LIMITS.carePlanStatusMax}
-                  value={form.carePlanStatus}
-                  onChange={(e) => setForm((prev) => ({ ...prev, carePlanStatus: e.target.value }))}
-                  placeholder="เลือกหรือพิมพ์สถานะ Care Plan"
-                  className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/25 focus:border-blue-600"
-                />
-                <datalist id="wl-cp-status-list">
-                  {CARE_PLAN_STATUS_PRESETS.map((st) => (
-                    <option key={st} value={st} />
-                  ))}
-                </datalist>
-              </div>
 
               <div>
                 <label htmlFor="wl-priority" className="block text-xs font-medium text-stone-700 mb-1">
@@ -1179,7 +1278,9 @@ export function CarePlanWatchlistView({
                         </p>
                       </td>
                       <td className="px-4 py-3 text-xs text-stone-700 align-top">
-                        {entry.carePlanStatus}
+                        <p className={entry.carePlanStatus.startsWith('อนุมัติ') ? 'font-semibold text-emerald-800' : ''}>
+                          {entry.carePlanStatus}
+                        </p>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap align-top">
                         <span
