@@ -22,3 +22,13 @@
 10. **Private Draft Scraping**: Unauthenticated user calls `get` or `list` on an article with `isPublic: false`.
 11. **Array Bomb / Type Poisoning**: Create `/articles/test` with `faqs` of length 15 or `faqs[0]` containing invalid keys.
 12. **Self-Admin Privilege Escalation**: Non-admin user writes `/admins/{theirUid}` with `{ role: "admin" }`.
+
+## 3. LTC Priority Watchlist (`/ltc_watchlist/{fundCode}`)
+By explicit user request, this single page allows open read/create/update **without login** while keeping `/articles` and `/admins` strictly authenticated.
+- `fundCode` must equal document ID `{fundCode}` and match `^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$`.
+- `province` must be one of the 4 Region 9 provinces (`ชัยภูมิ`, `นครราชสีมา`, `บุรีรัมย์`, `สุรินทร์`).
+- `priority` must be in `['critical', 'high', 'normal']`; `followUpStatus` must be in `['pending', 'in_progress', 'resolved']`.
+- `dueDate` must be empty or strict `YYYY-MM-DD`.
+- Strict `hasAll`/`hasOnly` and `affectedKeys().hasOnly(...)` block shadow fields; `fundCode` and `createdAt` are immutable after create; timestamps must equal `request.time`.
+- `delete` remains restricted to `isAdmin()` to prevent accidental or malicious bulk deletion.
+

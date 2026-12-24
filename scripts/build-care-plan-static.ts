@@ -613,6 +613,7 @@ export function renderCarePlanStaticHtml(
         <nav class="topnav" aria-label="เมนูหลัก">
           <a href="${esc(homeHref)}">คลังความรู้</a>
           <a href="${esc(canonicalUrl || './')}" class="active">Care Plan เขต 9</a>
+          <a href="${esc(baseUrl ? `${baseUrl}/care-plan-watchlist/` : '../care-plan-watchlist/')}">บัญชีเร่งรัด (Watchlist)</a>
         </nav>
       </div>
     </header>
@@ -627,6 +628,7 @@ export function renderCarePlanStaticHtml(
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af" href="${esc(baseUrl ? `${baseUrl}/care-plan-watchlist/` : '../care-plan-watchlist/')}">บัญชีเร่งรัด (Watchlist)</a>
           <button type="button" class="btn btn-primary" id="btnExportCsv">ส่งออก CSV</button>
         </div>
       </section>

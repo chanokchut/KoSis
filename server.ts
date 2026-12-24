@@ -570,6 +570,7 @@ function injectHeadAndRoot(
 const RESERVED_TOP_ROUTES = new Set([
   'all',
   'care-plan',
+  'watchlist',
   'copilot',
   'studio',
   'k',
@@ -657,6 +658,7 @@ async function startServer() {
     const urls = [
       `<url><loc>${escapeHtml(origin)}/</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>1.0</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/care-plan</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>0.95</priority></url>`,
+      `<url><loc>${escapeHtml(origin)}/care-plan/watchlist</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>0.85</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/all</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>0.8</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/copilot</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`,
       ...articles.map(
@@ -686,6 +688,7 @@ async function startServer() {
       '## Public Knowledge Pages',
       '',
       `- [การดำเนินการ Care Plan กองทุน LTC เขต 9](${origin}/care-plan) (JSON API: ${origin}/api/care-plan) — แดชบอร์ดติดตามกองทุน LTC และหน่วยจัดบริการ 4 จังหวัด เขต 9 นครราชสีมา`,
+      `- [บัญชีเร่งรัด LTC รายกองทุน (LTC Priority Watchlist)](${origin}/care-plan/watchlist) — หน้าบันทึกและติดตามกองทุนที่ต้องเร่งรัดระดับเขต`,
       ...articles.map((a) => {
         const tagStr = a.hashtags.length > 0 ? ` (${a.hashtags.map((t) => `#${t}`).join(' ')})` : '';
         const updated = a.updatedAt ? ` [Updated: ${a.updatedAt.slice(0, 10)}]` : '';

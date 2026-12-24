@@ -12,6 +12,7 @@ import {
   renderCarePlanStaticHtml,
   renderCarePlanUnitsMarkdown,
 } from './build-care-plan-static.ts';
+import { renderWatchlistStaticHtml } from './build-watchlist-static.ts';
 import type { CarePlanDataset } from '../src/types/carePlan.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -28,6 +29,8 @@ const RESERVED_SLUGS = new Set([
   'llms',
   'bingsiteauth',
   'care-plan',
+  'care-plan-watchlist',
+  'watchlist',
   'care-plan-chaiyaphum',
   'care-plan-korat',
   'care-plan-buriram',
@@ -430,7 +433,7 @@ function renderIndexPage(
 ): string {
   const canonicalUrl = baseUrl ? `${baseUrl}/` : '';
   const carePlanCard = carePlan
-    ? `<li><a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : './care-plan/')}">${escapeHtml(carePlan.title)}</a><p class="meta">แดชบอร์ด · <code>/care-plan/</code> · ข้อมูล ณ ${escapeHtml(carePlan.asOf)} · ${carePlan.totals.funds} กองทุน · ${carePlan.totals.units} หน่วยจัดบริการ</p><p>ติดตามสถานะการจัดทำ Care Plan แยกรายจังหวัด รายกองทุน และหน่วยจัดบริการ พร้อมแผนที่พื้นที่ 4 จังหวัด 88 อำเภอ</p><p class="meta" style="margin:6px 0 0">แยกรายจังหวัด: ${CARE_PLAN_PROVINCE_PAGES.map((p) => `<a href="${escapeHtml(baseUrl ? `${baseUrl}/${p.slug}/` : `./${p.slug}/`)}" style="font-size:13px">จ.${escapeHtml(p.province)}</a>`).join(' · ')}</p></li>`
+    ? `<li><a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : './care-plan/')}">${escapeHtml(carePlan.title)}</a><p class="meta">แดชบอร์ด · <code>/care-plan/</code> · ข้อมูล ณ ${escapeHtml(carePlan.asOf)} · ${carePlan.totals.funds} กองทุน · ${carePlan.totals.units} หน่วยจัดบริการ</p><p>ติดตามสถานะการจัดทำ Care Plan แยกรายจังหวัด รายกองทุน และหน่วยจัดบริการ พร้อมแผนที่พื้นที่ 4 จังหวัด 88 อำเภอ</p><p class="meta" style="margin:6px 0 0">แยกรายจังหวัด: ${CARE_PLAN_PROVINCE_PAGES.map((p) => `<a href="${escapeHtml(baseUrl ? `${baseUrl}/${p.slug}/` : `./${p.slug}/`)}" style="font-size:13px">จ.${escapeHtml(p.province)}</a>`).join(' · ')} · <a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan-watchlist/` : './care-plan-watchlist/')}" style="font-size:13px">บัญชีเร่งรัด (Watchlist)</a></p></li>`
     : '';
   const items = [
     carePlanCard,
@@ -570,6 +573,21 @@ async function main() {
     }
   }
 
+  // Always build static LTC Priority Watchlist page (direct Firestore REST persistence without login)
+  const fbConfigForStatic = JSON.parse(
+    fs.readFileSync(path.resolve(ROOT_DIR, 'firebase-applet-config.json'), 'utf8'),
+  ) as FirebaseConfigFile;
+  const watchlistDir = path.join(OUT_DIR, 'care-plan-watchlist');
+  fs.mkdirSync(watchlistDir, { recursive: true });
+  const watchlistHtml = renderWatchlistStaticHtml({
+    projectId: fbConfigForStatic.projectId,
+    firestoreDatabaseId: fbConfigForStatic.firestoreDatabaseId,
+    baseUrl,
+    bingSiteAuth: BING_SITE_AUTH,
+  });
+  fs.writeFileSync(path.join(watchlistDir, 'index.html'), watchlistHtml, 'utf8');
+  fs.writeFileSync(path.join(OUT_DIR, 'care-plan-watchlist.html'), watchlistHtml, 'utf8');
+
   if (BING_SITE_AUTH) {
     fs.writeFileSync(
       path.join(OUT_DIR, 'BingSiteAuth.xml'),
@@ -644,6 +662,7 @@ async function main() {
     ...(carePlan
       ? [
           `<url><loc>${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : '/care-plan/')}</loc><lastmod>${escapeHtml(todayIso)}</lastmod><changefreq>daily</changefreq><priority>0.95</priority></url>`,
+          `<url><loc>${escapeHtml(baseUrl ? `${baseUrl}/care-plan-watchlist/` : '/care-plan-watchlist/')}</loc><lastmod>${escapeHtml(todayIso)}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
           ...CARE_PLAN_PROVINCE_PAGES.map(
             (p) =>
               `<url><loc>${escapeHtml(baseUrl ? `${baseUrl}/${p.slug}/` : `/${p.slug}/`)}</loc><lastmod>${escapeHtml(todayIso)}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
@@ -672,6 +691,7 @@ async function main() {
     ...(carePlan
       ? [
           `- [${carePlan.title}](${baseUrl ? `${baseUrl}/care-plan/` : '/care-plan/'}) (JSON API: ${baseUrl ? `${baseUrl}/care-plan-api.json` : '/care-plan-api.json'}) — แดชบอร์ดติดตามกองทุน LTC ${carePlan.totals.funds} กองทุน และหน่วยจัดบริการ ${carePlan.totals.units} หน่วยจัดบริการ (ข้อมูล ณ ${carePlan.asOf})`,
+          `- [บัญชีเร่งรัด LTC รายกองทุน (LTC Priority Watchlist)](${baseUrl ? `${baseUrl}/care-plan-watchlist/` : '/care-plan-watchlist/'}) — หน้าบันทึกและติดตามกองทุนเร่งรัดระดับเขต`,
           ...CARE_PLAN_PROVINCE_PAGES.map((p) => {
             const ps = carePlan.provinces.find((x) => x.province === p.province);
             return `- [Care Plan กองทุน LTC จ.${p.province}](${baseUrl ? `${baseUrl}/${p.slug}/` : `/${p.slug}/`}) — ${ps ? `${ps.totalFunds} กองทุน, ${ps.totalUnits} หน่วยจัดบริการ` : ''}`;

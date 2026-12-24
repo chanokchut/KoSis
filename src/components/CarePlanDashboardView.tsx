@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Download,
   RefreshCw,
   RotateCcw,
@@ -97,7 +98,11 @@ function triggerCsvDownload(filename: string, headers: string[], rows: string[][
   URL.revokeObjectURL(url);
 }
 
-export function CarePlanDashboardView() {
+interface CarePlanDashboardViewProps {
+  onNavigate?: (path: string) => void;
+}
+
+export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps = {}) {
   const [data, setData] = useState<CarePlanDataset | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -309,6 +314,19 @@ export function CarePlanDashboardView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <a
+            href="/care-plan/watchlist"
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                onNavigate('/care-plan/watchlist');
+              }
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-blue-800 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
+          >
+            <ClipboardList className="w-4 h-4" />
+            บัญชีเร่งรัด (Watchlist)
+          </a>
           <button
             type="button"
             onClick={handleExportCsv}
@@ -706,12 +724,13 @@ export function CarePlanDashboardView() {
                       <th scope="col" className="text-left font-semibold px-4 py-3">สรุปการดำเนินการ</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">CP ปี 2569</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">CP ปี 2570</th>
+                      <th scope="col" className="text-right font-semibold px-4 py-3 whitespace-nowrap">ติดตาม</th>
                     </tr>
                   </thead>
                   <tbody>
                     {pageFunds.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-12 text-center text-stone-500">
+                        <td colSpan={7} className="px-4 py-12 text-center text-stone-500">
                           ไม่พบข้อมูลที่ตรงกับเงื่อนไขการค้นหา
                           <button
                             type="button"
@@ -725,6 +744,7 @@ export function CarePlanDashboardView() {
                     ) : (
                       pageFunds.map((f) => {
                         const style = getStatusColor(f.statusCategory);
+                        const wlHref = `/care-plan/watchlist?fund=${encodeURIComponent(f.fundCode)}`;
                         return (
                           <tr
                             key={`${f.fundCode}-${f.province}`}
@@ -743,6 +763,20 @@ export function CarePlanDashboardView() {
                             </td>
                             <td className="px-4 py-2.5 text-xs text-stone-600 max-w-[220px]">
                               {f.cp2570 || '-'}
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                              <a
+                                href={wlHref}
+                                onClick={(e) => {
+                                  if (onNavigate) {
+                                    e.preventDefault();
+                                    onNavigate(wlHref);
+                                  }
+                                }}
+                                className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
+                              >
+                                เร่งรัด
+                              </a>
                             </td>
                           </tr>
                         );

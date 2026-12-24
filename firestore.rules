@@ -31,6 +31,10 @@ service cloud.firestore {
       return slug is string && slug.size() >= 1 && slug.size() <= 48 && slug.matches('^[a-z0-9][a-z0-9-]{0,47}$');
     }
 
+    function isValidFundCode(code) {
+      return code is string && code.size() >= 1 && code.size() <= 32 && code.matches('^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$');
+    }
+
     function isAdmin() {
       return isVerifiedUser() && (
         request.auth.token.email == 'chanokchut.nhso@gmail.com' ||
@@ -102,6 +106,32 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidWatchlistEntry(data, fundCode) {
+      return data.keys().hasAll([
+          'fundCode', 'fundName', 'district', 'province', 'carePlanStatus',
+          'priority', 'followUpStatus', 'ownerName', 'issue', 'resolutionNote',
+          'dueDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fundCode', 'fundName', 'district', 'province', 'carePlanStatus',
+          'priority', 'followUpStatus', 'ownerName', 'issue', 'resolutionNote',
+          'dueDate', 'createdAt', 'updatedAt'
+        ])
+        && data.fundCode is string && data.fundCode == fundCode && isValidFundCode(data.fundCode)
+        && data.fundName is string && data.fundName.size() >= 1 && data.fundName.size() <= 160
+        && data.district is string && data.district.size() >= 1 && data.district.size() <= 80
+        && data.province is string && data.province in ['ชัยภูมิ', 'นครราชสีมา', 'บุรีรัมย์', 'สุรินทร์']
+        && data.carePlanStatus is string && data.carePlanStatus.size() >= 1 && data.carePlanStatus.size() <= 160
+        && data.priority is string && data.priority in ['critical', 'high', 'normal']
+        && data.followUpStatus is string && data.followUpStatus in ['pending', 'in_progress', 'resolved']
+        && data.ownerName is string && data.ownerName.size() <= 120
+        && data.issue is string && data.issue.size() <= 1000
+        && data.resolutionNote is string && data.resolutionNote.size() <= 1000
+        && data.dueDate is string && data.dueDate.size() <= 10 && data.dueDate.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // --- Collection: /articles/{slug} ---
     match /articles/{slug} {
       allow get: if isValidSlug(slug) && (
@@ -153,6 +183,32 @@ service cloud.firestore {
       allow create: if isAdmin() && isValidId(userId) && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // --- Collection: /ltc_watchlist/{fundCode} ---
+    // Explicitly open for read/create/update without login per user request (this page only).
+    // Delete remains restricted to admins to prevent accidental/malicious bulk wiping.
+    match /ltc_watchlist/{fundCode} {
+      allow get: if isValidFundCode(fundCode);
+      allow list: if true;
+
+      allow create: if isValidFundCode(fundCode)
+        && isValidWatchlistEntry(incoming(), fundCode)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidFundCode(fundCode)
+        && isValidWatchlistEntry(incoming(), fundCode)
+        && incoming().fundCode == existing().fundCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fundName', 'district', 'province', 'carePlanStatus',
+          'priority', 'followUpStatus', 'ownerName', 'issue',
+          'resolutionNote', 'dueDate', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidFundCode(fundCode);
     }
   }
 }

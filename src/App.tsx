@@ -11,6 +11,7 @@ import { DirectoryView } from './components/DirectoryView';
 import { CopilotGuideView } from './components/CopilotGuideView';
 import { StudioView } from './components/StudioView';
 import { CarePlanDashboardView } from './components/CarePlanDashboardView';
+import { CarePlanWatchlistView } from './components/CarePlanWatchlistView';
 
 const ADMIN_EMAIL = 'chanokchut.nhso@gmail.com';
 
@@ -18,6 +19,7 @@ function parseRoute(pathname: string): AppRoute {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/') return { name: 'home' };
   if (clean === '/care-plan') return { name: 'care-plan' };
+  if (clean === '/care-plan/watchlist' || clean === '/watchlist') return { name: 'watchlist' };
   if (clean === '/all') return { name: 'all' };
   if (clean === '/copilot') return { name: 'copilot' };
   if (clean === '/studio') return { name: 'studio' };
@@ -35,6 +37,11 @@ function parseRoute(pathname: string): AppRoute {
 function getQueryTag(searchStr: string): string {
   const params = new URLSearchParams(searchStr);
   return (params.get('tag') || '').replace(/^#+/, '').toLowerCase();
+}
+
+function getQueryFund(searchStr: string): string {
+  const params = new URLSearchParams(searchStr);
+  return (params.get('fund') || '').trim();
 }
 
 function getHydratedArticles(): KnowledgeArticle[] {
@@ -61,6 +68,7 @@ function getHydratedArticles(): KnowledgeArticle[] {
 function AppContent() {
   const [route, setRoute] = useState<AppRoute>(() => parseRoute(window.location.pathname));
   const [tagFilter, setTagFilter] = useState<string>(() => getQueryTag(window.location.search));
+  const [fundParam, setFundParam] = useState<string>(() => getQueryFund(window.location.search));
   const [articles, setArticles] = useState<KnowledgeArticle[]>(() => getHydratedArticles());
   const [loadingArticles, setLoadingArticles] = useState<boolean>(() => getHydratedArticles().length === 0);
   const [user, setUser] = useState<User | null>(null);
@@ -98,6 +106,7 @@ function AppContent() {
     const onPop = () => {
       setRoute(parseRoute(window.location.pathname));
       setTagFilter(getQueryTag(window.location.search));
+      setFundParam(getQueryFund(window.location.search));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -112,10 +121,13 @@ function AppContent() {
     const nextRoute = parseRoute(cleanPath);
     setRoute(nextRoute);
     setTagFilter(queryPart ? getQueryTag(`?${queryPart}`) : '');
+    setFundParam(queryPart ? getQueryFund(`?${queryPart}`) : '');
     if (nextRoute.name === 'home') {
       document.title = 'NHSO9 Knowledge — Public Knowledge Hub for Copilot Chat';
     } else if (nextRoute.name === 'care-plan') {
       document.title = 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge';
+    } else if (nextRoute.name === 'watchlist') {
+      document.title = 'บัญชีเร่งรัด LTC รายกองทุน (Priority Watchlist) — NHSO9 Knowledge';
     } else if (nextRoute.name === 'all') {
       document.title = 'สารบัญความรู้ทั้งหมด — NHSO9 Knowledge';
     } else if (nextRoute.name === 'copilot') {
@@ -173,7 +185,15 @@ function AppContent() {
         )}
 
         {route.name === 'care-plan' && (
-          <CarePlanDashboardView />
+          <CarePlanDashboardView onNavigate={navigate} />
+        )}
+
+        {route.name === 'watchlist' && (
+          <CarePlanWatchlistView
+            initialFundCode={fundParam || undefined}
+            isAdmin={isAdmin}
+            onNavigate={navigate}
+          />
         )}
 
         {route.name === 'all' && (
