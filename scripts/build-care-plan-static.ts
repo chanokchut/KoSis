@@ -142,6 +142,44 @@ export function renderCarePlanUnitsMarkdown(ds: CarePlanDataset, baseUrl: string
   return lines.join('\n');
 }
 
+function csvCell(value: string): string {
+  const s = String(value ?? '');
+  if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+export function renderCarePlanProvinceFundsCsv(ds: CarePlanDataset, province: string): string {
+  const funds = ds.funds.filter((f) => f.province === province);
+  const rows = [
+    ['จังหวัด', 'อำเภอ', 'ตำบล', 'รหัสกองทุน', 'ชื่อกองทุน', 'สรุปการดำเนินการ', 'CP ปี2570', 'CP ปี2569', 'CP ปี2568']
+      .map(csvCell)
+      .join(','),
+    ...funds.map((f) =>
+      [f.province, f.district, f.subdistrict, f.fundCode, f.fundName, f.status, f.cp2570, f.cp2569, f.cp2568]
+        .map(csvCell)
+        .join(','),
+    ),
+  ];
+  return '\uFEFF' + rows.join('\r\n');
+}
+
+export function renderCarePlanProvinceUnitsCsv(ds: CarePlanDataset, province: string): string {
+  const units = ds.units.filter((u) => u.province === province);
+  const rows = [
+    ['จังหวัด', 'อำเภอ', 'ตำบล', 'รหัสกองทุน', 'ชื่อกองทุน', 'รหัสหน่วยจัดบริการ', 'ชื่อหน่วยบริการ', 'สังกัด', 'สรุปการดำเนินการ']
+      .map(csvCell)
+      .join(','),
+    ...units.map((u) =>
+      [u.province, u.district, u.subdistrict, u.fundCode, u.fundName, `="${u.unitCode}"`, u.unitName, u.affiliation, u.status]
+        .map(csvCell)
+        .join(','),
+    ),
+  ];
+  return '\uFEFF' + rows.join('\r\n');
+}
+
 export function renderCarePlanProvinceHtml(
   ds: CarePlanDataset,
   province: string,
@@ -153,6 +191,8 @@ export function renderCarePlanProvinceHtml(
   const homeHref = baseUrl ? `${baseUrl}/` : '../';
   const overviewHref = baseUrl ? `${baseUrl}/care-plan/` : '../care-plan/';
   const faviconHref = baseUrl ? `${baseUrl}/favicon.svg` : '../favicon.svg';
+  const fundsCsvHref = baseUrl ? `${baseUrl}/${slug}-funds.csv` : `../${slug}-funds.csv`;
+  const unitsCsvHref = baseUrl ? `${baseUrl}/${slug}-units.csv` : `../${slug}-units.csv`;
   const pSummary = ds.provinces.find((p) => p.province === province);
   const funds = ds.funds.filter((f) => f.province === province);
   const units = ds.units.filter((u) => u.province === province);
@@ -225,23 +265,37 @@ ${baseUrl ? `<link rel="sitemap" type="application/xml" href="${esc(`${baseUrl}/
 ${canonicalUrl ? `<meta property="og:url" content="${esc(canonicalUrl)}" />` : ''}
 <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:"IBM Plex Sans Thai",system-ui,-apple-system,sans-serif;background:#faf9f6;color:#1c1917;line-height:1.5}.mono{font-family:ui-monospace,monospace}.fw{font-weight:600}.muted{color:#57534e;font-size:13px}.topbar{background:#fff;border-bottom:1px solid #e7e5e4}.topbar-in{max-width:1440px;margin:0 auto;padding:0 20px;height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-weight:700;color:#0c0a09;text-decoration:none}.nav{display:flex;gap:14px;font-size:13px;flex-wrap:wrap}.nav a{color:#57534e;text-decoration:none}.nav a:hover,.nav a.active{color:#1d4ed8;font-weight:600}.wrap{max-width:1440px;margin:0 auto;padding:24px 20px 48px}.card{background:#fff;border:1px solid #e7e5e4;border-radius:10px;padding:18px 20px;margin-bottom:18px}h1{font-size:clamp(20px,2.6vw,26px);margin:4px 0 8px}h2{font-size:16px;margin:0 0 10px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #e7e5e4;padding:7px 10px;text-align:left;vertical-align:top}th{background:#fafaf9;font-size:12px;white-space:nowrap}footer{font-size:12px;color:#57534e;margin-top:16px}footer a{color:#1d4ed8;text-decoration:none}
+*{box-sizing:border-box}body{margin:0;font-family:"IBM Plex Sans Thai",system-ui,-apple-system,sans-serif;background:#faf9f6;color:#1c1917;line-height:1.5}.mono{font-family:ui-monospace,monospace}.fw{font-weight:600}.muted{color:#57534e;font-size:13px}.topbar{background:#fff;border-bottom:1px solid #e7e5e4}.topbar-in{max-width:1440px;margin:0 auto;padding:0 20px;height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-weight:700;color:#0c0a09;text-decoration:none}.nav{display:flex;gap:14px;font-size:13px;flex-wrap:wrap}.nav a{color:#57534e;text-decoration:none}.nav a:hover,.nav a.active{color:#1d4ed8;font-weight:600}.wrap{max-width:1440px;margin:0 auto;padding:24px 20px 48px}.card{background:#fff;border:1px solid #e7e5e4;border-radius:10px;padding:18px 20px;margin-bottom:18px}.head-row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;font-size:13px;font-weight:600;border-radius:8px;border:1px solid #d6d3d1;background:#fff;color:#1c1917;text-decoration:none;white-space:nowrap}.btn:hover{background:#f5f5f4}.btn-primary{background:#1d4ed8;border-color:#1d4ed8;color:#fff}.btn-primary:hover{background:#1e40af}.btn-sm{padding:5px 10px;font-size:12px}h1{font-size:clamp(20px,2.6vw,26px);margin:4px 0 8px}h2{font-size:16px;margin:0}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #e7e5e4;padding:7px 10px;text-align:left;vertical-align:top}th{background:#fafaf9;font-size:12px;white-space:nowrap}footer{font-size:12px;color:#57534e;margin-top:16px}footer a{color:#1d4ed8;text-decoration:none}
 </style>
 </head>
 <body>
 <header class="topbar"><div class="topbar-in"><a class="brand" href="${esc(homeHref)}">NHSO9 Knowledge</a><nav class="nav" aria-label="เมนูจังหวัด"><a href="${esc(overviewHref)}">ภาพรวมเขต 9</a>${navLinks}</nav></div></header>
 <main class="wrap">
 <section class="card">
+<div class="head-row">
+<div>
 <p class="muted" style="margin:0">สปสช. เขต 9 นครราชสีมา · ข้อมูล ณ ${esc(ds.asOf)}</p>
 <h1>Care Plan กองทุน LTC จังหวัด${esc(province)}</h1>
 <p class="muted" style="margin:0">กองทุนทั้งหมด <strong>${funds.length.toLocaleString()}</strong> กองทุน · หน่วยจัดบริการ <strong>${units.length.toLocaleString()}</strong> หน่วยจัดบริการ${pSummary ? ` · อนุมัติปี 2569–2570 จำนวน <strong>${(pSummary.approved2569 + pSummary.approved2570).toLocaleString()}</strong> กองทุน (${pSummary.activeRatePct.toFixed(2)}%) · ขาดดำเนินการ <strong>${(pSummary.inactiveContinuous + pSummary.inactive2568_2570).toLocaleString()}</strong> กองทุน` : ''}</p>
+</div>
+<div class="actions">
+<a class="btn btn-primary" href="${esc(fundsCsvHref)}" download="${esc(`${slug}-funds.csv`)}">ดาวน์โหลด CSV กองทุน</a>
+<a class="btn" href="${esc(unitsCsvHref)}" download="${esc(`${slug}-units.csv`)}">ดาวน์โหลด CSV หน่วยจัดบริการ</a>
+</div>
+</div>
 </section>
 <section class="card">
+<div class="sec-head">
 <h2>รายชื่อกองทุน LTC จังหวัด${esc(province)} (${funds.length.toLocaleString()} กองทุน)</h2>
+<a class="btn btn-sm" href="${esc(fundsCsvHref)}" download="${esc(`${slug}-funds.csv`)}">ดาวน์โหลด CSV</a>
+</div>
 <div class="table-wrap"><table aria-label="รายชื่อกองทุน LTC จังหวัด${esc(province)}"><thead><tr><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">อำเภอ</th><th scope="col">ตำบล</th><th scope="col">สรุปการดำเนินการ</th><th scope="col">CP ปี 2569</th><th scope="col">CP ปี 2570</th></tr></thead><tbody>${fundRows}</tbody></table></div>
 </section>
 <section class="card">
+<div class="sec-head">
 <h2>รายชื่อหน่วยจัดบริการ จังหวัด${esc(province)} (${units.length.toLocaleString()} หน่วยจัดบริการ)</h2>
+<a class="btn btn-sm" href="${esc(unitsCsvHref)}" download="${esc(`${slug}-units.csv`)}">ดาวน์โหลด CSV</a>
+</div>
 <div class="table-wrap"><table aria-label="รายชื่อหน่วยจัดบริการ จังหวัด${esc(province)}"><thead><tr><th scope="col">รหัสหน่วยจัดบริการ</th><th scope="col">ชื่อหน่วยบริการ</th><th scope="col">สังกัด</th><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">อำเภอ / ตำบล</th><th scope="col">สถานะกองทุน</th></tr></thead><tbody>${unitRows}</tbody></table></div>
 </section>
 <footer><a href="${esc(overviewHref)}">กลับหน้าแผนที่และแดชบอร์ด Care Plan เขต 9</a> · <a href="${esc(homeHref)}">หน้าหลัก NHSO9 Knowledge</a></footer>
@@ -559,7 +613,6 @@ export function renderCarePlanStaticHtml(
         <nav class="topnav" aria-label="เมนูหลัก">
           <a href="${esc(homeHref)}">คลังความรู้</a>
           <a href="${esc(canonicalUrl || './')}" class="active">Care Plan เขต 9</a>
-          <a href="${esc(baseUrl ? `${baseUrl}/ndp-list/` : '../ndp-list/')}">รายชื่อ NDP</a>
         </nav>
       </div>
     </header>

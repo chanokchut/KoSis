@@ -6,7 +6,9 @@ import { fetchCarePlanDataset } from '../src/lib/carePlanData.ts';
 import {
   CARE_PLAN_PROVINCE_PAGES,
   renderCarePlanFundsMarkdown,
+  renderCarePlanProvinceFundsCsv,
   renderCarePlanProvinceHtml,
+  renderCarePlanProvinceUnitsCsv,
   renderCarePlanStaticHtml,
   renderCarePlanUnitsMarkdown,
 } from './build-care-plan-static.ts';
@@ -555,6 +557,16 @@ async function main() {
       const provHtml = renderCarePlanProvinceHtml(carePlan, p.province, p.slug, baseUrl, BING_SITE_AUTH);
       fs.writeFileSync(path.join(provDir, 'index.html'), provHtml, 'utf8');
       fs.writeFileSync(path.join(OUT_DIR, `${p.slug}.html`), provHtml, 'utf8');
+      fs.writeFileSync(
+        path.join(OUT_DIR, `${p.slug}-funds.csv`),
+        renderCarePlanProvinceFundsCsv(carePlan, p.province),
+        'utf8',
+      );
+      fs.writeFileSync(
+        path.join(OUT_DIR, `${p.slug}-units.csv`),
+        renderCarePlanProvinceUnitsCsv(carePlan, p.province),
+        'utf8',
+      );
     }
   }
 
