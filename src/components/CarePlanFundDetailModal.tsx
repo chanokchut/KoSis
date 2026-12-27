@@ -20,14 +20,21 @@ interface CarePlanFundDetailModalProps {
   embed?: boolean;
 }
 
-function getFundStatusMeta(category: CarePlanStatusCategory): { label: string; badgeClass: string } {
+function getFundStatusMeta(category: CarePlanStatusCategory, statusText?: string): { label: string; badgeClass: string } {
   switch (category) {
     case 'approved_2570':
       return { label: 'อนุมัติ CP ปี 2570', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' };
     case 'approved_2569':
       return { label: 'อนุมัติ CP ปี 2569', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
-    case 'ending_2569':
-      return { label: 'CP ปี 2568 (สิ้นสุด 2569)', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' };
+    case 'ending_2569': {
+      const s = statusText || '';
+      const label = s.includes('ปี 2569') && !s.includes('ปี 2568')
+        ? 'อนุมัติ CP ปี 2569 (สิ้นสุด ธ.ค. 69)'
+        : s.includes('ปี 2568') && s.includes('ธ.ค.')
+          ? 'อนุมัติ CP ปี 2568 (สิ้นสุด ธ.ค. 69)'
+          : 'จะสิ้นสุดข้อตกลง ธ.ค. 2569';
+      return { label, badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' };
+    }
     case 'inactive_continuous':
       return { label: 'ขาดดำเนินการต่อเนื่อง', badgeClass: 'bg-orange-50 text-orange-800 border-orange-200' };
     case 'inactive_2568_2570':
@@ -199,7 +206,7 @@ export function CarePlanFundDetailModal({
 
   if (!fund) return null;
 
-  const statusMeta = getFundStatusMeta(fund.statusCategory);
+  const statusMeta = getFundStatusMeta(fund.statusCategory, fund.status);
   const wlHref = `/care-plan/watchlist?fund=${encodeURIComponent(fund.fundCode)}`;
 
   const handleExportFundCsv = () => {

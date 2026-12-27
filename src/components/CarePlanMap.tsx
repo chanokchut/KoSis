@@ -465,7 +465,7 @@ export function CarePlanMap({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-amber-800">CP 2568 สิ้นสุด 69</dt>
+                    <dt className="text-xs text-amber-800">จะสิ้นสุด ธ.ค. 69</dt>
                     <dd className="font-mono tabular-nums font-semibold text-amber-800">
                       {activeStats.ending2569}
                     </dd>

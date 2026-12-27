@@ -587,14 +587,18 @@ async function main() {
   const ltcDs = LTC_CARE_PLAN_CURRENT;
   const ltcMeta = LTC_CARE_PLAN_CURRENT_META;
   const sign = (n: number, suf = '') => (n > 0 ? `+${n}${suf}` : `${n}${suf}`);
-  const statusShortTh = (cat: string) => {
+  const statusShortTh = (cat: string, statusText?: string) => {
     switch (cat) {
       case 'approved_2570':
         return 'อนุมัติ CP ปี 2570';
       case 'approved_2569':
         return 'อนุมัติ CP ปี 2569';
-      case 'ending_2569':
-        return 'CP ปี 2568 (สิ้นสุด 2569)';
+      case 'ending_2569': {
+        const s = statusText || '';
+        if (s.includes('ปี 2569') && !s.includes('ปี 2568')) return 'CP ปี 2569 (สิ้นสุด ธ.ค. 69)';
+        if (s.includes('ปี 2568') && s.includes('ธ.ค.')) return 'CP ปี 2568 (สิ้นสุด ธ.ค. 69)';
+        return 'จะสิ้นสุดข้อตกลง ธ.ค. 2569';
+      }
       case 'inactive_continuous':
         return 'ขาดดำเนินการต่อเนื่อง';
       case 'inactive_2568_2570':
@@ -609,7 +613,7 @@ async function main() {
         <td class="mono fw nowrap"><button type="button" class="link-btn mono fw" data-open-fund="${escapeHtml(cf.fundCode)}">${escapeHtml(cf.fundCode)}</button></td>
         <td>${escapeHtml(cf.fundName)}</td>
         <td class="nowrap">${escapeHtml(cf.province)} · ${escapeHtml(cf.district)}</td>
-        <td class="nowrap">${escapeHtml(statusShortTh(cf.previousCategory))} → <strong class="st-emerald">${escapeHtml(statusShortTh(cf.newCategory))}</strong></td>
+        <td class="nowrap">${escapeHtml(statusShortTh(cf.previousCategory, cf.previousStatus))} → <strong class="st-emerald">${escapeHtml(statusShortTh(cf.newCategory, cf.newStatus))}</strong></td>
       </tr>`,
     )
     .join('\n');

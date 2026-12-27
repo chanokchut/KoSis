@@ -168,70 +168,68 @@ function evaluateFund(fRows: RawPivotRow[]): {
   cases2027: number;
   casesTotal: number;
 } {
-  const r70 = fRows.filter((r) => r.colYear === 2027);
-  const r69 = fRows.filter((r) => r.colYear === 2026);
-  const r68 = fRows.filter((r) => r.colYear === 2025);
-
   const isValidDateRange = (r: RawPivotRow) => Boolean(r.endDate && (!r.startDate || r.endDate >= r.startDate));
 
+  const r70 = fRows.filter((r) => r.colYear === 2027 && isValidDateRange(r) && r.colStatus !== 'WAIT');
+  const r69 = fRows.filter((r) => r.colYear === 2026 && isValidDateRange(r) && r.colStatus !== 'WAIT');
+  const r68 = fRows.filter((r) => r.colYear === 2025 && isValidDateRange(r) && r.colStatus !== 'WAIT');
+  const r69All = fRows.filter((r) => r.colYear === 2026);
+  const r70All = fRows.filter((r) => r.colYear === 2027);
+
   const validMaxEnd = (arr: RawPivotRow[]) =>
-    arr
-      .filter(isValidDateRange)
-      .map((r) => r.endDate)
-      .sort()
-      .slice(-1)[0] ||
     arr
       .map((r) => r.endDate)
       .filter(Boolean)
       .sort()
-      .slice(-1)[0] ||
-    '';
+      .slice(-1)[0] || '';
 
   const maxEnd69 = validMaxEnd(r69);
   const maxEnd68 = validMaxEnd(r68);
 
-  const isApprovedActive = (r: RawPivotRow) =>
-    r.colStatus !== 'WAIT' && isValidDateRange(r) && r.endDate >= CUTOFF_ISO;
-
-  const activeRows69 = r69.filter(isApprovedActive);
-  const activeRows70 = r70.filter(isApprovedActive);
+  const activeRows69 = r69.filter((r) => r.endDate >= CUTOFF_ISO);
+  const activeRows70 = r70.filter((r) => r.endDate >= CUTOFF_ISO);
+  const activeRows68 = r68.filter((r) => r.endDate >= CUTOFF_ISO);
   const activeCp2569 = activeRows69.reduce((a, b) => a + b.caseCount, 0);
   const activeCp2570 = activeRows70.reduce((a, b) => a + b.caseCount, 0);
   const activeCpTotal = activeCp2569 + activeCp2570;
   const earliestEndDate =
     [...activeRows69, ...activeRows70]
       .map((r) => r.endDate)
-      .sort()[0] || '';
-  const waitExcluded2026_2027 = [...r69, ...r70]
+      .sort()[0] ||
+    activeRows68.map((r) => r.endDate).sort()[0] ||
+    '';
+  const waitExcluded2026_2027 = [...r69All, ...r70All]
     .filter((r) => r.colStatus === 'WAIT')
     .reduce((a, b) => a + b.caseCount, 0);
 
   const cp2570 =
     r70.length > 0
-      ? 'มี CP ปี งปม.2570 - จะสิ้นสุดข้อตกลง ปี2570/71'
-      : 'ไม่มีข้อมูล Care Plan เริ่มต้นในปี งปม.2570';
+      ? 'มี CP ปี 2570 - จะสิ้นสุดข้อตกลง ปี2570/71'
+      : 'ไม่มีข้อมูล Care Plan เริ่มต้นในปี 2570';
 
-  let cp2569 = 'ไม่มีข้อมูล Care Plan เริ่มต้นในปี งปม.2569';
+  let cp2569 = 'ไม่มีข้อมูล Care Plan เริ่มต้นในปี 2569';
   if (r69.length > 0) {
-    if (maxEnd69 >= '2027-01-01') cp2569 = 'มี CP ปี งปม.2569 - จะสิ้นสุดข้อตกลง ปี2570';
-    else if (maxEnd69 >= '2026-12-01') cp2569 = 'มี CP ปี งปม.2569 - จะสิ้นสุดข้อตกลง 12/2569';
-    else cp2569 = 'มี CP ปี งปม.2569 - สิ้นสุดข้อตกลงแล้ว ปี2569';
+    if (maxEnd69 >= '2027-01-01') cp2569 = 'มี CP ปี 2569 - จะสิ้นสุดข้อตกลง ปี2570';
+    else if (maxEnd69 >= '2026-12-01') cp2569 = 'มี CP ปี 2569 - จะสิ้นสุดข้อตกลง 12/2569';
+    else cp2569 = 'มี CP ปี 2569 - สิ้นสุดข้อตกลงแล้ว ปี2569';
   }
 
-  let cp2568 = 'ไม่มีข้อมูล Care Plan เริ่มต้นในปี งปม.2568';
+  let cp2568 = 'ไม่มีข้อมูล Care Plan เริ่มต้นในปี 2568';
   if (r68.length > 0) {
-    if (maxEnd68 >= '2026-12-01') cp2568 = 'มี CP ปี งปม.2568 - จะสิ้นสุดข้อตกลง 12/2569';
-    else if (maxEnd68 >= '2026-01-01') cp2568 = 'มี CP ปี งปม.2568 - สิ้นสุดข้อตกลงแล้ว ปี2569';
-    else cp2568 = 'มี CP ปี งปม.2568 - สิ้นสุดข้อตกลงแล้ว ปี2568';
+    if (maxEnd68 >= '2026-12-01') cp2568 = 'มี CP ปี 2568 - จะสิ้นสุดข้อตกลง 12/2569';
+    else if (maxEnd68 >= '2026-01-01') cp2568 = 'มี CP ปี 2568 - สิ้นสุดข้อตกลงแล้ว ปี2569';
+    else cp2568 = 'มี CP ปี 2568 - สิ้นสุดข้อตกลงแล้ว ปี2568';
   }
 
   let status = '';
   if (r70.length > 0) {
-    status = 'มีการอนุมัติ Care Plan ดำเนินการในปี งปม.2570';
+    status = 'มีการอนุมัติ Care Plan ดำเนินการในปี 2570';
   } else if (r69.length > 0 && maxEnd69 >= '2027-01-01') {
-    status = 'มีการอนุมัติ Care Plan ดำเนินการในปี งปม.2569';
-  } else if (r69.length > 0 && maxEnd69 >= '2026-12-01') {
-    status = 'มี Care Plan ปี งปม.2568 จะสิ้นสุดข้อตกลงในปี2569';
+    status = 'มีการอนุมัติ Care Plan ดำเนินการในปี 2569';
+  } else if (r69.length > 0 && maxEnd69 >= CUTOFF_ISO) {
+    status = 'มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569';
+  } else if (r68.length > 0 && maxEnd68 >= CUTOFF_ISO) {
+    status = 'มี Care Plan ปี 2568 จะสิ้นสุดข้อตกลง ธ.ค. 2569';
   } else if (r69.length > 0 || r68.length > 0) {
     status = 'ขาดการดำเนินการต่อเนื่อง';
   } else {

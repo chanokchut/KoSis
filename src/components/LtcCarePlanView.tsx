@@ -20,14 +20,18 @@ function formatSigned(n: number, suffix = ''): string {
   return `${n}${suffix}`;
 }
 
-function statusShort(category: CarePlanStatusCategory): string {
+function statusShort(category: CarePlanStatusCategory, statusText?: string): string {
   switch (category) {
     case 'approved_2570':
       return 'อนุมัติ CP ปี 2570';
     case 'approved_2569':
       return 'อนุมัติ CP ปี 2569';
-    case 'ending_2569':
-      return 'CP ปี 2568 (สิ้นสุด 2569)';
+    case 'ending_2569': {
+      const s = statusText || '';
+      if (s.includes('ปี 2569') && !s.includes('ปี 2568')) return 'CP ปี 2569 (สิ้นสุด ธ.ค. 69)';
+      if (s.includes('ปี 2568') && s.includes('ธ.ค.')) return 'CP ปี 2568 (สิ้นสุด ธ.ค. 69)';
+      return 'จะสิ้นสุดข้อตกลง ธ.ค. 2569';
+    }
     case 'inactive_continuous':
       return 'ขาดดำเนินการต่อเนื่อง';
     case 'inactive_2568_2570':
@@ -152,8 +156,8 @@ export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewPr
                         {cf.province} · {cf.district}
                       </td>
                       <td className="px-3 py-2 text-stone-600 whitespace-nowrap">
-                        {statusShort(cf.previousCategory)} →{' '}
-                        <strong className="text-emerald-700">{statusShort(cf.newCategory)}</strong>
+                        {statusShort(cf.previousCategory, cf.previousStatus)} →{' '}
+                        <strong className="text-emerald-700">{statusShort(cf.newCategory, cf.newStatus)}</strong>
                       </td>
                     </tr>
                   ))}

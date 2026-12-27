@@ -31,7 +31,7 @@ function getExpiryGroup(iso?: string): ExpiryGroup {
 
 const PAGE_SIZE = 50;
 
-function getStatusColor(category: CarePlanStatusCategory): {
+function getStatusColor(category: CarePlanStatusCategory, statusText?: string): {
   bar: string;
   text: string;
   dot: string;
@@ -52,13 +52,20 @@ function getStatusColor(category: CarePlanStatusCategory): {
         dot: 'bg-emerald-600',
         short: 'อนุมัติ CP ปี 2569',
       };
-    case 'ending_2569':
+    case 'ending_2569': {
+      const s = statusText || '';
+      const short = s.includes('ปี 2569') && !s.includes('ปี 2568')
+        ? 'อนุมัติ CP ปี 2569 (สิ้นสุด ธ.ค. 69)'
+        : s.includes('ปี 2568') && s.includes('ธ.ค.')
+          ? 'อนุมัติ CP ปี 2568 (สิ้นสุด ธ.ค. 69)'
+          : 'จะสิ้นสุดข้อตกลง ธ.ค. 2569';
       return {
         bar: 'bg-amber-500',
         text: 'text-amber-800',
         dot: 'bg-amber-500',
-        short: 'CP ปี 2568 (สิ้นสุด 2569)',
+        short,
       };
+    }
     case 'inactive_continuous':
       return {
         bar: 'bg-orange-600',
@@ -425,6 +432,19 @@ export function CarePlanDashboardView({
   }
 
   const maxProvinceFunds = Math.max(...data.provinces.map((p) => p.totalFunds), 1);
+  const statusFilterOptions = (() => {
+    const map = new Map<CarePlanStatusCategory, number>();
+    for (const s of data.statuses) {
+      map.set(s.category, (map.get(s.category) || 0) + s.count);
+    }
+    return Array.from(map.entries()).map(([category, count]) => ({ category, count }));
+  })();
+  const endingFrom2569 = data.statuses
+    .filter((s) => s.category === 'ending_2569' && s.status.includes('ปี 2569') && !s.status.includes('ปี 2568'))
+    .reduce((sum, s) => sum + s.count, 0);
+  const endingFrom2568 = data.statuses
+    .filter((s) => s.category === 'ending_2569' && s.status.includes('ปี 2568') && s.status.includes('ธ.ค.'))
+    .reduce((sum, s) => sum + s.count, 0);
 
   return (
     <div className={`w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 ${embed ? 'py-4' : 'py-8'} space-y-6`}>
@@ -495,12 +515,15 @@ export function CarePlanDashboardView({
         </div>
 
         <div className="bg-white border border-stone-200 rounded-xl p-5">
-          <p className="text-xs text-amber-800 font-medium">CP ปี 2568 สิ้นสุดข้อตกลงปี 2569</p>
+          <p className="text-xs text-amber-800 font-medium">จะสิ้นสุดข้อตกลง ธ.ค. 2569</p>
           <p className="text-3xl font-bold text-stone-900 mt-1 tabular-nums font-mono">
             {data.totals.ending2569.toLocaleString()}
           </p>
           <p className="text-xs text-stone-500 mt-2 tabular-nums">
-            คิดเป็น {data.totals.endingRatePct.toFixed(2)}% · ควรติดตามต่ออายุ
+            คิดเป็น {data.totals.endingRatePct.toFixed(2)}%
+            {endingFrom2569 > 0 || endingFrom2568 > 0
+              ? ` (CP 2569: ${endingFrom2569} · CP 2568: ${endingFrom2568})`
+              : ' · ควรติดตามต่ออายุ'}
           </p>
         </div>
 
@@ -567,7 +590,7 @@ export function CarePlanDashboardView({
               const segments = [
                 { key: 'approved_2570', value: p.approved2570, cls: 'bg-sky-600', label: 'อนุมัติ CP ปี 2570' },
                 { key: 'approved_2569', value: p.approved2569, cls: 'bg-emerald-600', label: 'อนุมัติ CP ปี 2569' },
-                { key: 'ending_2569', value: p.ending2569, cls: 'bg-amber-500', label: 'CP 2568 สิ้นสุดปี 2569' },
+                { key: 'ending_2569', value: p.ending2569, cls: 'bg-amber-500', label: 'จะสิ้นสุดข้อตกลง ธ.ค. 2569' },
                 { key: 'inactive_continuous', value: p.inactiveContinuous, cls: 'bg-orange-600', label: 'ขาดดำเนินการต่อเนื่อง' },
                 { key: 'inactive_2568_2570', value: p.inactive2568_2570, cls: 'bg-rose-600', label: 'ขาดดำเนินการ 2568–2570' },
               ];
@@ -626,7 +649,7 @@ export function CarePlanDashboardView({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm bg-amber-500" aria-hidden="true" />
-              CP 2568 สิ้นสุดปี 2569
+              จะสิ้นสุด ธ.ค. 2569
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm bg-orange-600" aria-hidden="true" />
@@ -668,7 +691,7 @@ export function CarePlanDashboardView({
               </thead>
               <tbody>
                 {data.statuses.map((s) => {
-                  const style = getStatusColor(s.category);
+                  const style = getStatusColor(s.category, s.status);
                   const active = statusCategory === s.category;
                   return (
                     <tr
@@ -810,9 +833,9 @@ export function CarePlanDashboardView({
                 }
               >
                 <option value="">ทุกสถานะ</option>
-                {data.statuses.map((s) => (
-                  <option key={s.category} value={s.category}>
-                    {getStatusColor(s.category).short} ({s.count})
+                {statusFilterOptions.map((opt) => (
+                  <option key={opt.category} value={opt.category}>
+                    {getStatusColor(opt.category).short} ({opt.count})
                   </option>
                 ))}
               </select>
@@ -954,7 +977,7 @@ export function CarePlanDashboardView({
                       </tr>
                     ) : (
                       pageFunds.map((f) => {
-                        const style = getStatusColor(f.statusCategory);
+                        const style = getStatusColor(f.statusCategory, f.status);
                         const wlHref = `/care-plan/watchlist?fund=${encodeURIComponent(f.fundCode)}`;
                         return (
                           <tr
@@ -1082,7 +1105,7 @@ export function CarePlanDashboardView({
                       </tr>
                     ) : (
                       pageUnits.map((u, idx) => {
-                        const style = getStatusColor(u.statusCategory);
+                        const style = getStatusColor(u.statusCategory, u.status);
                         return (
                           <tr
                             key={`${u.unitCode}-${u.fundCode}-${idx}`}

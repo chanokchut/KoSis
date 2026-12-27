@@ -57,14 +57,18 @@ function esc(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function shortLabel(cat: CarePlanStatusCategory): string {
+function shortLabel(cat: CarePlanStatusCategory, statusText?: string): string {
   switch (cat) {
     case 'approved_2570':
       return 'อนุมัติ CP ปี 2570';
     case 'approved_2569':
       return 'อนุมัติ CP ปี 2569';
-    case 'ending_2569':
-      return 'CP ปี 2568 (สิ้นสุด 2569)';
+    case 'ending_2569': {
+      const s = statusText || '';
+      if (s.includes('ปี 2569') && !s.includes('ปี 2568')) return 'อนุมัติ CP ปี 2569 (สิ้นสุด ธ.ค. 69)';
+      if (s.includes('ปี 2568') && s.includes('ธ.ค.')) return 'อนุมัติ CP ปี 2568 (สิ้นสุด ธ.ค. 69)';
+      return 'จะสิ้นสุดข้อตกลง ธ.ค. 2569';
+    }
     case 'inactive_continuous':
       return 'ขาดดำเนินการต่อเนื่อง';
     case 'inactive_2568_2570':
@@ -105,7 +109,7 @@ export function renderCarePlanFundsMarkdown(
     `- ข้อมูล ณ: ${ds.asOf}`,
     `- จำนวนกองทุนทั้งหมด: ${ds.totals.funds}`,
     `- อนุมัติปี 2569–2570: ${ds.totals.activeFunds} (${ds.totals.activeRatePct.toFixed(2)}%)`,
-    `- CP ปี 2568 สิ้นสุดปี 2569: ${ds.totals.ending2569} (${ds.totals.endingRatePct.toFixed(2)}%)`,
+    `- จะสิ้นสุดข้อตกลง ธ.ค. 2569: ${ds.totals.ending2569} (${ds.totals.endingRatePct.toFixed(2)}%)`,
     `- ขาดการดำเนินการ (ต่อเนื่อง/68–70): ${ds.totals.inactiveTotal} (${ds.totals.inactiveRatePct.toFixed(2)}%)`,
     ...(hasTracking && ds.totals.activeCpTotal !== undefined
       ? [
@@ -387,7 +391,7 @@ export function renderCarePlanStaticHtml(
           : '';
       return `<button type="button" class="prov-btn" data-prov="${esc(p.province)}">
         <div class="prov-head"><span><strong>${esc(p.province)}</strong> <span class="mono muted" style="margin-left:6px">กองทุนทั้งหมด ${p.totalFunds.toLocaleString()}</span></span><span class="mono muted">อนุมัติแล้ว ${(p.approved2569 + p.approved2570).toLocaleString()} กองทุน (${p.activeRatePct.toFixed(1)}%) · ${p.totalUnits.toLocaleString()} หน่วยจัดบริการ</span></div>
-        <div class="bar-track"><div class="bar-stack" style="width:${widthScale.toFixed(2)}%">${seg(p.approved2570, 'bg-sky', 'อนุมัติ CP ปี 2570')}${seg(p.approved2569, 'bg-emerald', 'อนุมัติ CP ปี 2569')}${seg(p.ending2569, 'bg-amber', 'CP 2568 สิ้นสุดปี 2569')}${seg(p.inactiveContinuous, 'bg-orange', 'ขาดต่อเนื่อง')}${seg(p.inactive2568_2570, 'bg-rose', 'ขาด 2568–2570')}</div></div>
+        <div class="bar-track"><div class="bar-stack" style="width:${widthScale.toFixed(2)}%">${seg(p.approved2570, 'bg-sky', 'อนุมัติ CP ปี 2570')}${seg(p.approved2569, 'bg-emerald', 'อนุมัติ CP ปี 2569')}${seg(p.ending2569, 'bg-amber', 'จะสิ้นสุดข้อตกลง ธ.ค. 2569')}${seg(p.inactiveContinuous, 'bg-orange', 'ขาดต่อเนื่อง')}${seg(p.inactive2568_2570, 'bg-rose', 'ขาด 2568–2570')}</div></div>
       </button>`;
     })
     .join('\n');
@@ -395,7 +399,7 @@ export function renderCarePlanStaticHtml(
   const statusRowsHtml = ds.statuses
     .map(
       (s) => `<tr class="st-row" data-cat="${esc(s.category)}">
-        <td><strong class="${statusClass(s.category)}">${esc(shortLabel(s.category))}</strong><span class="sub">${esc(s.status)}</span></td>
+        <td><strong class="${statusClass(s.category)}">${esc(shortLabel(s.category, s.status))}</strong><span class="sub">${esc(s.status)}</span></td>
         <td class="num mono">${s.count.toLocaleString()}</td>
         <td class="num mono muted">${s.pct.toFixed(2)}%</td>
       </tr>`,
@@ -405,9 +409,19 @@ export function renderCarePlanStaticHtml(
   const provinceOptions = ds.provinces
     .map((p) => `<option value="${esc(p.province)}">${esc(p.province)}</option>`)
     .join('');
-  const statusOptions = ds.statuses
-    .map((s) => `<option value="${esc(s.category)}">${esc(shortLabel(s.category))} (${s.count})</option>`)
+  const statusOptionMap = new Map<CarePlanStatusCategory, number>();
+  for (const s of ds.statuses) {
+    statusOptionMap.set(s.category, (statusOptionMap.get(s.category) || 0) + s.count);
+  }
+  const statusOptions = Array.from(statusOptionMap.entries())
+    .map(([category, count]) => `<option value="${esc(category)}">${esc(shortLabel(category))} (${count})</option>`)
     .join('');
+  const endingFrom2569 = ds.statuses
+    .filter((s) => s.category === 'ending_2569' && s.status.includes('ปี 2569') && !s.status.includes('ปี 2568'))
+    .reduce((sum, s) => sum + s.count, 0);
+  const endingFrom2568 = ds.statuses
+    .filter((s) => s.category === 'ending_2569' && s.status.includes('ปี 2568') && s.status.includes('ธ.ค.'))
+    .reduce((sum, s) => sum + s.count, 0);
   const affOptions = ds.affiliations
     .map((a) => `<option value="${esc(a.name)}">${esc(a.name)} (${a.count})</option>`)
     .join('');
@@ -448,7 +462,7 @@ export function renderCarePlanStaticHtml(
         <td class="mono fw">${hasFundModal ? `<button type="button" class="link-btn mono fw" data-open-fund="${esc(f.fundCode)}">${esc(f.fundCode)}</button>` : esc(f.fundCode)}</td>
         <td>${esc(f.fundName)}</td>
         <td class="nowrap">${esc(f.province)} · ${esc(f.district)} · ${esc(f.subdistrict)}</td>
-        <td class="${statusClass(f.statusCategory)} fw">${esc(shortLabel(f.statusCategory))}</td>
+        <td class="${statusClass(f.statusCategory)} fw">${esc(shortLabel(f.statusCategory, f.status))}</td>
         ${tailCols}
         ${hasFundModal ? `<td class="num"><button type="button" class="btn-detail" data-open-fund="${esc(f.fundCode)}">รายละเอียด</button></td>` : ''}
       </tr>`;
@@ -464,7 +478,7 @@ export function renderCarePlanStaticHtml(
         <td class="mono">${hasFundModal ? `<button type="button" class="link-btn mono" data-open-fund="${esc(u.fundCode)}">${esc(u.fundCode)}</button>` : esc(u.fundCode)}</td>
         <td>${esc(u.fundName || '-')}</td>
         <td class="nowrap">${esc(u.province)} · ${esc(u.district)} · ${esc(u.subdistrict)}</td>
-        <td class="${statusClass(u.statusCategory)} fw">${esc(shortLabel(u.statusCategory))}</td>
+        <td class="${statusClass(u.statusCategory)} fw">${esc(shortLabel(u.statusCategory, u.status))}</td>
       </tr>`,
     )
     .join('\n');
@@ -764,9 +778,9 @@ export function renderCarePlanStaticHtml(
           <div class="muted">${ds.totals.activeRatePct.toFixed(2)}% (2569: ${ds.totals.approved2569} · 2570: ${ds.totals.approved2570})</div>
         </div>
         <div class="card">
-          <div class="muted st-amber fw">CP ปี 2568 สิ้นสุดข้อตกลงปี 2569</div>
+          <div class="muted st-amber fw">จะสิ้นสุดข้อตกลง ธ.ค. 2569</div>
           <div class="kpi-num mono">${ds.totals.ending2569.toLocaleString()}</div>
-          <div class="muted">${ds.totals.endingRatePct.toFixed(2)}% · ควรติดตามต่ออายุ</div>
+          <div class="muted">${ds.totals.endingRatePct.toFixed(2)}%${endingFrom2569 > 0 || endingFrom2568 > 0 ? ` (CP 2569: ${endingFrom2569} · CP 2568: ${endingFrom2568})` : ' · ควรติดตามต่ออายุ'}</div>
         </div>
         <div class="card">
           <div class="muted st-rose fw">ขาดการดำเนินการ (ต่อเนื่อง/68–70)</div>
@@ -845,7 +859,7 @@ export function renderCarePlanStaticHtml(
           <div class="legend">
             <span><span class="swatch bg-sky"></span>อนุมัติปี 2570</span>
             <span><span class="swatch bg-emerald"></span>อนุมัติปี 2569</span>
-            <span><span class="swatch bg-amber"></span>CP 2568 สิ้นสุด 2569</span>
+            <span><span class="swatch bg-amber"></span>จะสิ้นสุด ธ.ค. 2569</span>
             <span><span class="swatch bg-orange"></span>ขาดต่อเนื่อง</span>
             <span><span class="swatch bg-rose"></span>ขาด 2568–2570</span>
           </div>
@@ -1162,7 +1176,7 @@ export function renderCarePlanStaticHtml(
             '<dl class="map-dl"><div><dt>กองทุนทั้งหมด</dt><dd class="mono">' + st.totalFunds.toLocaleString() + '</dd></div>' +
             '<div><dt>หน่วยจัดบริการ</dt><dd class="mono">' + st.totalUnits.toLocaleString() + '</dd></div>' +
             '<div><dt class="st-emerald">อนุมัติปี 69–70</dt><dd class="mono st-emerald">' + st.activeFunds + ' (' + st.activeRatePct.toFixed(1) + '%)</dd></div>' +
-            '<div><dt class="st-amber">CP 2568 สิ้นสุด 69</dt><dd class="mono st-amber">' + st.ending2569 + '</dd></div>' +
+            '<div><dt class="st-amber">จะสิ้นสุด ธ.ค. 69</dt><dd class="mono st-amber">' + st.ending2569 + '</dd></div>' +
             '<div style="grid-column:1 / -1;border-top:1px solid #e7e5e4;padding-top:8px"><dt class="st-rose">ขาดการดำเนินการรวม</dt><dd class="mono st-rose">' + st.inactiveTotal + ' <span class="muted" style="font-weight:400">(ต่อเนื่อง ' + st.inactiveContinuous + ' · 68–70: ' + st.inactive2568_2570 + ')</span></dd></div></dl>';
         }
 
@@ -1307,10 +1321,15 @@ export function renderCarePlanStaticHtml(
         function escHtml(s) {
           return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
         }
-        function catBadge(cat) {
+        function catBadge(cat, st) {
           if (cat === 'approved_2570') return { l: 'อนุมัติ CP ปี 2570', c: 'pill pill-sky' };
           if (cat === 'approved_2569') return { l: 'อนุมัติ CP ปี 2569', c: 'pill pill-em' };
-          if (cat === 'ending_2569') return { l: 'CP ปี 2568 (สิ้นสุด 2569)', c: 'pill pill-amb' };
+          if (cat === 'ending_2569') {
+            var s = String(st || '');
+            if (s.indexOf('ปี 2569') !== -1 && s.indexOf('ปี 2568') === -1) return { l: 'อนุมัติ CP ปี 2569 (สิ้นสุด ธ.ค. 69)', c: 'pill pill-amb' };
+            if (s.indexOf('ปี 2568') !== -1 && s.indexOf('ธ.ค.') !== -1) return { l: 'อนุมัติ CP ปี 2568 (สิ้นสุด ธ.ค. 69)', c: 'pill pill-amb' };
+            return { l: 'จะสิ้นสุดข้อตกลง ธ.ค. 2569', c: 'pill pill-amb' };
+          }
           if (cat === 'inactive_continuous') return { l: 'ขาดดำเนินการต่อเนื่อง', c: 'pill pill-amb' };
           if (cat === 'inactive_2568_2570') return { l: 'ขาดดำเนินการ 2568–2570', c: 'pill pill-rose' };
           return { l: 'อื่น ๆ', c: 'pill' };
@@ -1399,7 +1418,7 @@ export function renderCarePlanStaticHtml(
           if (!f) return;
           currentModalFund = f;
           currentModalYear = 'all';
-          var b = catBadge(f.cat);
+          var b = catBadge(f.cat, f.status);
           fmCode.textContent = f.fundCode;
           fmBadge.className = b.c;
           fmBadge.textContent = b.l;
