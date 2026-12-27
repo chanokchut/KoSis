@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { CarePlanDataset, CarePlanStatusCategory } from '../types/carePlan';
-import type { LtcCarePlanComparisonMeta } from '../data/ltcCarePlan25691227';
+import type { LtcCarePlanComparisonMeta } from '../data/ltcCarePlanCurrent';
 import { CarePlanDashboardView } from './CarePlanDashboardView';
 
 interface LtcCarePlanViewProps {
   onNavigate?: (path: string) => void;
+  embed?: boolean;
+}
+
+function toBeDateStamp(iso: string): string {
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return iso;
+  return `${Number(m[1]) + 543}-${m[2]}-${m[3]}`;
 }
 
 function formatSigned(n: number, suffix = ''): string {
@@ -30,7 +37,7 @@ function statusShort(category: CarePlanStatusCategory): string {
   }
 }
 
-export function LtcCarePlanView({ onNavigate }: LtcCarePlanViewProps) {
+export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewProps) {
   const [bundle, setBundle] = useState<{
     dataset: CarePlanDataset;
     meta: LtcCarePlanComparisonMeta;
@@ -38,13 +45,14 @@ export function LtcCarePlanView({ onNavigate }: LtcCarePlanViewProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   useEffect(() => {
-    document.title = 'LTC Care Plan เขต 9 (ณ 27 ธันวาคม 2569) — NHSO9 Knowledge';
     let cancelled = false;
-    import('../data/ltcCarePlan25691227').then((mod) => {
+    import('../data/ltcCarePlanCurrent').then((mod) => {
       if (!cancelled) {
+        const nextMeta = mod.LTC_CARE_PLAN_CURRENT_META;
+        document.title = `LTC Care Plan เขต 9 (ณ ${nextMeta.asOf}) — NHSO9 Knowledge`;
         setBundle({
-          dataset: mod.LTC_CARE_PLAN_25691227,
-          meta: mod.LTC_CARE_PLAN_25691227_META,
+          dataset: mod.LTC_CARE_PLAN_CURRENT,
+          meta: nextMeta,
         });
       }
     });
@@ -55,7 +63,7 @@ export function LtcCarePlanView({ onNavigate }: LtcCarePlanViewProps) {
 
   if (!bundle) {
     return (
-      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className={`w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 ${embed ? 'py-4' : 'py-8'} space-y-6`}>
         <div className="h-9 w-80 bg-stone-200 rounded animate-pulse" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
@@ -68,13 +76,10 @@ export function LtcCarePlanView({ onNavigate }: LtcCarePlanViewProps) {
   }
 
   const { dataset, meta } = bundle;
-  const totalMapped = dataset.totals.units - meta.unitMapping.newPairsUnmapped;
-  const mappedPct =
-    dataset.totals.units > 0 ? ((totalMapped / dataset.totals.units) * 100).toFixed(1) : '0.0';
 
   const afterKpiContent = (
     <section
-      aria-label="สรุปผลวิเคราะห์และจับคู่หน่วยบริการเทียบไฟล์เดิม"
+      aria-label="สรุปผลวิเคราะห์เทียบข้อมูลเดิม"
       className="bg-white border border-stone-200 rounded-xl overflow-hidden"
     >
       <div className="px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -90,14 +95,12 @@ export function LtcCarePlanView({ onNavigate }: LtcCarePlanViewProps) {
             · ปี 2570 <strong className="text-sky-700">{formatSigned(meta.delta.approved2570)}</strong> ·
             ใกล้สิ้นสุด 2569 <strong className="text-amber-700">{formatSigned(meta.delta.ending2569)}</strong> ·
             ขาดดำเนินการ <strong className="text-rose-700">{formatSigned(meta.delta.inactiveTotal)}</strong> ·
-            จับคู่ชื่อหน่วยบริการได้{' '}
-            <strong className="text-stone-900">
-              {totalMapped.toLocaleString()} / {dataset.totals.units.toLocaleString()} ({mappedPct}%)
+            หน่วยจัดบริการเพิ่ม{' '}
+            <strong className="text-stone-900 font-mono">
+              {formatSigned(meta.delta.units)}
             </strong>{' '}
-            {meta.unitMapping.newPairsUnmapped > 0
-              ? ` (ยังไม่พบชื่อในไฟล์เดิม ${meta.unitMapping.newPairsUnmapped} รหัส)`
-              : ' (ครบ 100%)'}{' '}
-            · CP อนุมัติที่ยังไม่สิ้นสุดข้อตกลง (ณ 27 ธ.ค. 69):{' '}
+            แห่ง ({meta.baselineTotals.units.toLocaleString()} → {dataset.totals.units.toLocaleString()}) ·
+            CP อนุมัติที่ยังไม่สิ้นสุดข้อตกลง (ณ {meta.asOf}):{' '}
             <strong className="text-stone-900 font-mono">
               {meta.activeCpTotal.toLocaleString()}
             </strong>{' '}
@@ -158,16 +161,6 @@ export function LtcCarePlanView({ onNavigate }: LtcCarePlanViewProps) {
               </table>
             </div>
           </div>
-
-          {meta.invertedDateAnomalies.length > 0 && (
-            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-              พบข้อมูลวันที่ผิดปกติในไฟล์ดิบ {meta.invertedDateAnomalies.length} แถว:{' '}
-              {meta.invertedDateAnomalies
-                .map((a) => `${a.fundCode}/${a.unitCode} (${a.startDate} → ${a.endDate})`)
-                .join(', ')}{' '}
-              ระบบใช้วันที่ข้อตกลงที่ถูกต้องถัดไปในการประมวลผลแล้ว
-            </p>
-          )}
         </div>
       )}
     </section>
@@ -178,27 +171,30 @@ export function LtcCarePlanView({ onNavigate }: LtcCarePlanViewProps) {
       onNavigate={onNavigate}
       datasetOverride={dataset}
       pageTitle="LTC Care Plan เขต 9"
-      documentTitle="LTC Care Plan เขต 9 (ณ 27 ธันวาคม 2569) — NHSO9 Knowledge"
+      documentTitle={`LTC Care Plan เขต 9 (ณ ${meta.asOf}) — NHSO9 Knowledge`}
       subtitle={`วิเคราะห์จากไฟล์ ${meta.rawFileName} จับคู่ชื่อหน่วยบริการกับไฟล์ Care Plan เดิม · ${dataset.totals.funds.toLocaleString()} กองทุน · ${dataset.totals.units.toLocaleString()} หน่วยจัดบริการ`}
       csvPrefix="ltc-care-plan-region9"
-      csvDateStamp="2569-12-27"
+      csvDateStamp={toBeDateStamp(meta.cutoffIso)}
+      embed={embed}
       headerExtra={
-        <a
-          href="/care-plan"
-          onClick={(e) => {
-            if (onNavigate) {
-              e.preventDefault();
-              onNavigate('/care-plan');
-            }
-          }}
-          className="inline-flex items-center px-3.5 py-2 text-sm font-medium text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors whitespace-nowrap shrink-0"
-        >
-          ดูข้อมูลเดิม (06 ธ.ค. 69)
-        </a>
+        embed ? undefined : (
+          <a
+            href="/care-plan"
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                onNavigate('/care-plan');
+              }
+            }}
+            className="inline-flex items-center px-3.5 py-2 text-sm font-medium text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors whitespace-nowrap shrink-0"
+          >
+            ดูข้อมูลเดิม (06 ธ.ค. 69)
+          </a>
+        )
       }
       afterKpiContent={afterKpiContent}
       loadFundDetails={() =>
-        import('../data/ltcCarePlan25691227Details').then((mod) => mod.LTC_CARE_PLAN_25691227_DETAILS)
+        import('../data/ltcCarePlanCurrentDetails').then((mod) => mod.LTC_CARE_PLAN_CURRENT_DETAILS)
       }
     />
   );

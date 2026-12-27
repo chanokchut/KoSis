@@ -569,6 +569,7 @@ export function renderCarePlanStaticHtml(
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <script>if(/[?&]embed=1(?:&|$)/.test(location.search))document.documentElement.classList.add('is-embed');</script>
     <style>
       * { box-sizing: border-box; }
       body { margin: 0; font-family: "IBM Plex Sans Thai", system-ui, -apple-system, sans-serif; background: #faf9f6; color: #1c1917; line-height: 1.55; }
@@ -706,6 +707,8 @@ export function renderCarePlanStaticHtml(
       .sum-details[open] .when-closed { display: none; }
       .sum-details[open] .when-open { display: inline; }
       .sum-panel { border-top: 1px solid #e7e5e4; padding: 16px 18px; background: #fafaf9; }
+      html.is-embed .topbar, html.is-embed footer, html.is-embed .embed-hide { display: none !important; }
+      html.is-embed .wrap { padding-top: 14px; padding-bottom: 20px; }
       footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 36px; font-size: 12px; color: #57534e; }
       footer a { color: #1d4ed8; text-decoration: none; }
       @media (max-width: 960px) {
@@ -743,8 +746,8 @@ export function renderCarePlanStaticHtml(
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          ${isLtcPage ? `<a class="btn" href="${esc(carePlanHref)}">ดูข้อมูลเดิม (06 ธ.ค. 69)</a>` : ''}
-          <a class="btn" style="background:#dc2626;border-color:#dc2626;color:#fff" href="${esc(baseUrl ? `${baseUrl}/care-plan-watchlist/` : '../care-plan-watchlist/')}">บัญชีเร่งรัด (Watchlist)</a>
+          ${isLtcPage ? `<a class="btn embed-hide" href="${esc(carePlanHref)}">ดูข้อมูลเดิม (06 ธ.ค. 69)</a>` : ''}
+          <a class="btn embed-hide" style="background:#dc2626;border-color:#dc2626;color:#fff" href="${esc(baseUrl ? `${baseUrl}/care-plan-watchlist/` : '../care-plan-watchlist/')}">บัญชีเร่งรัด (Watchlist)</a>
           <button type="button" class="btn btn-primary" id="btnExportCsv">ส่งออก CSV</button>
         </div>
       </section>
@@ -933,7 +936,7 @@ export function renderCarePlanStaticHtml(
         <div class="modal-body" id="fmBody"></div>
         <div class="modal-foot">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <a id="fmWl" class="btn" style="background:#dc2626;border-color:#dc2626;color:#fff;font-size:12px" href="${esc(watchlistBaseHref)}">บันทึกเร่งรัด (Watchlist)</a>
+            <a id="fmWl" class="btn embed-hide" style="background:#dc2626;border-color:#dc2626;color:#fff;font-size:12px" href="${esc(watchlistBaseHref)}">บันทึกเร่งรัด (Watchlist)</a>
             <button type="button" id="fmCsv" class="btn" style="background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;font-size:12px;display:none">ส่งออก CSV กองทุนนี้</button>
           </div>
           <button type="button" class="btn" id="fmCloseBtn" style="font-size:12px">ปิดหน้าต่าง</button>
@@ -1447,6 +1450,18 @@ export function renderCarePlanStaticHtml(
           openFundModal(btn.getAttribute('data-open-fund'));
         });`
             : ''
+        }
+        if (document.documentElement.classList.contains('is-embed') && window.parent && window.parent !== window) {
+          var postEmbedHeight = function () {
+            try {
+              window.parent.postMessage({ type: 'nhso9-ltc-height', height: document.documentElement.scrollHeight }, '*');
+            } catch (_) {}
+          };
+          postEmbedHeight();
+          if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(postEmbedHeight).observe(document.body);
+          }
+          window.addEventListener('resize', postEmbedHeight);
         }
       })();
     </script>

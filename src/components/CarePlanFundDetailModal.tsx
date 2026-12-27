@@ -17,6 +17,7 @@ interface CarePlanFundDetailModalProps {
   onRetry?: () => void;
   onNavigate?: (path: string) => void;
   asOf?: string;
+  embed?: boolean;
 }
 
 function getFundStatusMeta(category: CarePlanStatusCategory): { label: string; badgeClass: string } {
@@ -49,10 +50,10 @@ function getAgreementStatusMeta(status: string): { label: string; cls: string } 
   }
 }
 
-function getEndDateClass(iso?: string, isAnomaly?: boolean): string {
+function getEndDateClass(iso?: string, isAnomaly?: boolean, cutoffIso = '2026-12-27'): string {
   if (isAnomaly) return 'text-amber-700 font-medium';
   if (!iso) return 'text-stone-400';
-  if (iso < '2026-12-27') return 'text-stone-500';
+  if (iso < cutoffIso) return 'text-stone-500';
   if (iso <= '2026-12-31') return 'text-rose-700 font-medium';
   if (iso <= '2027-03-31') return 'text-amber-700 font-medium';
   return 'text-emerald-700 font-medium';
@@ -87,6 +88,7 @@ export function CarePlanFundDetailModal({
   onRetry,
   onNavigate,
   asOf = '27 ธันวาคม 2569',
+  embed = false,
 }: CarePlanFundDetailModalProps) {
   const [selectedYear, setSelectedYear] = useState<number | 'all'>('all');
 
@@ -396,7 +398,7 @@ export function CarePlanFundDetailModal({
                   <p className="text-[11px] text-stone-500">สิ้นสุดข้อตกลงเร็วที่สุด</p>
                   <p
                     className={`text-lg font-bold font-mono tabular-nums mt-1 ${
-                      fund.earliestEndDate ? getEndDateClass(fund.earliestEndDate) : 'text-stone-400'
+                      fund.earliestEndDate ? getEndDateClass(fund.earliestEndDate, false, cutoffIso) : 'text-stone-400'
                     }`}
                   >
                     {formatThaiDateBE(fund.earliestEndDate)}
@@ -580,6 +582,7 @@ export function CarePlanFundDetailModal({
                                   className={`px-3 py-2.5 font-mono tabular-nums whitespace-nowrap ${getEndDateClass(
                                     r.endDate,
                                     r.dateAnomaly,
+                                    cutoffIso,
                                   )}`}
                                   title={r.endDate || ''}
                                 >
@@ -623,20 +626,22 @@ export function CarePlanFundDetailModal({
         {/* Footer */}
         <div className="px-5 sm:px-6 py-3.5 border-t border-stone-200 bg-stone-50/70 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={wlHref}
-              onClick={(e) => {
-                if (onNavigate) {
-                  e.preventDefault();
-                  onClose();
-                  onNavigate(wlHref);
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors whitespace-nowrap"
-            >
-              <ClipboardList className="w-3.5 h-3.5" />
-              บันทึกเร่งรัด (Watchlist)
-            </a>
+            {!embed && (
+              <a
+                href={wlHref}
+                onClick={(e) => {
+                  if (onNavigate) {
+                    e.preventDefault();
+                    onClose();
+                    onNavigate(wlHref);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors whitespace-nowrap"
+              >
+                <ClipboardList className="w-3.5 h-3.5" />
+                บันทึกเร่งรัด (Watchlist)
+              </a>
+            )}
             {records.length > 0 && (
               <button
                 type="button"

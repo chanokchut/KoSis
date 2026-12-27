@@ -120,6 +120,7 @@ interface CarePlanDashboardViewProps {
   headerExtra?: ReactNode;
   afterKpiContent?: ReactNode;
   loadFundDetails?: () => Promise<CarePlanFundDetailsData>;
+  embed?: boolean;
 }
 
 export function CarePlanDashboardView({
@@ -133,6 +134,7 @@ export function CarePlanDashboardView({
   headerExtra,
   afterKpiContent,
   loadFundDetails,
+  embed = false,
 }: CarePlanDashboardViewProps = {}) {
   const [data, setData] = useState<CarePlanDataset | null>(datasetOverride ?? null);
   const [loading, setLoading] = useState(!datasetOverride);
@@ -391,7 +393,7 @@ export function CarePlanDashboardView({
 
   if (loading) {
     return (
-      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className={`w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 ${embed ? 'py-4' : 'py-8'} space-y-6`}>
         <div className="h-9 w-80 bg-stone-200 rounded animate-pulse" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
@@ -425,7 +427,7 @@ export function CarePlanDashboardView({
   const maxProvinceFunds = Math.max(...data.provinces.map((p) => p.totalFunds), 1);
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className={`w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 ${embed ? 'py-4' : 'py-8'} space-y-6`}>
       {/* Header */}
       <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-stone-200 pb-6">
         <div className="space-y-2">
@@ -443,20 +445,22 @@ export function CarePlanDashboardView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {headerExtra}
-          <a
-            href="/care-plan/watchlist"
-            onClick={(e) => {
-              if (onNavigate) {
-                e.preventDefault();
-                onNavigate('/care-plan/watchlist');
-              }
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-600 border border-red-600 rounded-lg hover:bg-red-700 transition-colors whitespace-nowrap shrink-0"
-          >
-            <ClipboardList className="w-4 h-4" />
-            บัญชีเร่งรัด (Watchlist)
-          </a>
+          {!embed && headerExtra}
+          {!embed && (
+            <a
+              href="/care-plan/watchlist"
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault();
+                  onNavigate('/care-plan/watchlist');
+                }
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-600 border border-red-600 rounded-lg hover:bg-red-700 transition-colors whitespace-nowrap shrink-0"
+            >
+              <ClipboardList className="w-4 h-4" />
+              บัญชีเร่งรัด (Watchlist)
+            </a>
+          )}
           <button
             type="button"
             onClick={handleExportCsv}
@@ -927,13 +931,17 @@ export function CarePlanDashboardView({
                           <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">CP ปี 2570</th>
                         </>
                       )}
-                      <th scope="col" className="text-right font-semibold px-4 py-3 whitespace-nowrap">ติดตาม</th>
+                      {(!embed || loadFundDetails) && (
+                        <th scope="col" className="text-right font-semibold px-4 py-3 whitespace-nowrap">
+                          {embed ? 'รายละเอียด' : 'ติดตาม'}
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
                     {pageFunds.length === 0 ? (
                       <tr>
-                        <td colSpan={hasTrackingMetrics ? 9 : 7} className="px-4 py-12 text-center text-stone-500">
+                        <td colSpan={(hasTrackingMetrics ? 9 : 7) - (embed && !loadFundDetails ? 1 : 0)} className="px-4 py-12 text-center text-stone-500">
                           ไม่พบข้อมูลที่ตรงกับเงื่อนไขการค้นหา
                           <button
                             type="button"
@@ -1006,35 +1014,39 @@ export function CarePlanDashboardView({
                                 </td>
                               </>
                             )}
-                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                              <div className="inline-flex items-center gap-1.5">
-                                {loadFundDetails && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      openFundDetail(f.fundCode);
-                                    }}
-                                    className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-md transition-colors cursor-pointer"
-                                  >
-                                    รายละเอียด
-                                  </button>
-                                )}
-                                <a
-                                  href={wlHref}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (onNavigate) {
-                                      e.preventDefault();
-                                      onNavigate(wlHref);
-                                    }
-                                  }}
-                                  className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
-                                >
-                                  เร่งรัด
-                                </a>
-                              </div>
-                            </td>
+                            {(!embed || loadFundDetails) && (
+                              <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1.5">
+                                  {loadFundDetails && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openFundDetail(f.fundCode);
+                                      }}
+                                      className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-md transition-colors cursor-pointer"
+                                    >
+                                      รายละเอียด
+                                    </button>
+                                  )}
+                                  {!embed && (
+                                    <a
+                                      href={wlHref}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (onNavigate) {
+                                          e.preventDefault();
+                                          onNavigate(wlHref);
+                                        }
+                                      }}
+                                      className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
+                                    >
+                                      เร่งรัด
+                                    </a>
+                                  )}
+                                </div>
+                              </td>
+                            )}
                           </tr>
                         );
                       })
@@ -1154,6 +1166,7 @@ export function CarePlanDashboardView({
           onRetry={ensureFundDetailsLoaded}
           onNavigate={onNavigate}
           asOf={data.asOf}
+          embed={embed}
         />
       )}
     </div>

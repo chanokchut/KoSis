@@ -48,6 +48,10 @@ function getQueryFund(searchStr: string): string {
   return (params.get('fund') || '').trim();
 }
 
+function getQueryEmbed(searchStr: string): boolean {
+  return new URLSearchParams(searchStr).get('embed') === '1';
+}
+
 function getHydratedArticles(): KnowledgeArticle[] {
   if (typeof window === 'undefined' || !Array.isArray(window.__INITIAL_ARTICLES__)) return [];
   return window.__INITIAL_ARTICLES__
@@ -73,6 +77,7 @@ function AppContent() {
   const [route, setRoute] = useState<AppRoute>(() => parseRoute(window.location.pathname));
   const [tagFilter, setTagFilter] = useState<string>(() => getQueryTag(window.location.search));
   const [fundParam, setFundParam] = useState<string>(() => getQueryFund(window.location.search));
+  const [isEmbed, setIsEmbed] = useState<boolean>(() => getQueryEmbed(window.location.search));
   const [articles, setArticles] = useState<KnowledgeArticle[]>(() => getHydratedArticles());
   const [loadingArticles, setLoadingArticles] = useState<boolean>(() => getHydratedArticles().length === 0);
   const [user, setUser] = useState<User | null>(null);
@@ -111,6 +116,7 @@ function AppContent() {
       setRoute(parseRoute(window.location.pathname));
       setTagFilter(getQueryTag(window.location.search));
       setFundParam(getQueryFund(window.location.search));
+      setIsEmbed(getQueryEmbed(window.location.search));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -178,17 +184,21 @@ function AppContent() {
   const isVerifiedSignedIn = Boolean(user?.emailVerified);
   const isAdmin = Boolean(isVerifiedSignedIn && user?.email === ADMIN_EMAIL);
 
+  const hideChrome = isEmbed && (route.name === 'ltc-care-plan' || route.name === 'care-plan');
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-stone-900">
-      <Navbar
-        route={route}
-        isSignedIn={isVerifiedSignedIn}
-        onNavigate={(p) => {
-          setStudioEditSlug(undefined);
-          navigate(p);
-        }}
-        onPrimaryAction={handlePrimaryAction}
-      />
+      {!hideChrome && (
+        <Navbar
+          route={route}
+          isSignedIn={isVerifiedSignedIn}
+          onNavigate={(p) => {
+            setStudioEditSlug(undefined);
+            navigate(p);
+          }}
+          onPrimaryAction={handlePrimaryAction}
+        />
+      )}
 
       <main className="flex-1">
         {route.name === 'home' && (
@@ -204,11 +214,11 @@ function AppContent() {
         )}
 
         {route.name === 'care-plan' && (
-          <CarePlanDashboardView onNavigate={navigate} />
+          <CarePlanDashboardView onNavigate={navigate} embed={isEmbed} />
         )}
 
         {route.name === 'ltc-care-plan' && (
-          <LtcCarePlanView onNavigate={navigate} />
+          <LtcCarePlanView onNavigate={navigate} embed={isEmbed} />
         )}
 
         {route.name === 'watchlist' && (
@@ -300,22 +310,24 @@ function AppContent() {
         )}
       </main>
 
-      <footer className="border-t border-stone-200 bg-white mt-16">
-        <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
-          <p>NHSO9 Knowledge by Chanokchut.y</p>
-          <div className="flex items-center gap-4 font-mono">
-            <a href="/llms.txt" target="_blank" rel="noreferrer" className="hover:text-stone-900">
-              /llms.txt
-            </a>
-            <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="hover:text-stone-900">
-              /sitemap.xml
-            </a>
-            <a href="/robots.txt" target="_blank" rel="noreferrer" className="hover:text-stone-900">
-              /robots.txt
-            </a>
+      {!hideChrome && (
+        <footer className="border-t border-stone-200 bg-white mt-16">
+          <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
+            <p>NHSO9 Knowledge by Chanokchut.y</p>
+            <div className="flex items-center gap-4 font-mono">
+              <a href="/llms.txt" target="_blank" rel="noreferrer" className="hover:text-stone-900">
+                /llms.txt
+              </a>
+              <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="hover:text-stone-900">
+                /sitemap.xml
+              </a>
+              <a href="/robots.txt" target="_blank" rel="noreferrer" className="hover:text-stone-900">
+                /robots.txt
+              </a>
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }
