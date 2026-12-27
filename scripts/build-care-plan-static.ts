@@ -123,7 +123,7 @@ export function renderCarePlanFundsMarkdown(
     '',
     '## รายชื่อกองทุน LTC ทั้งหมด',
     hasTracking
-      ? '| รหัสกองทุน | ชื่อกองทุน | จังหวัด | อำเภอ | ตำบล | สรุปการดำเนินการ | CP 2569 (ใช้งาน) | CP 2570 (ใช้งาน) | รวม CP | สิ้นสุดข้อตกลงเร็วที่สุด |'
+      ? '| รหัสกองทุน | ชื่อกองทุน | จังหวัด | อำเภอ | ตำบล | สรุปการดำเนินการ | CP 2569 (อนุมัติ) | CP 2570 (อนุมัติ) | รวม CP | สิ้นสุดข้อตกลงเร็วที่สุด |'
       : '| รหัสกองทุน | ชื่อกองทุน | จังหวัด | อำเภอ | ตำบล | สรุปการดำเนินการ | CP ปี2569 | CP ปี2570 |',
     hasTracking
       ? '| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |'
@@ -696,6 +696,16 @@ export function renderCarePlanStaticHtml(
       .pill-amb { background: #fffbeb; color: #92400e; border-color: #fde68a; }
       .pill-rose { background: #fff1f2; color: #9f1239; border-color: #fecdd3; }
       .alert-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 8px; padding: 8px 12px; font-size: 12px; }
+      .sum-details summary { list-style: none; cursor: pointer; }
+      .sum-details summary::-webkit-details-marker { display: none; }
+      .sum-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px; padding: 14px 18px; }
+      .sum-text { flex: 1 1 560px; min-width: 0; }
+      .sum-toggle { display: inline-flex; align-items: center; padding: 6px 12px; font-size: 12px; font-weight: 600; color: #1d4ed8; background: #eff6ff; border-radius: 8px; white-space: nowrap; flex-shrink: 0; }
+      .sum-toggle:hover { background: #dbeafe; }
+      .sum-details .when-open { display: none; }
+      .sum-details[open] .when-closed { display: none; }
+      .sum-details[open] .when-open { display: inline; }
+      .sum-panel { border-top: 1px solid #e7e5e4; padding: 16px 18px; background: #fafaf9; }
       footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 36px; font-size: 12px; color: #57534e; }
       footer a { color: #1d4ed8; text-decoration: none; }
       @media (max-width: 960px) {
@@ -883,7 +893,7 @@ export function renderCarePlanStaticHtml(
         <div id="panelFunds">
           <div class="table-wrap">
             <table id="fundsTable" aria-label="รายชื่อกองทุน LTC เขต 9">
-              <thead><tr><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ / ตำบล</th><th scope="col">สรุปการดำเนินการ</th>${hasTracking ? '<th scope="col" class="num">CP 2569 (ใช้งาน)</th><th scope="col" class="num">CP 2570 (ใช้งาน)</th><th scope="col" class="num">รวม CP</th><th scope="col">สิ้นสุดข้อตกลงเร็วที่สุด</th>' : '<th scope="col">CP ปี 2569</th><th scope="col">CP ปี 2570</th>'}${hasFundModal ? '<th scope="col" class="num">ดูข้อมูล</th>' : ''}</tr></thead>
+              <thead><tr><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ / ตำบล</th><th scope="col">สรุปการดำเนินการ</th>${hasTracking ? '<th scope="col" class="num">CP 2569 (อนุมัติ)</th><th scope="col" class="num">CP 2570 (อนุมัติ)</th><th scope="col" class="num">รวม CP</th><th scope="col">สิ้นสุดข้อตกลงเร็วที่สุด</th>' : '<th scope="col">CP ปี 2569</th><th scope="col">CP ปี 2570</th>'}${hasFundModal ? '<th scope="col" class="num">ดูข้อมูล</th>' : ''}</tr></thead>
               <tbody>${fundRowsHtml}</tbody>
             </table>
           </div>
@@ -1092,7 +1102,7 @@ export function renderCarePlanStaticHtml(
           var matched = getFiltered(isUnits);
           var headers = isUnits
             ? ['รหัสหน่วยจัดบริการ', 'ชื่อหน่วยบริการ', 'สังกัด', 'รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ']
-            : ${hasTracking ? `['รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ', 'CP 2569 (ยังไม่สิ้นสุด)', 'CP 2570 (ยังไม่สิ้นสุด)', 'รวม CP ที่ใช้งาน', 'วันที่สิ้นสุดข้อตกลงเร็วที่สุด']` : `['รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ', 'CP ปี2569', 'CP ปี2570']`};
+            : ${hasTracking ? `['รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ', 'CP 2569 (ยังไม่สิ้นสุด)', 'CP 2570 (ยังไม่สิ้นสุด)', 'รวม CP ที่อนุมัติ', 'วันที่สิ้นสุดข้อตกลงเร็วที่สุด']` : `['รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ', 'CP ปี2569', 'CP ปี2570']`};
           var csvCell = function (v) { var s = String(v || '').trim(); return (s.indexOf(',') !== -1 || s.indexOf('"') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s; };
           var lines = [headers.map(csvCell).join(',')];
           matched.forEach(function (r) {
@@ -1331,7 +1341,7 @@ export function renderCarePlanStaticHtml(
           var html = '<div class="modal-kpi">' +
             '<div class="mkpi"><div class="muted">รวม Care Plan ทุกปี</div><div class="mkpi-val mono">' + totalCases.toLocaleString() + '</div><div class="muted">' + escHtml(yrRange) + '</div></div>' +
             '<div class="mkpi"><div class="muted">หน่วยจัดบริการ</div><div class="mkpi-val mono">' + Object.keys(unitSet).length.toLocaleString() + '</div><div class="muted">' + recs.length.toLocaleString() + ' รายการข้อตกลง</div></div>' +
-            '<div class="mkpi em"><div class="muted st-emerald fw">CP ใช้งาน (2569–2570)</div><div class="mkpi-val mono">' + f.at.toLocaleString() + '</div><div class="muted">2569: ' + f.a69.toLocaleString() + ' · 2570: ' + f.a70.toLocaleString() + '</div></div>' +
+            '<div class="mkpi em"><div class="muted st-emerald fw">CP อนุมัติ (2569–2570)</div><div class="mkpi-val mono">' + f.at.toLocaleString() + '</div><div class="muted">2569: ' + f.a69.toLocaleString() + ' · 2570: ' + f.a70.toLocaleString() + '</div></div>' +
             '<div class="mkpi"><div class="muted">สิ้นสุดข้อตกลงเร็วที่สุด</div><div class="mkpi-val mono ' + eeCls + '" style="font-size:17px;margin-top:6px">' + escHtml(fmtThDate(f.ee)) + '</div><div class="muted">' + (f.ee ? 'เฉพาะข้อตกลงปี 2569–2570' : 'ไม่มีข้อตกลงที่ยังไม่สิ้นสุด') + '</div></div>' +
             '</div>';
           if (recs.length === 0) {
@@ -1431,9 +1441,10 @@ export function renderCarePlanStaticHtml(
           var tr = e.target.closest('tr[data-fc]');
           if (tr) openFundModal(tr.dataset.fc);
         });
-        document.getElementById('unitsTable').addEventListener('click', function (e) {
+        document.addEventListener('click', function (e) {
           var btn = e.target.closest('[data-open-fund]');
-          if (btn) openFundModal(btn.getAttribute('data-open-fund'));
+          if (!btn || btn.closest('#fundsTable')) return;
+          openFundModal(btn.getAttribute('data-open-fund'));
         });`
             : ''
         }

@@ -589,15 +589,64 @@ async function main() {
   const totalMappedUnits = ltcDs.totals.units - ltcMeta.unitMapping.newPairsUnmapped;
   const mappedPctStr = ltcDs.totals.units > 0 ? ((totalMappedUnits / ltcDs.totals.units) * 100).toFixed(1) : '0.0';
   const sign = (n: number, suf = '') => (n > 0 ? `+${n}${suf}` : `${n}${suf}`);
-  const ltcSummaryStrip = `<section class="card" aria-label="สรุปผลวิเคราะห์เทียบข้อมูลเดิม" style="padding:14px 18px;font-size:13px;line-height:1.6">
-    <strong>สรุปผลวิเคราะห์เทียบข้อมูลเดิม (${escapeHtml(ltcMeta.baselineAsOf)} → ${escapeHtml(ltcMeta.asOf)}):</strong>
-    อนุมัติปี 2569–2570 <strong class="st-emerald">${sign(ltcMeta.delta.activeFunds)} กองทุน (${sign(ltcMeta.delta.activeRatePct, '%p')})</strong> ·
-    ปี 2570 <strong class="st-sky">${sign(ltcMeta.delta.approved2570)}</strong> ·
-    ใกล้สิ้นสุด 2569 <strong class="st-amber">${sign(ltcMeta.delta.ending2569)}</strong> ·
-    ขาดดำเนินการ <strong class="st-rose">${sign(ltcMeta.delta.inactiveTotal)}</strong> ·
-    จับคู่ชื่อหน่วยบริการได้ <strong>${totalMappedUnits.toLocaleString()} / ${ltcDs.totals.units.toLocaleString()} (${mappedPctStr}%)</strong>${ltcMeta.unitMapping.newPairsUnmapped > 0 ? ` (ยังไม่พบชื่อในไฟล์เดิม ${ltcMeta.unitMapping.newPairsUnmapped} รหัส)` : ' (ครบ 100%)'} ·
-    CP อนุมัติที่ยังไม่สิ้นสุดข้อตกลง (ณ 27 ธ.ค. 69): <strong class="mono">${ltcMeta.activeCpTotal.toLocaleString()}</strong> ราย
-    (ปี 2569: <span class="mono">${ltcMeta.activeCp2569.toLocaleString()}</span> · ปี 2570: <span class="mono">${ltcMeta.activeCp2570.toLocaleString()}</span>${ltcMeta.waitExcluded2026_2027 > 0 ? ` · ไม่รวมสถานะ WAIT ${ltcMeta.waitExcluded2026_2027.toLocaleString()} ราย` : ''})
+  const statusShortTh = (cat: string) => {
+    switch (cat) {
+      case 'approved_2570':
+        return 'อนุมัติ CP ปี 2570';
+      case 'approved_2569':
+        return 'อนุมัติ CP ปี 2569';
+      case 'ending_2569':
+        return 'CP ปี 2568 (สิ้นสุด 2569)';
+      case 'inactive_continuous':
+        return 'ขาดดำเนินการต่อเนื่อง';
+      case 'inactive_2568_2570':
+        return 'ขาดดำเนินการ 2568–2570';
+      default:
+        return 'อื่น ๆ';
+    }
+  };
+  const changedFundsRowsHtml = ltcMeta.changedFunds
+    .map(
+      (cf) => `<tr>
+        <td class="mono fw nowrap"><button type="button" class="link-btn mono fw" data-open-fund="${escapeHtml(cf.fundCode)}">${escapeHtml(cf.fundCode)}</button></td>
+        <td>${escapeHtml(cf.fundName)}</td>
+        <td class="nowrap">${escapeHtml(cf.province)} · ${escapeHtml(cf.district)}</td>
+        <td class="nowrap">${escapeHtml(statusShortTh(cf.previousCategory))} → <strong class="st-emerald">${escapeHtml(statusShortTh(cf.newCategory))}</strong></td>
+      </tr>`,
+    )
+    .join('\n');
+  const anomalyHtml =
+    ltcMeta.invertedDateAnomalies.length > 0
+      ? `<div class="alert-box" style="margin-top:12px">พบข้อมูลวันที่ผิดปกติในไฟล์ดิบ ${ltcMeta.invertedDateAnomalies.length} แถว: ${ltcMeta.invertedDateAnomalies.map((a) => escapeHtml(`${a.fundCode}/${a.unitCode} (${a.startDate} → ${a.endDate})`)).join(', ')} ระบบใช้วันที่ข้อตกลงที่ถูกต้องถัดไปในการประมวลผลแล้ว</div>`
+      : '';
+  const ltcSummaryStrip = `<section class="card sum-card" aria-label="สรุปผลวิเคราะห์เทียบข้อมูลเดิม" style="padding:0;overflow:hidden">
+    <details class="sum-details">
+      <summary class="sum-head">
+        <div class="sum-text">
+          <div class="fw" style="font-size:14px;color:#0c0a09;margin-bottom:2px">สรุปผลวิเคราะห์เทียบข้อมูลเดิม (${escapeHtml(ltcMeta.baselineAsOf)} → ${escapeHtml(ltcMeta.asOf)})</div>
+          <div class="muted" style="line-height:1.55">
+            อนุมัติปี 2569–2570 <strong class="st-emerald">${sign(ltcMeta.delta.activeFunds)} กองทุน (${sign(ltcMeta.delta.activeRatePct, '%p')})</strong> ·
+            ปี 2570 <strong class="st-sky">${sign(ltcMeta.delta.approved2570)}</strong> ·
+            ใกล้สิ้นสุด 2569 <strong class="st-amber">${sign(ltcMeta.delta.ending2569)}</strong> ·
+            ขาดดำเนินการ <strong class="st-rose">${sign(ltcMeta.delta.inactiveTotal)}</strong> ·
+            จับคู่ชื่อหน่วยบริการได้ <strong>${totalMappedUnits.toLocaleString()} / ${ltcDs.totals.units.toLocaleString()} (${mappedPctStr}%)</strong>${ltcMeta.unitMapping.newPairsUnmapped > 0 ? ` (ยังไม่พบชื่อในไฟล์เดิม ${ltcMeta.unitMapping.newPairsUnmapped} รหัส)` : ' (ครบ 100%)'} ·
+            CP อนุมัติที่ยังไม่สิ้นสุดข้อตกลง (ณ 27 ธ.ค. 69): <strong class="mono">${ltcMeta.activeCpTotal.toLocaleString()}</strong> ราย
+            (ปี 2569: <span class="mono">${ltcMeta.activeCp2569.toLocaleString()}</span> · ปี 2570: <span class="mono">${ltcMeta.activeCp2570.toLocaleString()}</span>${ltcMeta.waitExcluded2026_2027 > 0 ? ` · ไม่รวมสถานะ WAIT ${ltcMeta.waitExcluded2026_2027.toLocaleString()} ราย` : ''})
+          </div>
+        </div>
+        <span class="sum-toggle"><span class="when-closed">ดูรายละเอียด (${ltcMeta.changedFunds.length} กองทุนเปลี่ยน) ▾</span><span class="when-open">ซ่อนรายละเอียดวิเคราะห์ ▴</span></span>
+      </summary>
+      <div class="sum-panel">
+        <div class="fw" style="font-size:12px;margin-bottom:8px;color:#292524">กองทุนที่สถานะเปลี่ยนแปลงจากวันที่ ${escapeHtml(ltcMeta.baselineAsOf)} (${ltcMeta.changedFunds.length} กองทุน)</div>
+        <div class="table-wrap" style="background:#fff;border:1px solid #e7e5e4;border-radius:10px">
+          <table aria-label="กองทุนที่สถานะเปลี่ยนแปลง">
+            <thead><tr><th scope="col">รหัส</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ</th><th scope="col">สถานะเดิม → ล่าสุด</th></tr></thead>
+            <tbody>${changedFundsRowsHtml}</tbody>
+          </table>
+        </div>
+        ${anomalyHtml}
+      </div>
+    </details>
   </section>`;
   const ltcDir = path.join(OUT_DIR, 'ltc-care-plan');
   fs.mkdirSync(ltcDir, { recursive: true });

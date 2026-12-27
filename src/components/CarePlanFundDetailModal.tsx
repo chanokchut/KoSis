@@ -383,7 +383,7 @@ export function CarePlanFundDetailModal({
                 </div>
 
                 <div className="bg-emerald-50/50 border border-emerald-200 rounded-xl p-3.5">
-                  <p className="text-[11px] text-emerald-800 font-medium">CP ใช้งาน (2569–2570)</p>
+                  <p className="text-[11px] text-emerald-800 font-medium">CP อนุมัติ (2569–2570)</p>
                   <p className="text-2xl font-bold font-mono tabular-nums text-stone-900 mt-0.5">
                     {(fund.activeCpTotal ?? 0).toLocaleString()}
                   </p>
