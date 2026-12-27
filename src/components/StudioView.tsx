@@ -11,6 +11,7 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  Users,
 } from 'lucide-react';
 import {
   checkSlugExists,
@@ -384,6 +385,15 @@ export function StudioView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => onNavigate('/staff')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-stone-700 bg-white border border-stone-200 rounded-lg hover:bg-stone-50 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span>บุคลากรเขต 9</span>
+          </button>
+
           <button
             type="button"
             onClick={handleSeedStarters}

@@ -253,11 +253,11 @@ service cloud.firestore {
     }
 
     // --- Collection: /staff_duties/{staffId} ---
-    // Editable work group and assigned duties layered over static NHSO Region 9 directory.
-    // Publicly readable (zero private PII); create/update requires verified Google sign-in; delete is admin-only.
+    // Private team directory overlay: non-public across all channels.
+    // Verified Google sign-in required for get/list/create/update; delete is admin-only.
     match /staff_duties/{staffId} {
-      allow get: if isValidStaffId(staffId);
-      allow list: if true;
+      allow get: if isVerifiedUser() && isValidStaffId(staffId);
+      allow list: if isVerifiedUser();
 
       allow create: if isVerifiedUser()
         && isValidStaffId(staffId)

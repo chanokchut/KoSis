@@ -205,8 +205,13 @@ export function StaffDirectoryView({ user, isAdmin, onSignIn }: StaffDirectoryVi
 
   useEffect(() => {
     document.title = 'บุคลากร สปสช. เขต 9 นครราชสีมา — NHSO9 Knowledge';
-    loadDuties();
-  }, [loadDuties]);
+    if (user?.emailVerified) {
+      loadDuties();
+    } else {
+      setDuties({});
+      setLoadingDuties(false);
+    }
+  }, [loadDuties, user?.emailVerified]);
 
   const handleCopy = async (text: string, key: string) => {
     try {

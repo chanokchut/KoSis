@@ -114,6 +114,16 @@ function AppContent() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  useEffect(() => {
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    if (!robotsMeta) return;
+    if (route.name === 'staff' || route.name === 'studio') {
+      robotsMeta.setAttribute('content', 'noindex, nofollow, noarchive');
+    } else {
+      robotsMeta.setAttribute('content', 'index, follow, max-snippet:-1, max-image-preview:large');
+    }
+  }, [route.name]);
+
   const navigate = useCallback((path: string) => {
     const [pathname, queryPart] = path.split('?');
     const cleanPath = pathname || '/';
@@ -161,13 +171,14 @@ function AppContent() {
     navigate('/studio');
   };
 
-  const isAdmin = Boolean(user?.emailVerified && user?.email === ADMIN_EMAIL);
+  const isVerifiedSignedIn = Boolean(user?.emailVerified);
+  const isAdmin = Boolean(isVerifiedSignedIn && user?.email === ADMIN_EMAIL);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-stone-900">
       <Navbar
         route={route}
-        isSignedIn={Boolean(user)}
+        isSignedIn={isVerifiedSignedIn}
         onNavigate={(p) => {
           setStudioEditSlug(undefined);
           navigate(p);
@@ -200,15 +211,49 @@ function AppContent() {
           />
         )}
 
-        {route.name === 'staff' && (
-          <StaffDirectoryView
-            user={user}
-            isAdmin={isAdmin}
-            onSignIn={async () => {
-              await signInWithGoogle();
-            }}
-          />
-        )}
+        {route.name === 'staff' &&
+          (!authReady ? (
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16">
+              <div className="h-40 bg-white border border-stone-200 rounded-xl animate-pulse" />
+            </div>
+          ) : isVerifiedSignedIn && user ? (
+            <StaffDirectoryView
+              user={user}
+              isAdmin={isAdmin}
+              onSignIn={async () => {
+                await signInWithGoogle();
+              }}
+            />
+          ) : (
+            <div className="max-w-xl mx-auto px-4 sm:px-6 py-16">
+              <div className="bg-white border border-stone-200 rounded-xl p-8 space-y-5">
+                <h1 className="text-2xl font-bold text-stone-900">
+                  เข้าสู่ระบบเพื่อดูข้อมูลบุคลากร เขต 9
+                </h1>
+                <p className="text-sm text-stone-600 leading-relaxed">
+                  หน้านี้ปิดการเข้าถึงแบบสาธารณะแล้ว กรุณาเข้าสู่ระบบด้วยบัญชี Google เพื่อดูรายชื่อบุคลากร ช่องทางติดต่อ และงานที่รับผิดชอบ
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await signInWithGoogle();
+                    }}
+                    className="px-5 py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors cursor-pointer"
+                  >
+                    เข้าสู่ระบบด้วย Google
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/')}
+                    className="px-4 py-2.5 text-sm font-medium text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors cursor-pointer"
+                  >
+                    กลับหน้าหลัก
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
 
         {route.name === 'all' && (
           <DirectoryView articles={articles} origin={origin} onNavigate={navigate} />

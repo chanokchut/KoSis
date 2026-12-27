@@ -620,30 +620,41 @@ async function startServer() {
         [
           'User-agent: Bingbot',
           'Allow: /',
+          'Disallow: /staff',
           '',
           'User-agent: msnbot',
           'Allow: /',
+          'Disallow: /staff',
           '',
           'User-agent: OAI-SearchBot',
           'Allow: /',
+          'Disallow: /staff',
           '',
           'User-agent: GPTBot',
           'Allow: /',
+          'Disallow: /staff',
           '',
           'User-agent: ChatGPT-User',
           'Allow: /',
+          'Disallow: /staff',
           '',
           'User-agent: ClaudeBot',
           'Allow: /',
+          'Disallow: /staff',
           '',
           'User-agent: PerplexityBot',
           'Allow: /',
+          'Disallow: /staff',
           '',
           'User-agent: Googlebot',
           'Allow: /',
+          'Disallow: /staff',
           '',
           'User-agent: *',
           'Allow: /',
+          'Disallow: /staff',
+          'Disallow: /staff/',
+          'Disallow: /staff.html',
           '',
           `Sitemap: ${origin}/sitemap.xml`,
           '',
@@ -660,7 +671,6 @@ async function startServer() {
       `<url><loc>${escapeHtml(origin)}/</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>1.0</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/care-plan</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>0.95</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/care-plan/watchlist</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>0.85</priority></url>`,
-      `<url><loc>${escapeHtml(origin)}/staff</loc>${lastmodTag(latestMod)}<changefreq>weekly</changefreq><priority>0.8</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/all</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>0.8</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/copilot</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`,
       ...articles.map(
@@ -691,7 +701,6 @@ async function startServer() {
       '',
       `- [การดำเนินการ Care Plan กองทุน LTC เขต 9](${origin}/care-plan) (JSON API: ${origin}/api/care-plan) — แดชบอร์ดติดตามกองทุน LTC และหน่วยจัดบริการ 4 จังหวัด เขต 9 นครราชสีมา`,
       `- [บัญชีเร่งรัด LTC รายกองทุน (LTC Priority Watchlist)](${origin}/care-plan/watchlist) — หน้าบันทึกและติดตามกองทุนที่ต้องเร่งรัดระดับเขต`,
-      `- [บุคลากร สปสช. เขต 9 นครราชสีมา](${origin}/staff) — ทำเนียบบุคลากร 39 คน ช่องทางติดต่อ และงานที่ได้รับมอบหมาย/รับผิดชอบ`,
       ...articles.map((a) => {
         const tagStr = a.hashtags.length > 0 ? ` (${a.hashtags.map((t) => `#${t}`).join(' ')})` : '';
         const updated = a.updatedAt ? ` [Updated: ${a.updatedAt.slice(0, 10)}]` : '';
@@ -1061,6 +1070,29 @@ async function startServer() {
       }
 
       await sendArticleResponse(req, res, article, origin, template);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Non-public staff route: serve bare SPA shell with noindex/no-store (content gated by client auth + Firestore rules)
+  app.get(['/staff', '/staff/', '/staff.html'], async (req, res, next) => {
+    try {
+      const origin = getOrigin(req);
+      const template = await loadHtmlTemplate(req.originalUrl);
+      const privateHtml = injectHeadAndRoot(template, {
+        title: 'เข้าสู่ระบบ — NHSO9 Knowledge',
+        description: 'หน้านี้ปิดการเข้าถึงแบบสาธารณะ กรุณาเข้าสู่ระบบด้วยบัญชี Google',
+        canonicalUrl: `${origin}/staff`,
+        ogType: 'website',
+        rootHtml: '',
+      }).replace(
+        /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i,
+        '<meta name="robots" content="noindex, nofollow, noarchive" />',
+      );
+      res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      sendCompressed(req, res, 200, 'text/html; charset=utf-8', privateHtml);
     } catch (err) {
       next(err);
     }

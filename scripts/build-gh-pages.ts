@@ -13,7 +13,6 @@ import {
   renderCarePlanUnitsMarkdown,
 } from './build-care-plan-static.ts';
 import { renderWatchlistStaticHtml } from './build-watchlist-static.ts';
-import { renderStaffStaticHtml } from './build-staff-static.ts';
 import type { CarePlanDataset } from '../src/types/carePlan.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -437,10 +436,8 @@ function renderIndexPage(
   const carePlanCard = carePlan
     ? `<li><a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : './care-plan/')}">${escapeHtml(carePlan.title)}</a><p class="meta">แดชบอร์ด · <code>/care-plan/</code> · ข้อมูล ณ ${escapeHtml(carePlan.asOf)} · ${carePlan.totals.funds} กองทุน · ${carePlan.totals.units} หน่วยจัดบริการ</p><p>ติดตามสถานะการจัดทำ Care Plan แยกรายจังหวัด รายกองทุน และหน่วยจัดบริการ พร้อมแผนที่พื้นที่ 4 จังหวัด 88 อำเภอ</p><p class="meta" style="margin:6px 0 0">แยกรายจังหวัด: ${CARE_PLAN_PROVINCE_PAGES.map((p) => `<a href="${escapeHtml(baseUrl ? `${baseUrl}/${p.slug}/` : `./${p.slug}/`)}" style="font-size:13px">จ.${escapeHtml(p.province)}</a>`).join(' · ')} · <a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan-watchlist/` : './care-plan-watchlist/')}" style="font-size:13px">บัญชีเร่งรัด (Watchlist)</a></p></li>`
     : '';
-  const staffCard = `<li><a href="${escapeHtml(baseUrl ? `${baseUrl}/staff/` : './staff/')}">บุคลากร สปสช. เขต 9 นครราชสีมา</a><p class="meta">ทำเนียบบุคลากร · <code>/staff/</code> · 39 คน</p><p>รายชื่อผู้บริหาร นักบริหารงาน นักวิชาการ และเจ้าหน้าที่ สปสช. เขต 9 พร้อมช่องทางติดต่อและงานที่ได้รับมอบหมาย/รับผิดชอบ</p></li>`;
   const items = [
     carePlanCard,
-    staffCard,
     ...articles.map((a) => {
       const pathPrefix = RESERVED_SLUGS.has(a.slug) ? `/k/${a.slug}/` : `/${a.slug}/`;
       const href = baseUrl ? `${baseUrl}${pathPrefix}` : `.${pathPrefix}`;
@@ -592,17 +589,7 @@ async function main() {
   fs.writeFileSync(path.join(watchlistDir, 'index.html'), watchlistHtml, 'utf8');
   fs.writeFileSync(path.join(OUT_DIR, 'care-plan-watchlist.html'), watchlistHtml, 'utf8');
 
-  // Always build static NHSO Region 9 Staff Directory page
-  const staffDir = path.join(OUT_DIR, 'staff');
-  fs.mkdirSync(staffDir, { recursive: true });
-  const staffHtml = renderStaffStaticHtml({
-    projectId: fbConfigForStatic.projectId,
-    firestoreDatabaseId: fbConfigForStatic.firestoreDatabaseId,
-    baseUrl,
-    bingSiteAuth: BING_SITE_AUTH,
-  });
-  fs.writeFileSync(path.join(staffDir, 'index.html'), staffHtml, 'utf8');
-  fs.writeFileSync(path.join(OUT_DIR, 'staff.html'), staffHtml, 'utf8');
+  // Staff directory is intentionally NOT published to static GitHub Pages (login-only in the main web app).
 
   if (BING_SITE_AUTH) {
     fs.writeFileSync(
@@ -638,27 +625,37 @@ async function main() {
   const robots = [
     'User-agent: Bingbot',
     'Allow: /',
+    'Disallow: /staff',
     '',
     'User-agent: msnbot',
     'Allow: /',
+    'Disallow: /staff',
     '',
     'User-agent: OAI-SearchBot',
     'Allow: /',
+    'Disallow: /staff',
     '',
     'User-agent: GPTBot',
     'Allow: /',
+    'Disallow: /staff',
     '',
     'User-agent: ClaudeBot',
     'Allow: /',
+    'Disallow: /staff',
     '',
     'User-agent: PerplexityBot',
     'Allow: /',
+    'Disallow: /staff',
     '',
     'User-agent: Googlebot',
     'Allow: /',
+    'Disallow: /staff',
     '',
     'User-agent: *',
     'Allow: /',
+    'Disallow: /staff',
+    'Disallow: /staff/',
+    'Disallow: /staff.html',
     '',
     baseUrl ? `Sitemap: ${baseUrl}/sitemap.xml` : '',
     '',
@@ -685,7 +682,6 @@ async function main() {
           ),
         ]
       : []),
-    `<url><loc>${escapeHtml(baseUrl ? `${baseUrl}/staff/` : '/staff/')}</loc><lastmod>${escapeHtml(todayIso)}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`,
     ...articles.map((a) => {
       const loc = getArticleCanonicalUrl(a.slug, baseUrl);
       const mod = a.updatedAt ? `<lastmod>${escapeHtml(a.updatedAt.slice(0, 10))}</lastmod>` : '';
@@ -715,7 +711,6 @@ async function main() {
           }),
         ]
       : []),
-    `- [บุคลากร สปสช. เขต 9 นครราชสีมา](${baseUrl ? `${baseUrl}/staff/` : '/staff/'}) — ทำเนียบบุคลากร 39 คน ช่องทางติดต่อ และงานที่ได้รับมอบหมาย/รับผิดชอบ`,
     ...articles.map((a) => {
       const loc = getArticleCanonicalUrl(a.slug, baseUrl);
       return `- [${a.title}](${loc}) — [${a.category}] ${a.summary}`;

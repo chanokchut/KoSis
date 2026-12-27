@@ -33,10 +33,10 @@ By explicit user request, this single page allows open read/create/update **with
 - `delete` remains restricted to `isAdmin()` to prevent accidental or malicious bulk deletion.
 
 ## 4. NHSO Region 9 Staff Assigned Duties (`/staff_duties/{staffId}`)
-Stores editable work group, optional resized staff photo, & assigned duties/responsibilities layered over the static 39-person NHSO Region 9 directory (`/src/data/staffDirectory.ts`).
-- `get` and `list` are publicly readable (only work group, optional avatar thumbnail/HTTPS URL, assigned duties, editor UID/display name, and server timestamps).
+Stores editable work group, optional resized staff photo, & assigned duties/responsibilities layered over the 39-person NHSO Region 9 directory (`/src/data/staffDirectory.ts`). **Non-public** across both SPA and static channels (excluded from GitHub Pages static build, `sitemap.xml`, `llms.txt`, and `robots.txt`).
+- `get` and `list` require `isVerifiedUser()` (`request.auth != null && request.auth.token.email_verified == true`). All signed-in verified team members read the shared directory overlay; unauthenticated callers receive `PERMISSION_DENIED`.
 - `staffId` must equal document ID `{staffId}` and match `^[a-z0-9][a-z0-9_-]{0,47}$`.
 - `workGroup` must be empty or one of the 6 official NHSO Region 9 work groups.
 - `photoUrl` (optional) must be `<= 80,000` chars and match empty, `https://...`, or raster `data:image/(jpeg|jpg|png|webp);base64,...` (no SVG/HTML/JS URIs).
-- `create` and `update` require `isVerifiedUser()` (`request.auth != null && request.auth.token.email_verified == true`), `updatedByUid == request.auth.uid`, strict `hasAll`/`hasOnly`, `affectedKeys().hasOnly(['workGroup', 'photoUrl', 'responsibilities', 'updatedByUid', 'updatedByName', 'updatedAt'])`, immutable `staffId`/`createdAt`, and server timestamps equal to `request.time`.
+- `create` and `update` require `isVerifiedUser()`, `updatedByUid == request.auth.uid`, strict `hasAll`/`hasOnly`, `affectedKeys().hasOnly(['workGroup', 'photoUrl', 'responsibilities', 'updatedByUid', 'updatedByName', 'updatedAt'])`, immutable `staffId`/`createdAt`, and server timestamps equal to `request.time`.
 - `delete` is restricted to `isAdmin()`.
