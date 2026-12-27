@@ -4,6 +4,7 @@ import { Menu, X } from 'lucide-react';
 export type AppRoute =
   | { name: 'home' }
   | { name: 'care-plan' }
+  | { name: 'ltc-care-plan' }
   | { name: 'watchlist' }
   | { name: 'staff' }
   | { name: 'all' }
@@ -66,6 +67,11 @@ export function Navbar({ route, isSignedIn, onNavigate, onPrimaryAction }: Navba
       path: '/care-plan',
       active: route.name === 'care-plan' || route.name === 'watchlist',
     },
+    {
+      label: 'LTC Care Plan เขต 9',
+      path: '/ltc-care-plan',
+      active: route.name === 'ltc-care-plan',
+    },
     ...(isSignedIn
       ? [{ label: 'บุคลากรเขต 9', path: '/staff', active: route.name === 'staff' }]
       : []),
@@ -93,7 +99,7 @@ export function Navbar({ route, isSignedIn, onNavigate, onPrimaryAction }: Navba
         </a>
 
         {/* Zone 2: Single-line text nav links */}
-        <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-stone-600">
+        <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-sm font-medium text-stone-600">
           {navItems.map((item) => (
             <a
               key={item.path}

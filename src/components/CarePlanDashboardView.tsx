@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,13 +10,24 @@ import {
 } from 'lucide-react';
 import type {
   CarePlanDataset,
+  CarePlanFundDetailsData,
   CarePlanFundRow,
   CarePlanStatusCategory,
   CarePlanUnitRow,
 } from '../types/carePlan';
+import { formatThaiDateBE, formatThaiSlashDateBE } from '../lib/carePlanData';
 import { CarePlanMap } from './CarePlanMap';
+import { CarePlanFundDetailModal } from './CarePlanFundDetailModal';
 
 type ActiveTab = 'funds' | 'units';
+type ExpiryGroup = '' | 'dec2569' | 'q1_2570' | 'apr2570_plus';
+
+function getExpiryGroup(iso?: string): ExpiryGroup {
+  if (!iso) return '';
+  if (iso <= '2026-12-31') return 'dec2569';
+  if (iso <= '2027-03-31') return 'q1_2570';
+  return 'apr2570_plus';
+}
 
 const PAGE_SIZE = 50;
 
@@ -100,20 +111,73 @@ function triggerCsvDownload(filename: string, headers: string[], rows: string[][
 
 interface CarePlanDashboardViewProps {
   onNavigate?: (path: string) => void;
+  datasetOverride?: CarePlanDataset | null;
+  pageTitle?: string;
+  documentTitle?: string;
+  subtitle?: string;
+  csvPrefix?: string;
+  csvDateStamp?: string;
+  headerExtra?: ReactNode;
+  afterKpiContent?: ReactNode;
+  loadFundDetails?: () => Promise<CarePlanFundDetailsData>;
 }
 
-export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps = {}) {
-  const [data, setData] = useState<CarePlanDataset | null>(null);
-  const [loading, setLoading] = useState(true);
+export function CarePlanDashboardView({
+  onNavigate,
+  datasetOverride,
+  pageTitle,
+  documentTitle,
+  subtitle,
+  csvPrefix = 'care-plan-ltc',
+  csvDateStamp,
+  headerExtra,
+  afterKpiContent,
+  loadFundDetails,
+}: CarePlanDashboardViewProps = {}) {
+  const [data, setData] = useState<CarePlanDataset | null>(datasetOverride ?? null);
+  const [loading, setLoading] = useState(!datasetOverride);
   const [error, setError] = useState<string | null>(null);
 
   const [tab, setTab] = useState<ActiveTab>('funds');
   const [province, setProvince] = useState('');
   const [district, setDistrict] = useState('');
   const [statusCategory, setStatusCategory] = useState('');
+  const [expiryGroup, setExpiryGroup] = useState<ExpiryGroup>('');
   const [affiliation, setAffiliation] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+
+  const [selectedFund, setSelectedFund] = useState<CarePlanFundRow | null>(null);
+  const [fundDetails, setFundDetails] = useState<CarePlanFundDetailsData | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+
+  const ensureFundDetailsLoaded = useCallback(async () => {
+    if (!loadFundDetails || fundDetails) return;
+    setDetailsLoading(true);
+    setDetailsError(null);
+    try {
+      const loaded = await loadFundDetails();
+      setFundDetails(loaded);
+    } catch (err) {
+      setDetailsError(err instanceof Error ? err.message : 'ไม่สามารถโหลดรายละเอียด Care Plan รายกองทุนได้');
+    } finally {
+      setDetailsLoading(false);
+    }
+  }, [loadFundDetails, fundDetails]);
+
+  const openFundDetail = useCallback(
+    (fundCode: string) => {
+      if (!loadFundDetails || !data) return;
+      const found = data.funds.find((f) => f.fundCode === fundCode);
+      if (!found) return;
+      setSelectedFund(found);
+      if (!fundDetails) {
+        void ensureFundDetailsLoaded();
+      }
+    },
+    [loadFundDetails, data, fundDetails, ensureFundDetailsLoaded],
+  );
 
   const loadData = useCallback(async (forceRefresh = false) => {
     setLoading(true);
@@ -134,13 +198,40 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
   }, []);
 
   useEffect(() => {
-    document.title = 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge';
+    document.title = documentTitle || 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge';
+    if (datasetOverride) {
+      setData(datasetOverride);
+      setLoading(false);
+      setError(null);
+      return;
+    }
     loadData(false);
-  }, [loadData]);
+  }, [datasetOverride, documentTitle, loadData]);
 
   useEffect(() => {
     setPage(1);
-  }, [tab, province, district, statusCategory, affiliation, search]);
+  }, [tab, province, district, statusCategory, expiryGroup, affiliation, search]);
+
+  const fundExpiryMap = useMemo(() => {
+    const map = new Map<string, ExpiryGroup>();
+    if (!data) return map;
+    for (const f of data.funds) {
+      map.set(f.fundCode, getExpiryGroup(f.earliestEndDate));
+    }
+    return map;
+  }, [data]);
+
+  const expiryCounts = useMemo(() => {
+    const counts = { dec2569: 0, q1_2570: 0, apr2570_plus: 0 };
+    if (!data) return counts;
+    for (const f of data.funds) {
+      const g = getExpiryGroup(f.earliestEndDate);
+      if (g === 'dec2569') counts.dec2569++;
+      else if (g === 'q1_2570') counts.q1_2570++;
+      else if (g === 'apr2570_plus') counts.apr2570_plus++;
+    }
+    return counts;
+  }, [data]);
 
   const districtOptions = useMemo(() => {
     if (!data) return [];
@@ -161,6 +252,7 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
       if (province && f.province !== province) return false;
       if (district && f.district !== district) return false;
       if (statusCategory && f.statusCategory !== statusCategory) return false;
+      if (expiryGroup && getExpiryGroup(f.earliestEndDate) !== expiryGroup) return false;
       if (!q) return true;
       return (
         f.fundCode.toLowerCase().includes(q) ||
@@ -171,7 +263,7 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
         f.status.toLowerCase().includes(q)
       );
     });
-  }, [data, province, district, statusCategory, search]);
+  }, [data, province, district, statusCategory, expiryGroup, search]);
 
   const filteredUnits = useMemo<CarePlanUnitRow[]>(() => {
     if (!data) return [];
@@ -180,6 +272,7 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
       if (province && u.province !== province) return false;
       if (district && u.district !== district) return false;
       if (statusCategory && u.statusCategory !== statusCategory) return false;
+      if (expiryGroup && fundExpiryMap.get(u.fundCode) !== expiryGroup) return false;
       if (affiliation && u.affiliation !== affiliation) return false;
       if (!q) return true;
       return (
@@ -193,7 +286,7 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
         u.subdistrict.toLowerCase().includes(q)
       );
     });
-  }, [data, province, district, statusCategory, affiliation, search]);
+  }, [data, province, district, statusCategory, expiryGroup, fundExpiryMap, affiliation, search]);
 
   const activeRowsCount = tab === 'units' ? filteredUnits.length : filteredFunds.length;
   const totalPages = Math.max(1, Math.ceil(activeRowsCount / PAGE_SIZE));
@@ -207,6 +300,7 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
     setProvince('');
     setDistrict('');
     setStatusCategory('');
+    setExpiryGroup('');
     setAffiliation('');
     setSearch('');
   };
@@ -220,12 +314,24 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
     setStatusCategory((prev) => (prev === cat ? '' : cat));
   };
 
+  const hasTrackingMetrics = useMemo(
+    () => Boolean(data?.funds.some((f) => f.activeCpTotal !== undefined || Boolean(f.earliestEndDate))),
+    [data],
+  );
+
+  const endDateColorClass = (iso?: string): string => {
+    if (!iso) return 'text-stone-400';
+    if (iso <= '2026-12-31') return 'text-rose-700 font-medium';
+    if (iso <= '2027-03-31') return 'text-amber-700 font-medium';
+    return 'text-emerald-700 font-medium';
+  };
+
   const handleExportCsv = () => {
     if (!data) return;
-    const dateStamp = new Date().toISOString().slice(0, 10);
+    const dateStamp = csvDateStamp || new Date().toISOString().slice(0, 10);
     if (tab === 'units') {
       triggerCsvDownload(
-        `care-plan-ltc-units-${dateStamp}.csv`,
+        `${csvPrefix}-units-${dateStamp}.csv`,
         ['จังหวัด', 'อำเภอ', 'ตำบล', 'รหัสกองทุน', 'ชื่อกองทุน', 'รหัสหน่วยจัดบริการ', 'ชื่อหน่วยบริการ', 'สังกัด', 'สรุปการดำเนินการ'],
         filteredUnits.map((u) => [
           u.province,
@@ -240,25 +346,48 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
         ]),
       );
     } else {
+      const baseHeaders = ['จังหวัด', 'อำเภอ', 'ตำบล', 'รหัสกองทุน', 'ชื่อกองทุน', 'สรุปการดำเนินการ', 'CP ปี2570', 'CP ปี2569', 'CP ปี2568'];
+      const headers = hasTrackingMetrics
+        ? [
+            ...baseHeaders,
+            'จำนวน CP 2569 (ยังไม่สิ้นสุด)',
+            'จำนวน CP 2570 (ยังไม่สิ้นสุด)',
+            'รวม CP ที่ใช้งาน (2569–2570)',
+            'วันที่สิ้นสุดข้อตกลงเร็วที่สุด (ISO)',
+            'วันที่สิ้นสุดข้อตกลงเร็วที่สุด (พ.ศ.)',
+          ]
+        : baseHeaders;
       triggerCsvDownload(
-        `care-plan-ltc-funds-${dateStamp}.csv`,
-        ['จังหวัด', 'อำเภอ', 'ตำบล', 'รหัสกองทุน', 'ชื่อกองทุน', 'สรุปการดำเนินการ', 'CP ปี2570', 'CP ปี2569', 'CP ปี2568'],
-        filteredFunds.map((f) => [
-          f.province,
-          f.district,
-          f.subdistrict,
-          f.fundCode,
-          f.fundName,
-          f.status,
-          f.cp2570,
-          f.cp2569,
-          f.cp2568,
-        ]),
+        `${csvPrefix}-funds-${dateStamp}.csv`,
+        headers,
+        filteredFunds.map((f) => {
+          const baseRow = [
+            f.province,
+            f.district,
+            f.subdistrict,
+            f.fundCode,
+            f.fundName,
+            f.status,
+            f.cp2570,
+            f.cp2569,
+            f.cp2568,
+          ];
+          return hasTrackingMetrics
+            ? [
+                ...baseRow,
+                String(f.activeCp2569 ?? 0),
+                String(f.activeCp2570 ?? 0),
+                String(f.activeCpTotal ?? 0),
+                f.earliestEndDate || '',
+                formatThaiSlashDateBE(f.earliestEndDate),
+              ]
+            : baseRow;
+        }),
       );
     }
   };
 
-  const hasFilters = Boolean(province || district || statusCategory || affiliation || search.trim());
+  const hasFilters = Boolean(province || district || statusCategory || expiryGroup || affiliation || search.trim());
 
   if (loading) {
     return (
@@ -306,14 +435,15 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
             <span>ข้อมูล ณ {data.asOf || 'ล่าสุด'}</span>
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">
-            การดำเนินการ Care Plan กองทุน LTC เขต 9
+            {pageTitle || 'การดำเนินการ Care Plan กองทุน LTC เขต 9'}
           </h1>
           <p className="text-sm text-stone-600 lg:whitespace-nowrap">
-            ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน ({data.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ ({data.totals.units.toLocaleString()} หน่วยจัดบริการ)
+            {subtitle || `ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${data.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${data.totals.units.toLocaleString()} หน่วยจัดบริการ)`}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {headerExtra}
           <a
             href="/care-plan/watchlist"
             onClick={(e) => {
@@ -380,6 +510,8 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
           </p>
         </div>
       </section>
+
+      {afterKpiContent}
 
       {/* Geographic Choropleth Map (4 Provinces / 88 Districts) */}
       <CarePlanMap
@@ -712,25 +844,96 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
               )}
             </div>
 
+            {hasTrackingMetrics && (
+              <div
+                role="group"
+                aria-label="กรองตามกลุ่มวันสิ้นสุดข้อตกลงเร็วที่สุด"
+                className="px-4 sm:px-6 py-3 bg-white border-b border-stone-200 flex flex-wrap items-center gap-2"
+              >
+                <span className="text-xs font-medium text-stone-600 mr-1 whitespace-nowrap">
+                  วันสิ้นสุดข้อตกลงเร็วที่สุด:
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={expiryGroup === ''}
+                  onClick={() => setExpiryGroup('')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                    expiryGroup === ''
+                      ? 'bg-stone-900 border-stone-900 text-white'
+                      : 'bg-white border-stone-300 text-stone-700 hover:bg-stone-50'
+                  }`}
+                >
+                  ทั้งหมด
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={expiryGroup === 'dec2569'}
+                  onClick={() => setExpiryGroup((prev) => (prev === 'dec2569' ? '' : 'dec2569'))}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                    expiryGroup === 'dec2569'
+                      ? 'bg-rose-600 border-rose-600 text-white'
+                      : 'bg-rose-50/70 border-rose-200 text-rose-800 hover:bg-rose-100'
+                  }`}
+                >
+                  สิ้นสุดภายใน ธ.ค. 2569 ({expiryCounts.dec2569})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={expiryGroup === 'q1_2570'}
+                  onClick={() => setExpiryGroup((prev) => (prev === 'q1_2570' ? '' : 'q1_2570'))}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                    expiryGroup === 'q1_2570'
+                      ? 'bg-amber-600 border-amber-600 text-white'
+                      : 'bg-amber-50/70 border-amber-200 text-amber-800 hover:bg-amber-100'
+                  }`}
+                >
+                  ม.ค.–มี.ค. 2570 ({expiryCounts.q1_2570})
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={expiryGroup === 'apr2570_plus'}
+                  onClick={() => setExpiryGroup((prev) => (prev === 'apr2570_plus' ? '' : 'apr2570_plus'))}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                    expiryGroup === 'apr2570_plus'
+                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                      : 'bg-emerald-50/70 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                  }`}
+                >
+                  เม.ย. 2570 เป็นต้นไป ({expiryCounts.apr2570_plus})
+                </button>
+              </div>
+            )}
+
             {/* Table */}
             <div className="overflow-x-auto">
               {tab === 'funds' ? (
-                <table className="w-full text-sm border-collapse min-w-[920px]">
+                <table className={`w-full text-sm border-collapse ${hasTrackingMetrics ? 'min-w-[1220px]' : 'min-w-[920px]'}`}>
                   <thead>
                     <tr className="bg-stone-50 border-b border-stone-200 text-xs text-stone-600">
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">รหัสกองทุน</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3">ชื่อกองทุน</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">จังหวัด / อำเภอ / ตำบล</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3">สรุปการดำเนินการ</th>
-                      <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">CP ปี 2569</th>
-                      <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">CP ปี 2570</th>
+                      {hasTrackingMetrics ? (
+                        <>
+                          <th scope="col" className="text-right font-semibold px-3 py-3 whitespace-nowrap">CP 2569<span className="block text-[10px] font-normal text-stone-500">ยังไม่สิ้นสุด</span></th>
+                          <th scope="col" className="text-right font-semibold px-3 py-3 whitespace-nowrap">CP 2570<span className="block text-[10px] font-normal text-stone-500">ยังไม่สิ้นสุด</span></th>
+                          <th scope="col" className="text-right font-semibold px-3 py-3 whitespace-nowrap">รวม CP<span className="block text-[10px] font-normal text-stone-500">69–70</span></th>
+                          <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">สิ้นสุดข้อตกลงเร็วที่สุด</th>
+                        </>
+                      ) : (
+                        <>
+                          <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">CP ปี 2569</th>
+                          <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">CP ปี 2570</th>
+                        </>
+                      )}
                       <th scope="col" className="text-right font-semibold px-4 py-3 whitespace-nowrap">ติดตาม</th>
                     </tr>
                   </thead>
                   <tbody>
                     {pageFunds.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-12 text-center text-stone-500">
+                        <td colSpan={hasTrackingMetrics ? 9 : 7} className="px-4 py-12 text-center text-stone-500">
                           ไม่พบข้อมูลที่ตรงกับเงื่อนไขการค้นหา
                           <button
                             type="button"
@@ -748,35 +951,89 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
                         return (
                           <tr
                             key={`${f.fundCode}-${f.province}`}
-                            className="border-b border-stone-100 hover:bg-stone-50/70 transition-colors"
+                            onClick={loadFundDetails ? () => openFundDetail(f.fundCode) : undefined}
+                            className={`border-b border-stone-100 transition-colors ${
+                              loadFundDetails ? 'hover:bg-blue-50/40 cursor-pointer' : 'hover:bg-stone-50/70'
+                            }`}
                           >
-                            <td className="px-4 py-2.5 font-mono tabular-nums text-stone-900 font-medium whitespace-nowrap">
-                              {f.fundCode}
+                            <td className="px-4 py-2.5 font-mono tabular-nums font-medium whitespace-nowrap">
+                              {loadFundDetails ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openFundDetail(f.fundCode);
+                                  }}
+                                  className="text-blue-700 hover:text-blue-900 hover:underline font-semibold cursor-pointer"
+                                  title="คลิกดูรายละเอียด Care Plan ทุกปีที่มีข้อมูล"
+                                >
+                                  {f.fundCode}
+                                </button>
+                              ) : (
+                                <span className="text-stone-900">{f.fundCode}</span>
+                              )}
                             </td>
                             <td className="px-4 py-2.5 text-stone-800">{f.fundName}</td>
                             <td className="px-4 py-2.5 text-stone-600 whitespace-nowrap">
                               {f.province} · {f.district} · {f.subdistrict}
                             </td>
                             <td className={`px-4 py-2.5 font-medium ${style.text}`}>{style.short}</td>
-                            <td className="px-4 py-2.5 text-xs text-stone-600 max-w-[220px]">
-                              {f.cp2569 || '-'}
-                            </td>
-                            <td className="px-4 py-2.5 text-xs text-stone-600 max-w-[220px]">
-                              {f.cp2570 || '-'}
-                            </td>
+                            {hasTrackingMetrics ? (
+                              <>
+                                <td className="px-3 py-2.5 text-right font-mono tabular-nums text-stone-800 whitespace-nowrap">
+                                  {(f.activeCp2569 ?? 0) > 0 ? (f.activeCp2569 ?? 0).toLocaleString() : '-'}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-mono tabular-nums text-sky-800 whitespace-nowrap">
+                                  {(f.activeCp2570 ?? 0) > 0 ? (f.activeCp2570 ?? 0).toLocaleString() : '-'}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-mono tabular-nums font-semibold text-stone-900 whitespace-nowrap">
+                                  {(f.activeCpTotal ?? 0) > 0 ? (f.activeCpTotal ?? 0).toLocaleString() : '-'}
+                                </td>
+                                <td
+                                  className={`px-4 py-2.5 text-xs font-mono tabular-nums whitespace-nowrap ${endDateColorClass(f.earliestEndDate)}`}
+                                  title={f.earliestEndDate || 'ไม่มีข้อตกลงปี 2569–2570 ที่ยังไม่สิ้นสุด'}
+                                >
+                                  {formatThaiDateBE(f.earliestEndDate)}
+                                </td>
+                              </>
+                            ) : (
+                              <>
+                                <td className="px-4 py-2.5 text-xs text-stone-600 max-w-[220px]">
+                                  {f.cp2569 || '-'}
+                                </td>
+                                <td className="px-4 py-2.5 text-xs text-stone-600 max-w-[220px]">
+                                  {f.cp2570 || '-'}
+                                </td>
+                              </>
+                            )}
                             <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                              <a
-                                href={wlHref}
-                                onClick={(e) => {
-                                  if (onNavigate) {
-                                    e.preventDefault();
-                                    onNavigate(wlHref);
-                                  }
-                                }}
-                                className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
-                              >
-                                เร่งรัด
-                              </a>
+                              <div className="inline-flex items-center gap-1.5">
+                                {loadFundDetails && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openFundDetail(f.fundCode);
+                                    }}
+                                    className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-md transition-colors cursor-pointer"
+                                  >
+                                    รายละเอียด
+                                  </button>
+                                )}
+                                <a
+                                  href={wlHref}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (onNavigate) {
+                                      e.preventDefault();
+                                      onNavigate(wlHref);
+                                    }
+                                  }}
+                                  className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
+                                >
+                                  เร่งรัด
+                                </a>
+                              </div>
                             </td>
                           </tr>
                         );
@@ -826,8 +1083,19 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
                             <td className="px-4 py-2.5 text-xs text-stone-600 whitespace-nowrap">
                               {u.affiliation}
                             </td>
-                            <td className="px-4 py-2.5 font-mono tabular-nums text-stone-700 whitespace-nowrap">
-                              {u.fundCode}
+                            <td className="px-4 py-2.5 font-mono tabular-nums whitespace-nowrap">
+                              {loadFundDetails ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openFundDetail(u.fundCode)}
+                                  className="text-blue-700 hover:text-blue-900 hover:underline font-medium cursor-pointer"
+                                  title="คลิกดูรายละเอียด Care Plan ของกองทุนนี้ทุกปี"
+                                >
+                                  {u.fundCode}
+                                </button>
+                              ) : (
+                                <span className="text-stone-700">{u.fundCode}</span>
+                              )}
                             </td>
                             <td className="px-4 py-2.5 text-stone-700">{u.fundName || '-'}</td>
                             <td className="px-4 py-2.5 text-stone-600 whitespace-nowrap">
@@ -875,6 +1143,19 @@ export function CarePlanDashboardView({ onNavigate }: CarePlanDashboardViewProps
               </div>
             )}
       </section>
+
+      {loadFundDetails && (
+        <CarePlanFundDetailModal
+          fund={selectedFund}
+          details={fundDetails}
+          loading={detailsLoading}
+          error={detailsError}
+          onClose={() => setSelectedFund(null)}
+          onRetry={ensureFundDetailsLoaded}
+          onNavigate={onNavigate}
+          asOf={data.asOf}
+        />
+      )}
     </div>
   );
 }

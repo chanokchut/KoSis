@@ -4,7 +4,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import zlib from 'node:zlib';
 import { marked } from 'marked';
-import { fetchCarePlanDataset, queryCarePlan } from './src/lib/carePlanData.ts';
+import { fetchCarePlanDataset, formatThaiDateBE, queryCarePlan } from './src/lib/carePlanData.ts';
+import { LTC_CARE_PLAN_25691227, LTC_CARE_PLAN_25691227_META } from './src/data/ltcCarePlan25691227.ts';
 import type { CarePlanDataset } from './src/types/carePlan.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -570,6 +571,7 @@ function injectHeadAndRoot(
 const RESERVED_TOP_ROUTES = new Set([
   'all',
   'care-plan',
+  'ltc-care-plan',
   'watchlist',
   'staff',
   'copilot',
@@ -670,6 +672,7 @@ async function startServer() {
     const urls = [
       `<url><loc>${escapeHtml(origin)}/</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>1.0</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/care-plan</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>0.95</priority></url>`,
+      `<url><loc>${escapeHtml(origin)}/ltc-care-plan</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.95</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/care-plan/watchlist</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>0.85</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/all</loc>${lastmodTag(latestMod)}<changefreq>daily</changefreq><priority>0.8</priority></url>`,
       `<url><loc>${escapeHtml(origin)}/copilot</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>`,
@@ -700,6 +703,7 @@ async function startServer() {
       '## Public Knowledge Pages',
       '',
       `- [การดำเนินการ Care Plan กองทุน LTC เขต 9](${origin}/care-plan) (JSON API: ${origin}/api/care-plan) — แดชบอร์ดติดตามกองทุน LTC และหน่วยจัดบริการ 4 จังหวัด เขต 9 นครราชสีมา`,
+      `- [LTC Care Plan เขต 9 (ณ 27 ธันวาคม 2569)](${origin}/ltc-care-plan) (JSON API: ${origin}/api/ltc-care-plan) — วิเคราะห์จากไฟล์ดิบ ${LTC_CARE_PLAN_25691227_META.rawFileName} จับคู่ชื่อหน่วยบริการกับไฟล์เดิม (${LTC_CARE_PLAN_25691227.totals.funds} กองทุน, ${LTC_CARE_PLAN_25691227.totals.units} หน่วยจัดบริการ)`,
       `- [บัญชีเร่งรัด LTC รายกองทุน (LTC Priority Watchlist)](${origin}/care-plan/watchlist) — หน้าบันทึกและติดตามกองทุนที่ต้องเร่งรัดระดับเขต`,
       ...articles.map((a) => {
         const tagStr = a.hashtags.length > 0 ? ` (${a.hashtags.map((t) => `#${t}`).join(' ')})` : '';
@@ -808,10 +812,15 @@ async function startServer() {
           `<tr><td>${escapeHtml(p.province)}</td><td>${p.totalFunds}</td><td>${p.approved2569 + p.approved2570}</td><td>${p.ending2569}</td><td>${p.inactiveContinuous}</td><td>${p.inactive2568_2570}</td><td>${p.totalUnits}</td><td>${p.activeRatePct.toFixed(2)}%</td></tr>`,
       )
       .join('');
+    const hasTracking = ds.funds.some((f) => f.activeCpTotal !== undefined || Boolean(f.earliestEndDate));
     const fundRows = ds.funds
       .map(
         (f) =>
-          `<tr><td>${escapeHtml(f.fundCode)}</td><td>${escapeHtml(f.fundName)}</td><td>${escapeHtml(f.province)}</td><td>${escapeHtml(f.district)}</td><td>${escapeHtml(f.subdistrict)}</td><td>${escapeHtml(f.status)}</td></tr>`,
+          `<tr><td>${escapeHtml(f.fundCode)}</td><td>${escapeHtml(f.fundName)}</td><td>${escapeHtml(f.province)}</td><td>${escapeHtml(f.district)}</td><td>${escapeHtml(f.subdistrict)}</td><td>${escapeHtml(f.status)}</td>${
+            hasTracking
+              ? `<td>${f.activeCp2569 ?? 0}</td><td>${f.activeCp2570 ?? 0}</td><td>${f.activeCpTotal ?? 0}</td><td>${escapeHtml(f.earliestEndDate ? `${formatThaiDateBE(f.earliestEndDate)} (${f.earliestEndDate})` : '-')}</td>`
+              : ''
+          }</tr>`,
       )
       .join('');
     const unitRows = ds.units
@@ -825,7 +834,11 @@ async function startServer() {
   <header>
     <p><a href="${escapeHtml(origin)}/">NHSO9 Knowledge</a> / Care Plan กองทุน LTC เขต 9</p>
     <h1>${escapeHtml(ds.title)}</h1>
-    <p>ข้อมูล ณ ${escapeHtml(ds.asOf)} · กองทุน LTC ทั้งหมด ${ds.totals.funds} กองทุน · อนุมัติปี 2569–2570 จำนวน ${ds.totals.activeFunds} กองทุน (${ds.totals.activeRatePct.toFixed(2)}%) · สิ้นสุดปี 2569 จำนวน ${ds.totals.ending2569} กองทุน · ขาดดำเนินการ ${ds.totals.inactiveTotal} กองทุน · หน่วยจัดบริการ ${ds.totals.units} หน่วย</p>
+    <p>ข้อมูล ณ ${escapeHtml(ds.asOf)} · กองทุน LTC ทั้งหมด ${ds.totals.funds} กองทุน · อนุมัติปี 2569–2570 จำนวน ${ds.totals.activeFunds} กองทุน (${ds.totals.activeRatePct.toFixed(2)}%) · สิ้นสุดปี 2569 จำนวน ${ds.totals.ending2569} กองทุน · ขาดดำเนินการ ${ds.totals.inactiveTotal} กองทุน · หน่วยจัดบริการ ${ds.totals.units} หน่วย${
+      hasTracking && ds.totals.activeCpTotal !== undefined
+        ? ` · CP อนุมัติที่ยังไม่ถึงวันสิ้นสุดข้อตกลง ${ds.totals.activeCpTotal.toLocaleString()} ราย (2569: ${(ds.totals.activeCp2569 ?? 0).toLocaleString()} · 2570: ${(ds.totals.activeCp2570 ?? 0).toLocaleString()})`
+        : ''
+    }</p>
   </header>
   <section>
     <h2>สรุปรายจังหวัด</h2>
@@ -837,7 +850,11 @@ async function startServer() {
   <section>
     <h2>รายชื่อกองทุน LTC (${ds.totals.funds} กองทุน)</h2>
     <table aria-label="รายชื่อกองทุน LTC เขต 9">
-      <thead><tr><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด</th><th scope="col">อำเภอ</th><th scope="col">ตำบล</th><th scope="col">สรุปการดำเนินการ</th></tr></thead>
+      <thead><tr><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด</th><th scope="col">อำเภอ</th><th scope="col">ตำบล</th><th scope="col">สรุปการดำเนินการ</th>${
+        hasTracking
+          ? '<th scope="col">CP 2569 (ยังไม่สิ้นสุด)</th><th scope="col">CP 2570 (ยังไม่สิ้นสุด)</th><th scope="col">รวม CP</th><th scope="col">วันที่สิ้นสุดข้อตกลงเร็วที่สุด</th>'
+          : ''
+      }</tr></thead>
       <tbody>${fundRows}</tbody>
     </table>
   </section>
@@ -908,6 +925,63 @@ async function startServer() {
         ? renderPureStaticHtml(meta)
         : injectHeadAndRoot(template, meta);
       res.setHeader('Cache-Control', 'public, max-age=180, s-maxage=300, stale-while-revalidate=3600');
+      res.setHeader('X-Robots-Tag', ROBOTS_DIRECTIVE);
+      res.setHeader('Link', `<${canonicalUrl}>; rel="canonical", <${origin}/sitemap.xml>; rel="sitemap"`);
+      sendCompressed(req, res, 200, 'text/html; charset=utf-8', html);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/ltc-care-plan', (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600');
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    const province = typeof req.query.province === 'string' ? req.query.province : '';
+    const district = typeof req.query.district === 'string' ? req.query.district : '';
+    const status = typeof req.query.status === 'string' ? req.query.status : '';
+    if (q || province || district || status) {
+      const limit = Number(req.query.limit) || 20;
+      res.json(queryCarePlan(LTC_CARE_PLAN_25691227, { q, province, district, status, limit }));
+      return;
+    }
+    res.json({ ...LTC_CARE_PLAN_25691227, analysis: LTC_CARE_PLAN_25691227_META });
+  });
+
+  app.get('/ltc-care-plan', async (req, res, next) => {
+    try {
+      const origin = getOrigin(req);
+      const template = await loadHtmlTemplate(req.originalUrl);
+      const ds = LTC_CARE_PLAN_25691227;
+      const canonicalUrl = `${origin}/ltc-care-plan`;
+      const jsonLd: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'Dataset',
+            name: 'LTC Care Plan เขต 9',
+            description: `แดชบอร์ด LTC Care Plan เขต 9 ข้อมูล ณ ${ds.asOf} วิเคราะห์เทียบไฟล์เดิม ครอบคลุม ${ds.totals.funds} กองทุน และ ${ds.totals.units} หน่วยจัดบริการ`,
+            url: canonicalUrl,
+            inLanguage: 'th',
+            isAccessibleForFree: true,
+            dateModified: ds.fetchedAt,
+          },
+        ],
+      };
+      const meta = {
+        title: 'LTC Care Plan เขต 9 (ณ 27 ธันวาคม 2569) — NHSO9 Knowledge',
+        description: `วิเคราะห์ข้อมูล LTC Care Plan เขต 9 ณ ${ds.asOf} (${ds.totals.funds} กองทุน, ${ds.totals.units} หน่วยจัดบริการ) เทียบข้อมูลเดิมและจับคู่ชื่อหน่วยบริการ`,
+        canonicalUrl,
+        ogType: 'article' as const,
+        sitemapUrl: `${origin}/sitemap.xml`,
+        jsonLd,
+        initialStateScript: '',
+        rootHtml: renderCarePlanSsrHtml(ds, origin),
+      };
+      const html = isExplicitStaticQuery(req)
+        ? renderPureStaticHtml(meta)
+        : injectHeadAndRoot(template, meta);
+      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600');
       res.setHeader('X-Robots-Tag', ROBOTS_DIRECTIVE);
       res.setHeader('Link', `<${canonicalUrl}>; rel="canonical", <${origin}/sitemap.xml>; rel="sitemap"`);
       sendCompressed(req, res, 200, 'text/html; charset=utf-8', html);

@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { marked } from 'marked';
 import { fetchCarePlanDataset } from '../src/lib/carePlanData.ts';
+import { LTC_CARE_PLAN_25691227, LTC_CARE_PLAN_25691227_META } from '../src/data/ltcCarePlan25691227.ts';
+import { LTC_CARE_PLAN_25691227_DETAILS } from '../src/data/ltcCarePlan25691227Details.ts';
 import {
   CARE_PLAN_PROVINCE_PAGES,
   renderCarePlanFundsMarkdown,
@@ -29,6 +31,11 @@ const RESERVED_SLUGS = new Set([
   'llms',
   'bingsiteauth',
   'care-plan',
+  'ltc-care-plan',
+  'ltc-care-plan-api',
+  'ltc-care-plan-funds',
+  'ltc-care-plan-units',
+  'ltc-care-plan-details',
   'care-plan-watchlist',
   'watchlist',
   'staff',
@@ -436,8 +443,10 @@ function renderIndexPage(
   const carePlanCard = carePlan
     ? `<li><a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan/` : './care-plan/')}">${escapeHtml(carePlan.title)}</a><p class="meta">แดชบอร์ด · <code>/care-plan/</code> · ข้อมูล ณ ${escapeHtml(carePlan.asOf)} · ${carePlan.totals.funds} กองทุน · ${carePlan.totals.units} หน่วยจัดบริการ</p><p>ติดตามสถานะการจัดทำ Care Plan แยกรายจังหวัด รายกองทุน และหน่วยจัดบริการ พร้อมแผนที่พื้นที่ 4 จังหวัด 88 อำเภอ</p><p class="meta" style="margin:6px 0 0">แยกรายจังหวัด: ${CARE_PLAN_PROVINCE_PAGES.map((p) => `<a href="${escapeHtml(baseUrl ? `${baseUrl}/${p.slug}/` : `./${p.slug}/`)}" style="font-size:13px">จ.${escapeHtml(p.province)}</a>`).join(' · ')} · <a href="${escapeHtml(baseUrl ? `${baseUrl}/care-plan-watchlist/` : './care-plan-watchlist/')}" style="font-size:13px">บัญชีเร่งรัด (Watchlist)</a></p></li>`
     : '';
+  const ltcCarePlanCard = `<li><a href="${escapeHtml(baseUrl ? `${baseUrl}/ltc-care-plan/` : './ltc-care-plan/')}">LTC Care Plan เขต 9 (ข้อมูล ณ ${escapeHtml(LTC_CARE_PLAN_25691227.asOf)})</a><p class="meta">แดชบอร์ดวิเคราะห์ · <code>/ltc-care-plan/</code> · ข้อมูล ณ ${escapeHtml(LTC_CARE_PLAN_25691227.asOf)} · ${LTC_CARE_PLAN_25691227.totals.funds} กองทุน · ${LTC_CARE_PLAN_25691227.totals.units} หน่วยจัดบริการ</p><p>วิเคราะห์ข้อมูลดิบไฟล์ ${escapeHtml(LTC_CARE_PLAN_25691227_META.rawFileName)} เทียบข้อมูลเดิมและจับคู่ชื่อหน่วยบริการ (อนุมัติปี 2569–2570 จำนวน ${LTC_CARE_PLAN_25691227.totals.activeFunds} กองทุน / ${LTC_CARE_PLAN_25691227.totals.activeRatePct.toFixed(2)}%)</p></li>`;
   const items = [
     carePlanCard,
+    ltcCarePlanCard,
     ...articles.map((a) => {
       const pathPrefix = RESERVED_SLUGS.has(a.slug) ? `/k/${a.slug}/` : `/${a.slug}/`;
       const href = baseUrl ? `${baseUrl}${pathPrefix}` : `.${pathPrefix}`;
@@ -574,6 +583,75 @@ async function main() {
     }
   }
 
+  // Always build static LTC Care Plan เขต 9 (analyzed 27 ธันวาคม 2569)
+  const ltcDs = LTC_CARE_PLAN_25691227;
+  const ltcMeta = LTC_CARE_PLAN_25691227_META;
+  const totalMappedUnits = ltcDs.totals.units - ltcMeta.unitMapping.newPairsUnmapped;
+  const mappedPctStr = ltcDs.totals.units > 0 ? ((totalMappedUnits / ltcDs.totals.units) * 100).toFixed(1) : '0.0';
+  const sign = (n: number, suf = '') => (n > 0 ? `+${n}${suf}` : `${n}${suf}`);
+  const ltcSummaryStrip = `<section class="card" aria-label="สรุปผลวิเคราะห์เทียบข้อมูลเดิม" style="padding:14px 18px;font-size:13px;line-height:1.6">
+    <strong>สรุปผลวิเคราะห์เทียบข้อมูลเดิม (${escapeHtml(ltcMeta.baselineAsOf)} → ${escapeHtml(ltcMeta.asOf)}):</strong>
+    อนุมัติปี 2569–2570 <strong class="st-emerald">${sign(ltcMeta.delta.activeFunds)} กองทุน (${sign(ltcMeta.delta.activeRatePct, '%p')})</strong> ·
+    ปี 2570 <strong class="st-sky">${sign(ltcMeta.delta.approved2570)}</strong> ·
+    ใกล้สิ้นสุด 2569 <strong class="st-amber">${sign(ltcMeta.delta.ending2569)}</strong> ·
+    ขาดดำเนินการ <strong class="st-rose">${sign(ltcMeta.delta.inactiveTotal)}</strong> ·
+    จับคู่ชื่อหน่วยบริการได้ <strong>${totalMappedUnits.toLocaleString()} / ${ltcDs.totals.units.toLocaleString()} (${mappedPctStr}%)</strong>${ltcMeta.unitMapping.newPairsUnmapped > 0 ? ` (ยังไม่พบชื่อในไฟล์เดิม ${ltcMeta.unitMapping.newPairsUnmapped} รหัส)` : ' (ครบ 100%)'} ·
+    CP อนุมัติที่ยังไม่สิ้นสุดข้อตกลง (ณ 27 ธ.ค. 69): <strong class="mono">${ltcMeta.activeCpTotal.toLocaleString()}</strong> ราย
+    (ปี 2569: <span class="mono">${ltcMeta.activeCp2569.toLocaleString()}</span> · ปี 2570: <span class="mono">${ltcMeta.activeCp2570.toLocaleString()}</span>${ltcMeta.waitExcluded2026_2027 > 0 ? ` · ไม่รวมสถานะ WAIT ${ltcMeta.waitExcluded2026_2027.toLocaleString()} ราย` : ''})
+  </section>`;
+  const ltcDir = path.join(OUT_DIR, 'ltc-care-plan');
+  fs.mkdirSync(ltcDir, { recursive: true });
+  const ltcDetailsUrl = baseUrl ? `${baseUrl}/ltc-care-plan-details.json` : '../ltc-care-plan-details.json';
+  const ltcHtml = renderCarePlanStaticHtml(ltcDs, baseUrl, BING_SITE_AUTH, {
+    slug: 'ltc-care-plan',
+    pageTitle: 'LTC Care Plan เขต 9 (ณ 27 ธันวาคม 2569) — NHSO9 Knowledge',
+    showProvinceNav: false,
+    subtitleText: `วิเคราะห์จากไฟล์ ${ltcMeta.rawFileName} จับคู่ชื่อหน่วยบริการกับไฟล์ Care Plan เดิม · ${ltcDs.totals.funds.toLocaleString()} กองทุน · ${ltcDs.totals.units.toLocaleString()} หน่วยจัดบริการ`,
+    extraSummaryHtml: ltcSummaryStrip,
+    detailsUrl: ltcDetailsUrl,
+  });
+  fs.writeFileSync(path.join(ltcDir, 'index.html'), ltcHtml, 'utf8');
+  fs.writeFileSync(path.join(OUT_DIR, 'ltc-care-plan.html'), ltcHtml, 'utf8');
+  fs.writeFileSync(
+    path.join(OUT_DIR, 'ltc-care-plan-api.json'),
+    JSON.stringify({ ...ltcDs, analysis: ltcMeta }),
+    'utf8',
+  );
+  const compactDetails = {
+    c: LTC_CARE_PLAN_25691227_DETAILS.cutoffIso,
+    u: Object.fromEntries(
+      Object.entries(LTC_CARE_PLAN_25691227_DETAILS.unitNames).map(([code, info]) => [
+        code,
+        [info.name, info.affiliation],
+      ]),
+    ),
+    f: Object.fromEntries(
+      Object.entries(LTC_CARE_PLAN_25691227_DETAILS.byFund).map(([fc, recs]) => [
+        fc,
+        recs.map((r) =>
+          r.dateAnomaly
+            ? [r.year, r.unitCode, r.startDate, r.endDate, r.status, r.cases, 1]
+            : [r.year, r.unitCode, r.startDate, r.endDate, r.status, r.cases],
+        ),
+      ]),
+    ),
+  };
+  fs.writeFileSync(
+    path.join(OUT_DIR, 'ltc-care-plan-details.json'),
+    JSON.stringify(compactDetails),
+    'utf8',
+  );
+  fs.writeFileSync(
+    path.join(OUT_DIR, 'ltc-care-plan-funds.txt'),
+    renderCarePlanFundsMarkdown(ltcDs, baseUrl, 'ltc-care-plan'),
+    'utf8',
+  );
+  fs.writeFileSync(
+    path.join(OUT_DIR, 'ltc-care-plan-units.txt'),
+    renderCarePlanUnitsMarkdown(ltcDs, baseUrl, 'ltc-care-plan'),
+    'utf8',
+  );
+
   // Always build static LTC Priority Watchlist page (direct Firestore REST persistence without login)
   const fbConfigForStatic = JSON.parse(
     fs.readFileSync(path.resolve(ROOT_DIR, 'firebase-applet-config.json'), 'utf8'),
@@ -682,6 +760,7 @@ async function main() {
           ),
         ]
       : []),
+    `<url><loc>${escapeHtml(baseUrl ? `${baseUrl}/ltc-care-plan/` : '/ltc-care-plan/')}</loc><lastmod>2026-12-27</lastmod><changefreq>weekly</changefreq><priority>0.95</priority></url>`,
     ...articles.map((a) => {
       const loc = getArticleCanonicalUrl(a.slug, baseUrl);
       const mod = a.updatedAt ? `<lastmod>${escapeHtml(a.updatedAt.slice(0, 10))}</lastmod>` : '';
@@ -711,6 +790,7 @@ async function main() {
           }),
         ]
       : []),
+    `- [LTC Care Plan เขต 9 (ข้อมูล ณ ${ltcDs.asOf})](${baseUrl ? `${baseUrl}/ltc-care-plan/` : '/ltc-care-plan/'}) (JSON API: ${baseUrl ? `${baseUrl}/ltc-care-plan-api.json` : '/ltc-care-plan-api.json'}) — วิเคราะห์เทียบข้อมูลเดิมและจับคู่ชื่อหน่วยบริการ (${ltcDs.totals.funds} กองทุน, ${ltcDs.totals.units} หน่วยจัดบริการ)`,
     ...articles.map((a) => {
       const loc = getArticleCanonicalUrl(a.slug, baseUrl);
       return `- [${a.title}](${loc}) — [${a.category}] ${a.summary}`;

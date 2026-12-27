@@ -11,6 +11,7 @@ import { DirectoryView } from './components/DirectoryView';
 import { CopilotGuideView } from './components/CopilotGuideView';
 import { StudioView } from './components/StudioView';
 import { CarePlanDashboardView } from './components/CarePlanDashboardView';
+import { LtcCarePlanView } from './components/LtcCarePlanView';
 import { CarePlanWatchlistView } from './components/CarePlanWatchlistView';
 import { StaffDirectoryView } from './components/StaffDirectoryView';
 
@@ -20,6 +21,7 @@ function parseRoute(pathname: string): AppRoute {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/') return { name: 'home' };
   if (clean === '/care-plan') return { name: 'care-plan' };
+  if (clean === '/ltc-care-plan') return { name: 'ltc-care-plan' };
   if (clean === '/care-plan/watchlist' || clean === '/watchlist') return { name: 'watchlist' };
   if (clean === '/staff') return { name: 'staff' };
   if (clean === '/all') return { name: 'all' };
@@ -138,6 +140,8 @@ function AppContent() {
       document.title = 'NHSO9 Knowledge — Public Knowledge Hub for Copilot Chat';
     } else if (nextRoute.name === 'care-plan') {
       document.title = 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge';
+    } else if (nextRoute.name === 'ltc-care-plan') {
+      document.title = 'LTC Care Plan เขต 9 (ณ 27 ธันวาคม 2569) — NHSO9 Knowledge';
     } else if (nextRoute.name === 'watchlist') {
       document.title = 'บัญชีเร่งรัด LTC รายกองทุน (Priority Watchlist) — NHSO9 Knowledge';
     } else if (nextRoute.name === 'staff') {
@@ -201,6 +205,10 @@ function AppContent() {
 
         {route.name === 'care-plan' && (
           <CarePlanDashboardView onNavigate={navigate} />
+        )}
+
+        {route.name === 'ltc-care-plan' && (
+          <LtcCarePlanView onNavigate={navigate} />
         )}
 
         {route.name === 'watchlist' && (

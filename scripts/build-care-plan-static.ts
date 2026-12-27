@@ -1,4 +1,5 @@
 import type { CarePlanDataset, CarePlanStatusCategory } from '../src/types/carePlan.ts';
+import { formatThaiDateBE, formatThaiSlashDateBE } from '../src/lib/carePlanData.ts';
 import {
   REGION9_DISTRICTS,
   REGION9_MAP_VIEWBOX,
@@ -90,8 +91,13 @@ function statusClass(cat: CarePlanStatusCategory): string {
   }
 }
 
-export function renderCarePlanFundsMarkdown(ds: CarePlanDataset, baseUrl: string): string {
-  const url = baseUrl ? `${baseUrl}/care-plan/` : '/care-plan/';
+export function renderCarePlanFundsMarkdown(
+  ds: CarePlanDataset,
+  baseUrl: string,
+  slug = 'care-plan',
+): string {
+  const url = baseUrl ? `${baseUrl}/${slug}/` : `/${slug}/`;
+  const hasTracking = ds.funds.some((f) => f.activeCpTotal !== undefined || Boolean(f.earliestEndDate));
   const lines = [
     `# ${ds.title} — รายชื่อกองทุน LTC`,
     '',
@@ -101,6 +107,11 @@ export function renderCarePlanFundsMarkdown(ds: CarePlanDataset, baseUrl: string
     `- อนุมัติปี 2569–2570: ${ds.totals.activeFunds} (${ds.totals.activeRatePct.toFixed(2)}%)`,
     `- CP ปี 2568 สิ้นสุดปี 2569: ${ds.totals.ending2569} (${ds.totals.endingRatePct.toFixed(2)}%)`,
     `- ขาดการดำเนินการ (ต่อเนื่อง/68–70): ${ds.totals.inactiveTotal} (${ds.totals.inactiveRatePct.toFixed(2)}%)`,
+    ...(hasTracking && ds.totals.activeCpTotal !== undefined
+      ? [
+          `- จำนวน CP อนุมัติที่ยังไม่ถึงวันสิ้นสุดข้อตกลง (2569–2570): ${ds.totals.activeCpTotal.toLocaleString()} (ปี 2569: ${(ds.totals.activeCp2569 ?? 0).toLocaleString()}, ปี 2570: ${(ds.totals.activeCp2570 ?? 0).toLocaleString()})`,
+        ]
+      : []),
     '',
     '## สรุปรายจังหวัด',
     '| จังหวัด | กองทุน | อนุมัติ 2569–2570 | สิ้นสุด 2569 | ขาดต่อเนื่อง | ขาด 2568–2570 | หน่วยจัดบริการ | ร้อยละอนุมัติ |',
@@ -111,19 +122,28 @@ export function renderCarePlanFundsMarkdown(ds: CarePlanDataset, baseUrl: string
     ),
     '',
     '## รายชื่อกองทุน LTC ทั้งหมด',
-    '| รหัสกองทุน | ชื่อกองทุน | จังหวัด | อำเภอ | ตำบล | สรุปการดำเนินการ | CP ปี2569 | CP ปี2570 |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- |',
-    ...ds.funds.map(
-      (f) =>
-        `| ${f.fundCode} | ${f.fundName} | ${f.province} | ${f.district} | ${f.subdistrict} | ${f.status} | ${f.cp2569 || '-'} | ${f.cp2570 || '-'} |`,
+    hasTracking
+      ? '| รหัสกองทุน | ชื่อกองทุน | จังหวัด | อำเภอ | ตำบล | สรุปการดำเนินการ | CP 2569 (ใช้งาน) | CP 2570 (ใช้งาน) | รวม CP | สิ้นสุดข้อตกลงเร็วที่สุด |'
+      : '| รหัสกองทุน | ชื่อกองทุน | จังหวัด | อำเภอ | ตำบล | สรุปการดำเนินการ | CP ปี2569 | CP ปี2570 |',
+    hasTracking
+      ? '| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |'
+      : '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...ds.funds.map((f) =>
+      hasTracking
+        ? `| ${f.fundCode} | ${f.fundName} | ${f.province} | ${f.district} | ${f.subdistrict} | ${f.status} | ${f.activeCp2569 ?? 0} | ${f.activeCp2570 ?? 0} | ${f.activeCpTotal ?? 0} | ${f.earliestEndDate ? `${formatThaiDateBE(f.earliestEndDate)} (${f.earliestEndDate})` : '-'} |`
+        : `| ${f.fundCode} | ${f.fundName} | ${f.province} | ${f.district} | ${f.subdistrict} | ${f.status} | ${f.cp2569 || '-'} | ${f.cp2570 || '-'} |`,
     ),
     '',
   ];
   return lines.join('\n');
 }
 
-export function renderCarePlanUnitsMarkdown(ds: CarePlanDataset, baseUrl: string): string {
-  const url = baseUrl ? `${baseUrl}/care-plan/` : '/care-plan/';
+export function renderCarePlanUnitsMarkdown(
+  ds: CarePlanDataset,
+  baseUrl: string,
+  slug = 'care-plan',
+): string {
+  const url = baseUrl ? `${baseUrl}/${slug}/` : `/${slug}/`;
   const lines = [
     `# ${ds.title} — รายชื่อหน่วยจัดบริการ`,
     '',
@@ -304,14 +324,33 @@ ${canonicalUrl ? `<meta property="og:url" content="${esc(canonicalUrl)}" />` : '
 </html>`;
 }
 
+export interface RenderCarePlanStaticOptions {
+  slug?: string;
+  pageTitle?: string;
+  showProvinceNav?: boolean;
+  extraSummaryHtml?: string;
+  subtitleText?: string;
+  detailsUrl?: string;
+}
+
 export function renderCarePlanStaticHtml(
   ds: CarePlanDataset,
   baseUrl: string,
   bingSiteAuth: string,
+  options: RenderCarePlanStaticOptions = {},
 ): string {
-  const canonicalUrl = baseUrl ? `${baseUrl}/care-plan/` : '';
+  const slug = options.slug || 'care-plan';
+  const isLtcPage = slug === 'ltc-care-plan';
+  const pageTitle = options.pageTitle || 'แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge';
+  const showProvinceNav = options.showProvinceNav ?? !isLtcPage;
+  const canonicalUrl = baseUrl ? `${baseUrl}/${slug}/` : '';
   const homeHref = baseUrl ? `${baseUrl}/` : '../';
   const faviconHref = baseUrl ? `${baseUrl}/favicon.svg` : '../favicon.svg';
+  const carePlanHref = baseUrl ? `${baseUrl}/care-plan/` : '../care-plan/';
+  const ltcCarePlanHref = baseUrl ? `${baseUrl}/ltc-care-plan/` : '../ltc-care-plan/';
+  const watchlistBaseHref = baseUrl ? `${baseUrl}/care-plan-watchlist/` : '../care-plan-watchlist/';
+  const detailsUrl = options.detailsUrl || '';
+  const hasFundModal = Boolean(detailsUrl);
   const maxFunds = Math.max(...ds.provinces.map((p) => p.totalFunds), 1);
 
   const jsonLd = {
@@ -319,7 +358,7 @@ export function renderCarePlanStaticHtml(
     '@graph': [
       {
         '@type': 'Dataset',
-        '@id': `${canonicalUrl || 'care-plan/'}#dataset`,
+        '@id': `${canonicalUrl || `${slug}/`}#dataset`,
         name: ds.title,
         description: `สรุปและค้นหาสถานะการจัดทำ Care Plan กองทุน LTC เขต 9 นครราชสีมา ข้อมูล ณ ${ds.asOf} (${ds.totals.funds} กองทุน, ${ds.totals.units} หน่วยจัดบริการ)`,
         url: canonicalUrl || undefined,
@@ -373,26 +412,56 @@ export function renderCarePlanStaticHtml(
     .map((a) => `<option value="${esc(a.name)}">${esc(a.name)} (${a.count})</option>`)
     .join('');
 
+  const hasTracking = ds.funds.some((f) => f.activeCpTotal !== undefined || Boolean(f.earliestEndDate));
+  const endDateCls = (iso?: string) => {
+    if (!iso) return 'muted';
+    if (iso <= '2026-12-31') return 'st-rose fw';
+    if (iso <= '2027-03-31') return 'st-amber fw';
+    return 'st-emerald fw';
+  };
+  const expiryGroupOf = (iso?: string): string => {
+    if (!iso) return '';
+    if (iso <= '2026-12-31') return 'dec2569';
+    if (iso <= '2027-03-31') return 'q1_2570';
+    return 'apr2570_plus';
+  };
+  const fundExpiryMap = new Map<string, string>();
+  const expiryCounts = { dec2569: 0, q1_2570: 0, apr2570_plus: 0 };
+  for (const f of ds.funds) {
+    const eg = expiryGroupOf(f.earliestEndDate);
+    fundExpiryMap.set(f.fundCode, eg);
+    if (eg === 'dec2569') expiryCounts.dec2569++;
+    else if (eg === 'q1_2570') expiryCounts.q1_2570++;
+    else if (eg === 'apr2570_plus') expiryCounts.apr2570_plus++;
+  }
   const fundRowsHtml = ds.funds
-    .map(
-      (f) => `<tr data-prov="${esc(f.province)}" data-dist="${esc(f.district)}" data-cat="${esc(f.statusCategory)}">
-        <td class="mono fw">${esc(f.fundCode)}</td>
+    .map((f) => {
+      const eg = fundExpiryMap.get(f.fundCode) || '';
+      const tailCols = hasTracking
+        ? `<td class="num mono">${(f.activeCp2569 ?? 0) > 0 ? (f.activeCp2569 ?? 0).toLocaleString() : '-'}</td>
+        <td class="num mono st-sky">${(f.activeCp2570 ?? 0) > 0 ? (f.activeCp2570 ?? 0).toLocaleString() : '-'}</td>
+        <td class="num mono fw">${(f.activeCpTotal ?? 0) > 0 ? (f.activeCpTotal ?? 0).toLocaleString() : '-'}</td>
+        <td class="small mono nowrap ${endDateCls(f.earliestEndDate)}" data-csv="${esc(formatThaiSlashDateBE(f.earliestEndDate) || f.earliestEndDate || '')}">${esc(formatThaiDateBE(f.earliestEndDate))}</td>`
+        : `<td class="small">${esc(f.cp2569 || '-')}</td>
+        <td class="small">${esc(f.cp2570 || '-')}</td>`;
+      return `<tr data-prov="${esc(f.province)}" data-dist="${esc(f.district)}" data-cat="${esc(f.statusCategory)}" data-expg="${esc(eg)}" data-fc="${esc(f.fundCode)}" data-fn="${esc(f.fundName)}" data-sub="${esc(f.subdistrict)}" data-st="${esc(f.status)}" data-a69="${f.activeCp2569 ?? 0}" data-a70="${f.activeCp2570 ?? 0}" data-at="${f.activeCpTotal ?? 0}" data-ee="${esc(f.earliestEndDate || '')}"${hasFundModal ? ' class="fund-click-row"' : ''}>
+        <td class="mono fw">${hasFundModal ? `<button type="button" class="link-btn mono fw" data-open-fund="${esc(f.fundCode)}">${esc(f.fundCode)}</button>` : esc(f.fundCode)}</td>
         <td>${esc(f.fundName)}</td>
         <td class="nowrap">${esc(f.province)} · ${esc(f.district)} · ${esc(f.subdistrict)}</td>
         <td class="${statusClass(f.statusCategory)} fw">${esc(shortLabel(f.statusCategory))}</td>
-        <td class="small">${esc(f.cp2569 || '-')}</td>
-        <td class="small">${esc(f.cp2570 || '-')}</td>
-      </tr>`,
-    )
+        ${tailCols}
+        ${hasFundModal ? `<td class="num"><button type="button" class="btn-detail" data-open-fund="${esc(f.fundCode)}">รายละเอียด</button></td>` : ''}
+      </tr>`;
+    })
     .join('\n');
 
   const unitRowsHtml = ds.units
     .map(
-      (u) => `<tr data-prov="${esc(u.province)}" data-dist="${esc(u.district)}" data-cat="${esc(u.statusCategory)}" data-aff="${esc(u.affiliation)}">
+      (u) => `<tr data-prov="${esc(u.province)}" data-dist="${esc(u.district)}" data-cat="${esc(u.statusCategory)}" data-aff="${esc(u.affiliation)}" data-expg="${esc(fundExpiryMap.get(u.fundCode) || '')}">
         <td class="mono fw">${esc(u.unitCode)}</td>
         <td>${esc(u.unitName)}</td>
         <td class="small nowrap">${esc(u.affiliation)}</td>
-        <td class="mono">${esc(u.fundCode)}</td>
+        <td class="mono">${hasFundModal ? `<button type="button" class="link-btn mono" data-open-fund="${esc(u.fundCode)}">${esc(u.fundCode)}</button>` : esc(u.fundCode)}</td>
         <td>${esc(u.fundName || '-')}</td>
         <td class="nowrap">${esc(u.province)} · ${esc(u.district)} · ${esc(u.subdistrict)}</td>
         <td class="${statusClass(u.statusCategory)} fw">${esc(shortLabel(u.statusCategory))}</td>
@@ -483,7 +552,7 @@ export function renderCarePlanStaticHtml(
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge</title>
+    <title>${esc(pageTitle)}</title>
     <link rel="icon" type="image/svg+xml" href="${esc(faviconHref)}" />
     <meta name="description" content="ติดตามสถานะการดำเนินการ Care Plan กองทุน LTC เขต 9 นครราชสีมา ข้อมูล ณ ${esc(ds.asOf)} (${ds.totals.funds} กองทุน, ${ds.totals.units} หน่วยจัดบริการ)" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
@@ -493,7 +562,7 @@ export function renderCarePlanStaticHtml(
     <meta property="og:site_name" content="NHSO9 Knowledge" />
     <meta property="og:locale" content="th_TH" />
     <meta property="og:type" content="article" />
-    <meta property="og:title" content="แดชบอร์ด Care Plan กองทุน LTC เขต 9 — NHSO9 Knowledge" />
+    <meta property="og:title" content="${esc(pageTitle)}" />
     <meta property="og:description" content="ข้อมูล ณ ${esc(ds.asOf)} · ${ds.totals.funds} กองทุน LTC · ${ds.totals.units} หน่วยจัดบริการ ใน 4 จังหวัด เขต 9 นครราชสีมา" />
     ${canonicalUrl ? `<meta property="og:url" content="${esc(canonicalUrl)}" />` : ''}
     <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
@@ -567,6 +636,15 @@ export function renderCarePlanStaticHtml(
       .grp-sep { width: 1px; height: 24px; background: #e7e5e4; display: inline-block; }
       .filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1.2fr 1fr auto; gap: 10px; padding: 14px 20px; background: #fafaf9; border-bottom: 1px solid #e7e5e4; }
       .filters input, .filters select { width: 100%; padding: 8px 10px; font-size: 13px; border: 1px solid #d6d3d1; border-radius: 7px; background: #fff; font-family: inherit; color: #1c1917; }
+      .expg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 11px 20px; background: #fff; border-bottom: 1px solid #e7e5e4; }
+      .expg-btn { padding: 6px 12px; font-size: 12px; font-weight: 600; border-radius: 7px; border: 1px solid #d6d3d1; background: #fff; color: #44403c; cursor: pointer; font-family: inherit; white-space: nowrap; }
+      .expg-btn.active-all { background: #1c1917; border-color: #1c1917; color: #fff; }
+      .expg-btn.dec { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+      .expg-btn.dec.active { background: #e11d48; border-color: #e11d48; color: #fff; }
+      .expg-btn.q1 { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+      .expg-btn.q1.active { background: #d97706; border-color: #d97706; color: #fff; }
+      .expg-btn.apr { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+      .expg-btn.apr.active { background: #059669; border-color: #059669; color: #fff; }
       .table-wrap { overflow-x: auto; }
       .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; border-top: 1px solid #e7e5e4; font-size: 12px; color: #57534e; }
       .js-on .hidden-by-js { display: none; }
@@ -592,16 +670,42 @@ export function renderCarePlanStaticHtml(
       .hot-btn:hover { background: #f5f5f4; }
       .hot-btn.selected { background: #eff6ff; color: #1e3a8a; }
       .hero-sub { white-space: nowrap; }
+      .fund-click-row { cursor: pointer; }
+      .fund-click-row:hover td { background: #eff6ff; }
+      .link-btn { border: 0; background: transparent; color: #1d4ed8; padding: 0; cursor: pointer; font-size: inherit; text-decoration: none; }
+      .link-btn:hover { color: #1e3a8a; text-decoration: underline; }
+      .btn-detail { border: 1px solid #d6d3d1; background: #f5f5f4; color: #1c1917; font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 6px; cursor: pointer; font-family: inherit; white-space: nowrap; }
+      .btn-detail:hover { background: #e7e5e4; }
+      .modal-backdrop { position: fixed; inset: 0; background: rgba(28,25,23,0.52); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100; }
+      .modal-backdrop.open { display: flex; }
+      .modal-card { background: #fff; border: 1px solid #e7e5e4; border-radius: 14px; width: 100%; max-width: 1024px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.22); }
+      .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #e7e5e4; background: #fafaf9; }
+      .modal-body { overflow-y: auto; padding: 18px 20px; display: grid; gap: 16px; }
+      .modal-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid #e7e5e4; background: #fafaf9; }
+      .modal-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+      .mkpi { background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 10px; padding: 11px 13px; }
+      .mkpi.em { background: #ecfdf5; border-color: #a7f3d0; }
+      .mkpi-val { font-size: 22px; font-weight: 700; margin: 2px 0; }
+      .yr-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .yr-btn { padding: 5px 11px; font-size: 12px; font-weight: 600; border-radius: 7px; border: 1px solid #d6d3d1; background: #fff; color: #44403c; cursor: pointer; font-family: inherit; white-space: nowrap; }
+      .yr-btn.active { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+      .yr-btn.active-all { background: #1c1917; border-color: #1c1917; color: #fff; }
+      .pill { display: inline-block; padding: 2px 7px; font-size: 11px; font-weight: 600; border-radius: 5px; border: 1px solid #e7e5e4; white-space: nowrap; }
+      .pill-em { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+      .pill-sky { background: #f0f9ff; color: #075985; border-color: #bae6fd; }
+      .pill-amb { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+      .pill-rose { background: #fff1f2; color: #9f1239; border-color: #fecdd3; }
+      .alert-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 8px; padding: 8px 12px; font-size: 12px; }
       footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 36px; font-size: 12px; color: #57534e; }
       footer a { color: #1d4ed8; text-decoration: none; }
       @media (max-width: 960px) {
         .hero-sub { white-space: normal; }
-        .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .kpi-grid, .modal-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .two-col, .map-grid { grid-template-columns: 1fr; }
         .filters { grid-template-columns: 1fr 1fr; }
       }
       @media (max-width: 560px) {
-        .kpi-grid, .filters { grid-template-columns: 1fr; }
+        .kpi-grid, .filters, .modal-kpi { grid-template-columns: 1fr; }
         .wrap, .topbar-in, footer { padding-left: 14px; padding-right: 14px; }
       }
     </style>
@@ -612,7 +716,8 @@ export function renderCarePlanStaticHtml(
         <a class="brand" href="${esc(homeHref)}">NHSO9 Knowledge</a>
         <nav class="topnav" aria-label="เมนูหลัก">
           <a href="${esc(homeHref)}">คลังความรู้</a>
-          <a href="${esc(canonicalUrl || './')}" class="active">Care Plan เขต 9</a>
+          <a href="${esc(carePlanHref)}"${!isLtcPage ? ' class="active"' : ''}>Care Plan เขต 9</a>
+          <a href="${esc(ltcCarePlanHref)}"${isLtcPage ? ' class="active"' : ''}>LTC Care Plan เขต 9</a>
           <a href="${esc(baseUrl ? `${baseUrl}/care-plan-watchlist/` : '../care-plan-watchlist/')}">บัญชีเร่งรัด (Watchlist)</a>
         </nav>
       </div>
@@ -624,10 +729,11 @@ export function renderCarePlanStaticHtml(
           <p class="kicker">สปสช. เขต 9 นครราชสีมา · ข้อมูล ณ ${esc(ds.asOf)}</p>
           <h1>${esc(ds.title)}</h1>
           <p class="muted" style="font-size:14px;margin:0;white-space:normal">
-            <span class="hero-sub">ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${ds.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${ds.totals.units.toLocaleString()} หน่วยจัดบริการ)</span>
+            <span class="hero-sub">${esc(options.subtitleText || `ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${ds.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${ds.totals.units.toLocaleString()} หน่วยจัดบริการ)`)}</span>
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${isLtcPage ? `<a class="btn" href="${esc(carePlanHref)}">ดูข้อมูลเดิม (06 ธ.ค. 69)</a>` : ''}
           <a class="btn" style="background:#dc2626;border-color:#dc2626;color:#fff" href="${esc(baseUrl ? `${baseUrl}/care-plan-watchlist/` : '../care-plan-watchlist/')}">บัญชีเร่งรัด (Watchlist)</a>
           <button type="button" class="btn btn-primary" id="btnExportCsv">ส่งออก CSV</button>
         </div>
@@ -656,14 +762,20 @@ export function renderCarePlanStaticHtml(
         </div>
       </section>
 
-      <nav class="card" aria-label="ดูข้อมูล Care Plan แยกรายจังหวัด" style="padding:12px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;font-size:13px">
+      ${options.extraSummaryHtml || ''}
+
+      ${
+        showProvinceNav
+          ? `<nav class="card" aria-label="ดูข้อมูล Care Plan แยกรายจังหวัด" style="padding:12px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;font-size:13px">
         <strong style="color:#44403c">ตารางข้อมูลแยกรายจังหวัด:</strong>
         ${CARE_PLAN_PROVINCE_PAGES.map((p) => {
           const ps = ds.provinces.find((x) => x.province === p.province);
           const href = baseUrl ? `${baseUrl}/${p.slug}/` : `../${p.slug}/`;
           return `<a href="${esc(href)}" style="color:#1d4ed8;text-decoration:none;font-weight:500">จ.${esc(p.province)}${ps ? ` (${ps.totalFunds} กองทุน)` : ''}</a>`;
         }).join('\n        ')}
-      </nav>
+      </nav>`
+          : ''
+      }
 
       <section class="card" aria-label="แผนที่สถานะ Care Plan รายพื้นที่">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
@@ -756,11 +868,22 @@ export function renderCarePlanStaticHtml(
           <select id="affSelect" aria-label="สังกัด" style="display:none"><option value="">ทุกสังกัด</option>${affOptions}</select>
           <button type="button" class="btn" id="btnReset">ล้าง</button>
         </div>
+        ${
+          hasTracking
+            ? `<div class="expg-bar" role="group" aria-label="กรองตามกลุ่มวันสิ้นสุดข้อตกลงเร็วที่สุด">
+          <span class="muted fw" style="margin-right:4px">วันสิ้นสุดข้อตกลงเร็วที่สุด:</span>
+          <button type="button" class="expg-btn active-all" data-expg="">ทั้งหมด</button>
+          <button type="button" class="expg-btn dec" data-expg="dec2569">สิ้นสุดภายใน ธ.ค. 2569 (${expiryCounts.dec2569})</button>
+          <button type="button" class="expg-btn q1" data-expg="q1_2570">ม.ค.–มี.ค. 2570 (${expiryCounts.q1_2570})</button>
+          <button type="button" class="expg-btn apr" data-expg="apr2570_plus">เม.ย. 2570 เป็นต้นไป (${expiryCounts.apr2570_plus})</button>
+        </div>`
+            : ''
+        }
 
         <div id="panelFunds">
           <div class="table-wrap">
             <table id="fundsTable" aria-label="รายชื่อกองทุน LTC เขต 9">
-              <thead><tr><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ / ตำบล</th><th scope="col">สรุปการดำเนินการ</th><th scope="col">CP ปี 2569</th><th scope="col">CP ปี 2570</th></tr></thead>
+              <thead><tr><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ / ตำบล</th><th scope="col">สรุปการดำเนินการ</th>${hasTracking ? '<th scope="col" class="num">CP 2569 (ใช้งาน)</th><th scope="col" class="num">CP 2570 (ใช้งาน)</th><th scope="col" class="num">รวม CP</th><th scope="col">สิ้นสุดข้อตกลงเร็วที่สุด</th>' : '<th scope="col">CP ปี 2569</th><th scope="col">CP ปี 2570</th>'}${hasFundModal ? '<th scope="col" class="num">ดูข้อมูล</th>' : ''}</tr></thead>
               <tbody>${fundRowsHtml}</tbody>
             </table>
           </div>
@@ -782,12 +905,39 @@ export function renderCarePlanStaticHtml(
     <footer>
       <a href="${esc(homeHref)}">กลับหน้าหลัก NHSO9 Knowledge</a> · <a href="${esc(baseUrl ? `${baseUrl}/sitemap.xml` : '../sitemap.xml')}">sitemap.xml</a>
     </footer>
+    ${
+      hasFundModal
+        ? `<div class="modal-backdrop" id="fundModal" role="dialog" aria-modal="true" aria-labelledby="fmTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px">
+              <span id="fmCode" class="mono fw" style="background:#1c1917;color:#fff;padding:2px 8px;border-radius:6px;font-size:12px"></span>
+              <span id="fmBadge" class="pill"></span>
+            </div>
+            <h2 id="fmTitle" style="font-size:18px;margin:0"></h2>
+            <p id="fmSub" class="muted" style="margin:3px 0 0"></p>
+          </div>
+          <button type="button" class="btn" id="fmClose" style="padding:5px 10px" aria-label="ปิด">✕</button>
+        </div>
+        <div class="modal-body" id="fmBody"></div>
+        <div class="modal-foot">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a id="fmWl" class="btn" style="background:#dc2626;border-color:#dc2626;color:#fff;font-size:12px" href="${esc(watchlistBaseHref)}">บันทึกเร่งรัด (Watchlist)</a>
+            <button type="button" id="fmCsv" class="btn" style="background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;font-size:12px;display:none">ส่งออก CSV กองทุนนี้</button>
+          </div>
+          <button type="button" class="btn" id="fmCloseBtn" style="font-size:12px">ปิดหน้าต่าง</button>
+        </div>
+      </div>
+    </div>`
+        : ''
+    }
 
     <script>
       (function () {
         document.documentElement.classList.add('js-on');
         var PAGE = 50;
-        var state = { tab: 'funds', q: '', prov: '', dist: '', cat: '', aff: '', page: 1 };
+        var state = { tab: 'funds', q: '', prov: '', dist: '', cat: '', expg: '', aff: '', page: 1 };
         var fundRows = Array.prototype.slice.call(document.querySelectorAll('#fundsTable tbody tr'));
         var unitRows = Array.prototype.slice.call(document.querySelectorAll('#unitsTable tbody tr'));
         var fundTexts = fundRows.map(function (r) { return r.textContent.toLowerCase(); });
@@ -850,6 +1000,7 @@ export function renderCarePlanStaticHtml(
             if (state.prov && r.dataset.prov !== state.prov) continue;
             if (state.dist && r.dataset.dist !== state.dist) continue;
             if (state.cat && r.dataset.cat !== state.cat) continue;
+            if (state.expg && r.dataset.expg !== state.expg) continue;
             if (isUnits && state.aff && r.dataset.aff !== state.aff) continue;
             if (q && texts[i].indexOf(q) === -1) continue;
             matched.push(r);
@@ -860,6 +1011,11 @@ export function renderCarePlanStaticHtml(
         function render() {
           Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (t) {
             t.classList.toggle('active', t.getAttribute('data-tab') === state.tab);
+          });
+          Array.prototype.forEach.call(document.querySelectorAll('[data-expg]'), function (b) {
+            var val = b.getAttribute('data-expg');
+            if (val === '') b.classList.toggle('active-all', state.expg === '');
+            else b.classList.toggle('active', state.expg === val);
           });
           Array.prototype.forEach.call(document.querySelectorAll('.prov-btn'), function (b) {
             b.classList.toggle('active', state.prov && b.getAttribute('data-prov') === state.prov);
@@ -918,8 +1074,16 @@ export function renderCarePlanStaticHtml(
         distSelect.addEventListener('change', function () { state.dist = distSelect.value; state.page = 1; render(); renderMap(); });
         catSelect.addEventListener('change', function () { state.cat = catSelect.value; state.page = 1; render(); });
         affSelect.addEventListener('change', function () { state.aff = affSelect.value; state.page = 1; render(); });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-expg]'), function (b) {
+          b.addEventListener('click', function () {
+            var val = b.getAttribute('data-expg');
+            state.expg = val && state.expg === val ? '' : val;
+            state.page = 1;
+            render();
+          });
+        });
         btnReset.addEventListener('click', function () {
-          state.q = ''; state.prov = ''; state.dist = ''; state.cat = ''; state.aff = ''; state.page = 1;
+          state.q = ''; state.prov = ''; state.dist = ''; state.cat = ''; state.expg = ''; state.aff = ''; state.page = 1;
           qInput.value = ''; provSelect.value = ''; catSelect.value = ''; affSelect.value = '';
           populateDistricts(); render(); renderMap();
         });
@@ -928,21 +1092,24 @@ export function renderCarePlanStaticHtml(
           var matched = getFiltered(isUnits);
           var headers = isUnits
             ? ['รหัสหน่วยจัดบริการ', 'ชื่อหน่วยบริการ', 'สังกัด', 'รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ']
-            : ['รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ', 'CP ปี2569', 'CP ปี2570'];
+            : ${hasTracking ? `['รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ', 'CP 2569 (ยังไม่สิ้นสุด)', 'CP 2570 (ยังไม่สิ้นสุด)', 'รวม CP ที่ใช้งาน', 'วันที่สิ้นสุดข้อตกลงเร็วที่สุด']` : `['รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ', 'CP ปี2569', 'CP ปี2570']`};
           var csvCell = function (v) { var s = String(v || '').trim(); return (s.indexOf(',') !== -1 || s.indexOf('"') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s; };
           var lines = [headers.map(csvCell).join(',')];
           matched.forEach(function (r) {
-            var cells = Array.prototype.map.call(r.children, function (td, idx) {
-              var txt = td.textContent.trim();
-              if (isUnits && idx === 0) return '="' + txt.replace(/"/g, '""') + '"';
-              return csvCell(txt);
-            });
+            var cells = [];
+            for (var c = 0; c < r.children.length; c++) {
+              if (!isUnits && ${hasFundModal ? 'true' : 'false'} && c === r.children.length - 1) continue;
+              var td = r.children[c];
+              var txt = (td.getAttribute('data-csv') || td.textContent).trim();
+              if (isUnits && c === 0) cells.push('="' + txt.replace(/"/g, '""') + '"');
+              else cells.push(csvCell(txt));
+            }
             lines.push(cells.join(','));
           });
           var blob = new Blob(['\\uFEFF' + lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
           var a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = isUnits ? 'care-plan-ltc-units.csv' : 'care-plan-ltc-funds.csv';
+          a.download = isUnits ? '${slug}-units.csv' : '${slug}-funds.csv';
           a.click();
           URL.revokeObjectURL(a.href);
         });
@@ -1077,6 +1244,199 @@ export function renderCarePlanStaticHtml(
         populateDistricts();
         render();
         renderMap();
+        ${
+          hasFundModal
+            ? `
+        var DETAILS_URL = ${JSON.stringify(detailsUrl)};
+        var WL_BASE = ${JSON.stringify(watchlistBaseHref)};
+        var AS_OF_TH = ${JSON.stringify(ds.asOf)};
+        var TH_MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+        var fundDetailsCache = null;
+        var currentModalFund = null;
+        var currentModalYear = 'all';
+        var fmEl = document.getElementById('fundModal');
+        var fmCode = document.getElementById('fmCode');
+        var fmBadge = document.getElementById('fmBadge');
+        var fmTitle = document.getElementById('fmTitle');
+        var fmSub = document.getElementById('fmSub');
+        var fmBody = document.getElementById('fmBody');
+        var fmWl = document.getElementById('fmWl');
+        var fmCsv = document.getElementById('fmCsv');
+        var fundMetaMap = {};
+        fundRows.forEach(function (tr) {
+          fundMetaMap[tr.dataset.fc] = {
+            fundCode: tr.dataset.fc,
+            fundName: tr.dataset.fn,
+            province: tr.dataset.prov,
+            district: tr.dataset.dist,
+            subdistrict: tr.dataset.sub,
+            cat: tr.dataset.cat,
+            status: tr.dataset.st,
+            a69: Number(tr.dataset.a69 || 0),
+            a70: Number(tr.dataset.a70 || 0),
+            at: Number(tr.dataset.at || 0),
+            ee: tr.dataset.ee || ''
+          };
+        });
+        function fmtThDate(iso) {
+          if (!iso) return '-';
+          var p = iso.split('-');
+          if (p.length !== 3) return iso;
+          var m = parseInt(p[1], 10);
+          return parseInt(p[2], 10) + ' ' + (TH_MONTHS[m - 1] || p[1]) + ' ' + (parseInt(p[0], 10) + 543);
+        }
+        function fmtSlashDate(iso) {
+          if (!iso) return '';
+          var p = iso.split('-');
+          if (p.length !== 3) return iso;
+          return p[2] + '/' + p[1] + '/' + (parseInt(p[0], 10) + 543);
+        }
+        function escHtml(s) {
+          return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+        function catBadge(cat) {
+          if (cat === 'approved_2570') return { l: 'อนุมัติ CP ปี 2570', c: 'pill pill-sky' };
+          if (cat === 'approved_2569') return { l: 'อนุมัติ CP ปี 2569', c: 'pill pill-em' };
+          if (cat === 'ending_2569') return { l: 'CP ปี 2568 (สิ้นสุด 2569)', c: 'pill pill-amb' };
+          if (cat === 'inactive_continuous') return { l: 'ขาดดำเนินการต่อเนื่อง', c: 'pill pill-amb' };
+          if (cat === 'inactive_2568_2570') return { l: 'ขาดดำเนินการ 2568–2570', c: 'pill pill-rose' };
+          return { l: 'อื่น ๆ', c: 'pill' };
+        }
+        function renderModalBody() {
+          if (!currentModalFund || !fundDetailsCache) return;
+          var f = currentModalFund;
+          var cutoff = fundDetailsCache.c || '2026-12-27';
+          var recs = (fundDetailsCache.f && fundDetailsCache.f[f.fundCode]) || [];
+          var uMap = fundDetailsCache.u || {};
+          var totalCases = 0, waitCases = 0, hasAnom = false;
+          var unitSet = {}, yrMap = {};
+          recs.forEach(function (r) {
+            var y = r[0], uc = r[1], ed = r[3], st = r[4], cnt = r[5], anom = r[6] === 1;
+            totalCases += cnt;
+            unitSet[uc] = true;
+            if (st === 'WAIT') waitCases += cnt;
+            if (anom) hasAnom = true;
+            if (!yrMap[y]) yrMap[y] = { y: y, ag: 0, ap: 0, wt: 0, act: 0, tot: 0, units: {} };
+            yrMap[y].tot += cnt;
+            yrMap[y].units[uc] = true;
+            if (st === 'AGREEMENT') yrMap[y].ag += cnt;
+            else if (st === 'APPROVE') yrMap[y].ap += cnt;
+            else if (st === 'WAIT') yrMap[y].wt += cnt;
+            if (st !== 'WAIT' && !anom && ed >= cutoff) yrMap[y].act += cnt;
+          });
+          var yrs = Object.keys(yrMap).map(Number).sort(function (a, b) { return b - a; });
+          var yrRange = yrs.length === 0 ? '-' : (yrs.length === 1 ? 'ปี ' + (yrs[0] + 543) : 'ปี ' + (yrs[yrs.length - 1] + 543) + '–' + (yrs[0] + 543) + ' (' + yrs.length + ' ปี)');
+          var eeCls = !f.ee ? 'muted' : (f.ee <= '2026-12-31' ? 'st-rose' : (f.ee <= '2027-03-31' ? 'st-amber' : 'st-emerald'));
+          fmCsv.style.display = recs.length > 0 ? 'inline-flex' : 'none';
+          var html = '<div class="modal-kpi">' +
+            '<div class="mkpi"><div class="muted">รวม Care Plan ทุกปี</div><div class="mkpi-val mono">' + totalCases.toLocaleString() + '</div><div class="muted">' + escHtml(yrRange) + '</div></div>' +
+            '<div class="mkpi"><div class="muted">หน่วยจัดบริการ</div><div class="mkpi-val mono">' + Object.keys(unitSet).length.toLocaleString() + '</div><div class="muted">' + recs.length.toLocaleString() + ' รายการข้อตกลง</div></div>' +
+            '<div class="mkpi em"><div class="muted st-emerald fw">CP ใช้งาน (2569–2570)</div><div class="mkpi-val mono">' + f.at.toLocaleString() + '</div><div class="muted">2569: ' + f.a69.toLocaleString() + ' · 2570: ' + f.a70.toLocaleString() + '</div></div>' +
+            '<div class="mkpi"><div class="muted">สิ้นสุดข้อตกลงเร็วที่สุด</div><div class="mkpi-val mono ' + eeCls + '" style="font-size:17px;margin-top:6px">' + escHtml(fmtThDate(f.ee)) + '</div><div class="muted">' + (f.ee ? 'เฉพาะข้อตกลงปี 2569–2570' : 'ไม่มีข้อตกลงที่ยังไม่สิ้นสุด') + '</div></div>' +
+            '</div>';
+          if (recs.length === 0) {
+            html += '<div style="background:#fafaf9;border:1px solid #e7e5e4;border-radius:10px;padding:28px;text-align:center"><strong>ไม่พบข้อมูลการจัดทำ Care Plan ในไฟล์ข้อมูลดิบ (ปี 2566–2570)</strong><p class="muted" style="margin:6px 0 0">กองทุนนี้อยู่ในฐานข้อมูลเดิม (' + escHtml(f.status) + ')</p></div>';
+            fmBody.innerHTML = html;
+            return;
+          }
+          if (waitCases > 0) html += '<div class="alert-box">มี Care Plan สถานะ WAIT (รอพิจารณา) รวม ' + waitCases.toLocaleString() + ' ราย — ไม่ถูกนำมานับรวมในยอด CP ที่อนุมัติแล้ว</div>';
+          if (hasAnom) html += '<div class="alert-box">พบรายการที่วันที่สิ้นสุดก่อนวันที่เริ่มต้นในไฟล์ดิบ ระบบแสดงไว้เพื่อตรวจสอบและไม่นำไปคำนวณวันสิ้นสุดข้อตกลง</div>';
+          html += '<div class="yr-tabs"><span class="muted fw" style="margin-right:4px">เลือกปีที่มีข้อมูล:</span>' +
+            '<button type="button" class="yr-btn' + (currentModalYear === 'all' ? ' active-all' : '') + '" data-myr="all">ทุกปี (' + totalCases.toLocaleString() + ')</button>' +
+            yrs.map(function (y) {
+              return '<button type="button" class="yr-btn' + (currentModalYear === y ? ' active' : '') + '" data-myr="' + y + '">ปี ' + (y + 543) + ' (' + yrMap[y].tot.toLocaleString() + ')</button>';
+            }).join('') + '</div>';
+          if (currentModalYear === 'all') {
+            html += '<div><div class="fw" style="font-size:12px;margin-bottom:6px">สรุปจำนวน Care Plan แยกรายปี (คลิกแถวเพื่อดูเฉพาะปีนั้น)</div><div class="table-wrap" style="border:1px solid #e7e5e4;border-radius:10px"><table><thead><tr><th>ปี (พ.ศ.)</th><th class="num">หน่วย</th><th class="num">AGREEMENT</th><th class="num">APPROVE</th><th class="num">WAIT</th><th class="num">ยังไม่สิ้นสุด</th><th class="num">รวม CP</th></tr></thead><tbody>' +
+              yrs.map(function (y) {
+                var o = yrMap[y];
+                return '<tr data-myr="' + y + '" style="cursor:pointer"><td class="fw" style="color:#1d4ed8">ปี ' + (y + 543) + '</td><td class="num mono">' + Object.keys(o.units).length + '</td><td class="num mono st-sky">' + (o.ag || '-') + '</td><td class="num mono st-emerald">' + (o.ap || '-') + '</td><td class="num mono st-amber">' + (o.wt || '-') + '</td><td class="num mono st-emerald fw">' + (o.act || '-') + '</td><td class="num mono fw">' + o.tot.toLocaleString() + '</td></tr>';
+              }).join('') + '</tbody></table></div></div>';
+          }
+          var filtered = currentModalYear === 'all' ? recs : recs.filter(function (r) { return r[0] === currentModalYear; });
+          var sumShown = filtered.reduce(function (s, r) { return s + r[5]; }, 0);
+          html += '<div><div class="fw" style="font-size:12px;margin-bottom:6px">รายละเอียดข้อตกลง Care Plan ' + (currentModalYear === 'all' ? 'ทุกปีที่มีข้อมูล' : 'ปี ' + (currentModalYear + 543)) + ' (' + filtered.length.toLocaleString() + ' รายการ)</div>' +
+            '<div class="table-wrap" style="border:1px solid #e7e5e4;border-radius:10px"><table><thead><tr><th>ปี</th><th>หน่วยจัดบริการ</th><th>วันเริ่มต้น</th><th>วันสิ้นสุด</th><th>สถานะข้อตกลง</th><th class="num">จำนวน CP</th><th>สถานะติดตาม</th></tr></thead><tbody>' +
+            filtered.map(function (r) {
+              var u = uMap[r[1]];
+              var anom = r[6] === 1;
+              var ed = r[3] || '';
+              var edCls = anom ? 'st-amber fw' : (!ed ? 'muted' : (ed < cutoff ? 'muted' : (ed <= '2026-12-31' ? 'st-rose fw' : (ed <= '2027-03-31' ? 'st-amber fw' : 'st-emerald fw'))));
+              var stPill = r[4] === 'APPROVE' ? '<span class="pill pill-em">APPROVE</span>' : (r[4] === 'AGREEMENT' ? '<span class="pill pill-sky">AGREEMENT</span>' : '<span class="pill pill-amb">' + escHtml(r[4]) + '</span>');
+              var trk = anom ? '<span class="pill pill-amb">วันที่ผิดปกติ</span>' : (r[4] === 'WAIT' ? '<span class="pill pill-amb">รอพิจารณา</span>' : (ed >= cutoff ? (ed <= '2026-12-31' ? '<span class="pill pill-rose">ใกล้สิ้นสุด</span>' : (ed <= '2027-03-31' ? '<span class="pill pill-amb">สิ้นสุด ม.ค.–มี.ค. 70</span>' : '<span class="pill pill-em">ยังไม่สิ้นสุด</span>')) : '<span class="muted">สิ้นสุดแล้ว</span>'));
+              return '<tr><td class="mono fw nowrap">' + (r[0] + 543) + '</td><td><span class="mono fw">' + escHtml(r[1]) + '</span> ' + escHtml(u ? u[0] : 'ไม่พบชื่อในไฟล์เดิม (รหัส ' + r[1] + ')') + (u && u[1] ? '<span class="sub">' + escHtml(u[1]) + '</span>' : '') + '</td><td class="mono nowrap">' + escHtml(fmtThDate(r[2])) + '</td><td class="mono nowrap ' + edCls + '">' + escHtml(fmtThDate(ed)) + '</td><td class="nowrap">' + stPill + '</td><td class="num mono fw">' + r[5].toLocaleString() + '</td><td class="nowrap">' + trk + '</td></tr>';
+            }).join('') +
+            '</tbody><tfoot><tr style="background:#fafaf9"><td colspan="5" class="num fw">รวม' + (currentModalYear === 'all' ? 'ทุกปี' : 'ปี ' + (currentModalYear + 543)) + '</td><td class="num mono fw">' + sumShown.toLocaleString() + '</td><td class="muted">ราย</td></tr></tfoot></table></div></div>';
+          fmBody.innerHTML = html;
+          Array.prototype.forEach.call(fmBody.querySelectorAll('[data-myr]'), function (el) {
+            el.addEventListener('click', function () {
+              var v = el.getAttribute('data-myr');
+              currentModalYear = v === 'all' ? 'all' : (currentModalYear === Number(v) ? 'all' : Number(v));
+              renderModalBody();
+            });
+          });
+        }
+        function closeFundModal() {
+          fmEl.classList.remove('open');
+          document.body.style.overflow = '';
+          currentModalFund = null;
+        }
+        function openFundModal(code) {
+          var f = fundMetaMap[code];
+          if (!f) return;
+          currentModalFund = f;
+          currentModalYear = 'all';
+          var b = catBadge(f.cat);
+          fmCode.textContent = f.fundCode;
+          fmBadge.className = b.c;
+          fmBadge.textContent = b.l;
+          fmTitle.textContent = f.fundName;
+          fmSub.textContent = 'จังหวัด' + f.province + ' · อำเภอ' + f.district + ' · ตำบล' + f.subdistrict + ' · ข้อมูล ณ ' + AS_OF_TH;
+          fmWl.href = WL_BASE + '?fund=' + encodeURIComponent(f.fundCode);
+          fmCsv.style.display = 'none';
+          fmEl.classList.add('open');
+          document.body.style.overflow = 'hidden';
+          if (fundDetailsCache) { renderModalBody(); return; }
+          fmBody.innerHTML = '<div style="padding:36px;text-align:center" class="muted">กำลังโหลดรายละเอียด Care Plan ทุกปี...</div>';
+          fetch(DETAILS_URL)
+            .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+            .then(function (json) { fundDetailsCache = json; if (currentModalFund) renderModalBody(); })
+            .catch(function (err) {
+              fmBody.innerHTML = '<div style="padding:32px;text-align:center;color:#be123c">ไม่สามารถโหลดรายละเอียดรายกองทุนได้ (' + escHtml(err.message || err) + ')</div>';
+            });
+        }
+        document.getElementById('fmClose').addEventListener('click', closeFundModal);
+        document.getElementById('fmCloseBtn').addEventListener('click', closeFundModal);
+        fmEl.addEventListener('click', function (e) { if (e.target === fmEl) closeFundModal(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fmEl.classList.contains('open')) closeFundModal(); });
+        fmCsv.addEventListener('click', function () {
+          if (!currentModalFund || !fundDetailsCache) return;
+          var f = currentModalFund, uMap = fundDetailsCache.u || {}, cutoff = fundDetailsCache.c || '2026-12-27';
+          var recs = (fundDetailsCache.f && fundDetailsCache.f[f.fundCode]) || [];
+          var q = function (v) { var s = String(v || ''); return (s.indexOf(',') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\\n') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+          var lines = [['รหัสกองทุน','ชื่อกองทุน','จังหวัด','อำเภอ','ตำบล','ปี (พ.ศ.)','รหัสหน่วย','ชื่อหน่วยบริการ','สังกัด','วันที่เริ่มต้น','วันที่สิ้นสุด','สถานะข้อตกลง','จำนวน Care Plan','สถานะติดตาม'].map(q).join(',')];
+          recs.forEach(function (r) {
+            var u = uMap[r[1]];
+            var trk = r[6] === 1 ? 'วันที่สิ้นสุดก่อนวันเริ่มต้น' : (r[4] === 'WAIT' ? 'รอพิจารณา (WAIT)' : (r[3] >= cutoff ? 'ยังไม่สิ้นสุดข้อตกลง' : 'สิ้นสุดแล้ว'));
+            lines.push([f.fundCode, f.fundName, f.province, f.district, f.subdistrict, r[0] + 543, '="' + r[1] + '"', u ? u[0] : 'ไม่พบชื่อในไฟล์เดิม (รหัส ' + r[1] + ')', u ? u[1] : 'ยังไม่ระบุสังกัด', fmtSlashDate(r[2]), fmtSlashDate(r[3]), r[4], r[5], trk].map(q).join(','));
+          });
+          var blob = new Blob(['\\uFEFF' + lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'ltc-care-plan-' + f.fundCode + '-all-years.csv';
+          a.click();
+          URL.revokeObjectURL(a.href);
+        });
+        document.getElementById('fundsTable').addEventListener('click', function (e) {
+          var tr = e.target.closest('tr[data-fc]');
+          if (tr) openFundModal(tr.dataset.fc);
+        });
+        document.getElementById('unitsTable').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-open-fund]');
+          if (btn) openFundModal(btn.getAttribute('data-open-fund'));
+        });`
+            : ''
+        }
       })();
     </script>
   </body>

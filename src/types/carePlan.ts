@@ -17,6 +17,10 @@ export interface CarePlanFundRow {
   cp2570: string;
   cp2569: string;
   cp2568: string;
+  activeCp2569?: number;
+  activeCp2570?: number;
+  activeCpTotal?: number;
+  earliestEndDate?: string;
 }
 
 export interface CarePlanUnitRow {
@@ -71,6 +75,9 @@ export interface CarePlanDataset {
     inactive2568_2570: number;
     inactiveTotal: number;
     inactiveRatePct: number;
+    activeCp2569?: number;
+    activeCp2570?: number;
+    activeCpTotal?: number;
   };
   provinces: ProvinceSummary[];
   statuses: StatusSummary[];
@@ -78,3 +85,29 @@ export interface CarePlanDataset {
   funds: CarePlanFundRow[];
   units: CarePlanUnitRow[];
 }
+
+export interface CarePlanAgreementRecord {
+  /** ปีเริ่มต้นข้อตกลง ค.ศ. (2023–2027, ตรงกับ พ.ศ. 2566–2570) */
+  year: number;
+  /** รหัสหน่วยจัดบริการ */
+  unitCode: string;
+  /** วันที่เริ่มต้นข้อตกลง ISO (YYYY-MM-DD) */
+  startDate: string;
+  /** วันที่สิ้นสุดข้อตกลง ISO (YYYY-MM-DD) */
+  endDate: string;
+  /** สถานะข้อตกลง: AGREEMENT | APPROVE | WAIT */
+  status: string;
+  /** จำนวน Care Plan */
+  cases: number;
+  /** true หากวันที่สิ้นสุด < วันที่เริ่มต้น (ข้อมูลผิดปกติในไฟล์ดิบ) */
+  dateAnomaly?: boolean;
+}
+
+export interface CarePlanFundDetailsData {
+  cutoffIso: string;
+  /** รหัสหน่วยจัดบริการ -> ชื่อและสังกัด (mapping จากไฟล์เดิม) */
+  unitNames: Record<string, { name: string; affiliation: string }>;
+  /** รายการข้อตกลง Care Plan ทุกปี แยกตามรหัสกองทุน */
+  byFund: Record<string, CarePlanAgreementRecord[]>;
+}
+
