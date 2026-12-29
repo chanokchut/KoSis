@@ -945,7 +945,7 @@ export function CarePlanDashboardView({
                     <tr className="bg-stone-50 border-b border-stone-200 text-xs text-stone-600">
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">รหัสกองทุน</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3">ชื่อกองทุน</th>
-                      <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">จังหวัด / อำเภอ / ตำบล</th>
+                      <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">จังหวัด / อำเภอ</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3">สรุปการดำเนินการ</th>
                       {hasTrackingMetrics ? (
                         <>
@@ -1012,7 +1012,7 @@ export function CarePlanDashboardView({
                             </td>
                             <td className="px-4 py-2.5 text-stone-800">{f.fundName}</td>
                             <td className="px-4 py-2.5 text-stone-600 whitespace-nowrap">
-                              {f.province} · {f.district} · {f.subdistrict}
+                              {f.province} · {f.district}
                             </td>
                             <td className={`px-4 py-2.5 font-medium ${style.text}`}>{style.short}</td>
                             {hasTrackingMetrics ? (
@@ -1091,7 +1091,7 @@ export function CarePlanDashboardView({
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">สังกัด</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">รหัสกองทุน</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3">ชื่อกองทุน</th>
-                      <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">จังหวัด / อำเภอ / ตำบล</th>
+                      <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">จังหวัด / อำเภอ</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3">สถานะกองทุน</th>
                     </tr>
                   </thead>
@@ -1148,7 +1148,7 @@ export function CarePlanDashboardView({
                             </td>
                             <td className="px-4 py-2.5 text-stone-700">{u.fundName || '-'}</td>
                             <td className="px-4 py-2.5 text-stone-600 whitespace-nowrap">
-                              {u.province} · {u.district} · {u.subdistrict}
+                              {u.province} · {u.district}
                             </td>
                             <td className={`px-4 py-2.5 font-medium ${style.text}`}>{style.short}</td>
                           </tr>

@@ -466,8 +466,8 @@ export function CarePlanFundDetailModal({
                           <tr className="bg-sky-50/60 border-b border-sky-100 text-stone-600">
                             <th scope="col" className="text-left font-medium px-2.5 py-1.5">หน่วยสำรวจ</th>
                             <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ทั้งหมด</th>
-                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ได้รับบริการCP</th>
-                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ยังไม่มีCP</th>
+                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ได้รับบริการตาม CP</th>
+                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ยังไม่ได้จัดทำ CP</th>
                             <th scope="col" className="text-right font-medium px-2.5 py-1.5 whitespace-nowrap">%</th>
                           </tr>
                         </thead>
@@ -643,7 +643,7 @@ export function CarePlanFundDetailModal({
                             <th scope="col" className="text-left font-semibold px-3 py-2.5 whitespace-nowrap">วันที่สิ้นสุด</th>
                             <th scope="col" className="text-left font-semibold px-3 py-2.5 whitespace-nowrap">สถานะข้อตกลง</th>
                             <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">จำนวน CP</th>
-                            <th scope="col" className="text-left font-semibold px-3 py-2.5 whitespace-nowrap">สถานะติดตาม</th>
+                            <th scope="col" className="text-left font-semibold px-3 py-2.5 whitespace-nowrap">สถานะ Care Plan</th>
                           </tr>
                         </thead>
                         <tbody>

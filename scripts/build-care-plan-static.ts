@@ -477,7 +477,7 @@ export function renderCarePlanStaticHtml(
       return `<tr data-prov="${esc(f.province)}" data-dist="${esc(f.district)}" data-cat="${esc(f.statusCategory)}" data-expg="${esc(eg)}" data-fc="${esc(f.fundCode)}" data-fn="${esc(f.fundName)}" data-sub="${esc(f.subdistrict)}" data-st="${esc(f.status)}" data-a69="${f.activeCp2569 ?? 0}" data-a70="${f.activeCp2570 ?? 0}" data-at="${f.activeCpTotal ?? 0}" data-ee="${esc(f.earliestEndDate || '')}"${hasFundModal ? ' class="fund-click-row"' : ''}>
         <td class="mono fw">${hasFundModal ? `<button type="button" class="link-btn mono fw" data-open-fund="${esc(f.fundCode)}">${esc(f.fundCode)}</button>` : esc(f.fundCode)}</td>
         <td>${esc(f.fundName)}</td>
-        <td class="nowrap">${esc(f.province)} · ${esc(f.district)} · ${esc(f.subdistrict)}</td>
+        <td class="nowrap" data-csv="${esc(f.province)} · ${esc(f.district)} · ${esc(f.subdistrict)}">${esc(f.province)} · ${esc(f.district)}</td>
         <td class="${statusClass(f.statusCategory)} fw">${esc(shortLabel(f.statusCategory, f.status))}</td>
         ${tailCols}
         ${hasFundModal ? `<td class="num"><button type="button" class="btn-detail" data-open-fund="${esc(f.fundCode)}">รายละเอียด</button></td>` : ''}
@@ -487,13 +487,13 @@ export function renderCarePlanStaticHtml(
 
   const unitRowsHtml = ds.units
     .map(
-      (u) => `<tr data-prov="${esc(u.province)}" data-dist="${esc(u.district)}" data-cat="${esc(u.statusCategory)}" data-aff="${esc(u.affiliation)}" data-expg="${esc(fundExpiryMap.get(u.fundCode) || '')}">
+      (u) => `<tr data-prov="${esc(u.province)}" data-dist="${esc(u.district)}" data-sub="${esc(u.subdistrict)}" data-cat="${esc(u.statusCategory)}" data-aff="${esc(u.affiliation)}" data-expg="${esc(fundExpiryMap.get(u.fundCode) || '')}">
         <td class="mono fw"><a class="unit-link" href="https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=${encodeURIComponent(u.unitCode)}" target="_blank" rel="noopener noreferrer" title="ดูข้อมูลหน่วยบริการ ${esc(u.unitCode)} ที่ระบบทะเบียนหน่วยบริการ สปสช.">${esc(u.unitCode)}</a></td>
         <td>${esc(u.unitName)}</td>
         <td class="small nowrap">${esc(u.affiliation)}</td>
         <td class="mono">${hasFundModal ? `<button type="button" class="link-btn mono" data-open-fund="${esc(u.fundCode)}">${esc(u.fundCode)}</button>` : esc(u.fundCode)}</td>
         <td>${esc(u.fundName || '-')}</td>
-        <td class="nowrap">${esc(u.province)} · ${esc(u.district)} · ${esc(u.subdistrict)}</td>
+        <td class="nowrap" data-csv="${esc(u.province)} · ${esc(u.district)} · ${esc(u.subdistrict)}">${esc(u.province)} · ${esc(u.district)}</td>
         <td class="${statusClass(u.statusCategory)} fw">${esc(shortLabel(u.statusCategory, u.status))}</td>
       </tr>`,
     )
@@ -620,7 +620,6 @@ export function renderCarePlanStaticHtml(
   const surveyProvCardsHtml = survey
     ? survey.provinces
         .map((p) => {
-          const covCls = p.coveragePct >= 95 ? 'st-emerald' : p.coveragePct >= 85 ? 'st-orange' : 'st-rose';
           const donePct = Math.min(100, Math.max(0, p.coveragePct));
           const gapPct = Math.max(0, 100 - donePct);
           const doneSeg =
@@ -634,7 +633,7 @@ export function renderCarePlanStaticHtml(
           return `<button type="button" class="sv-prov-btn" data-sv-prov="${esc(p.province)}">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
               <strong style="font-size:14px;color:#0c0a09">${esc(p.province)}</strong>
-              <strong class="mono ${covCls}" style="font-size:13px">${p.coveragePct.toFixed(2)}%</strong>
+              <strong class="mono st-emerald" style="font-size:13px">${p.coveragePct.toFixed(2)}%</strong>
             </div>
             <div class="sv-bar" aria-label="สัดส่วนความครอบคลุม ${esc(p.province)}">${doneSeg}${gapSeg}</div>
             <div class="muted" style="margin-top:8px;line-height:1.45">
@@ -734,7 +733,7 @@ export function renderCarePlanStaticHtml(
           <div style="margin-bottom:12px;padding:12px 14px;border-radius:10px;background:#fafaf9;border:1px solid #e7e5e4">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
               <strong style="font-size:14px;color:#0c0a09">ภาพรวมเขต 9</strong>
-              <strong class="mono ${survey.totals.coverageCpPct >= 95 ? 'st-emerald' : survey.totals.coverageCpPct >= 85 ? 'st-orange' : 'st-rose'}" style="font-size:14px">${survey.totals.coverageCpPct.toFixed(2)}%</strong>
+              <strong class="mono st-emerald" style="font-size:14px">${survey.totals.coverageCpPct.toFixed(2)}%</strong>
             </div>
             <div class="sv-bar" style="height:12px" role="progressbar" aria-valuenow="${survey.totals.coverageCpPct.toFixed(2)}" aria-valuemin="0" aria-valuemax="100" aria-label="ความครอบคลุมภาพรวมเขต 9">${
               (() => {
@@ -1166,7 +1165,7 @@ export function renderCarePlanStaticHtml(
         <div id="panelFunds">
           <div class="table-wrap">
             <table id="fundsTable" aria-label="รายชื่อกองทุน LTC เขต 9">
-              <thead><tr><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ / ตำบล</th><th scope="col">สรุปการดำเนินการ</th>${hasTracking ? '<th scope="col" class="num">CP 2569 (อนุมัติ)</th><th scope="col" class="num">CP 2570 (อนุมัติ)</th><th scope="col" class="num">รวม CP</th><th scope="col">สิ้นสุดข้อตกลงเร็วที่สุด</th>' : '<th scope="col">CP ปี 2569</th><th scope="col">CP ปี 2570</th>'}${hasFundModal ? '<th scope="col" class="num">ดูข้อมูล</th>' : ''}</tr></thead>
+              <thead><tr><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ</th><th scope="col">สรุปการดำเนินการ</th>${hasTracking ? '<th scope="col" class="num">CP 2569 (อนุมัติ)</th><th scope="col" class="num">CP 2570 (อนุมัติ)</th><th scope="col" class="num">รวม CP</th><th scope="col">สิ้นสุดข้อตกลงเร็วที่สุด</th>' : '<th scope="col">CP ปี 2569</th><th scope="col">CP ปี 2570</th>'}${hasFundModal ? '<th scope="col" class="num">ดูข้อมูล</th>' : ''}</tr></thead>
               <tbody>${fundRowsHtml}</tbody>
             </table>
           </div>
@@ -1176,7 +1175,7 @@ export function renderCarePlanStaticHtml(
         <div id="panelUnits">
           <div class="table-wrap">
             <table id="unitsTable" aria-label="รายชื่อหน่วยจัดบริการ LTC เขต 9">
-              <thead><tr><th scope="col">รหัสหน่วยจัดบริการ</th><th scope="col">ชื่อหน่วยบริการ</th><th scope="col">สังกัด</th><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ / ตำบล</th><th scope="col">สถานะกองทุน</th></tr></thead>
+              <thead><tr><th scope="col">รหัสหน่วยจัดบริการ</th><th scope="col">ชื่อหน่วยบริการ</th><th scope="col">สังกัด</th><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ</th><th scope="col">สถานะกองทุน</th></tr></thead>
               <tbody>${unitRowsHtml}</tbody>
             </table>
           </div>
@@ -1228,8 +1227,8 @@ export function renderCarePlanStaticHtml(
         var state = { tab: 'funds', q: '', prov: '', dist: '', cat: '', expg: '', aff: '', page: 1 };
         var fundRows = Array.prototype.slice.call(document.querySelectorAll('#fundsTable tbody tr'));
         var unitRows = Array.prototype.slice.call(document.querySelectorAll('#unitsTable tbody tr'));
-        var fundTexts = fundRows.map(function (r) { return r.textContent.toLowerCase(); });
-        var unitTexts = unitRows.map(function (r) { return r.textContent.toLowerCase(); });
+        var fundTexts = fundRows.map(function (r) { return (r.textContent + ' ' + (r.dataset.sub || '')).toLowerCase(); });
+        var unitTexts = unitRows.map(function (r) { return (r.textContent + ' ' + (r.dataset.sub || '')).toLowerCase(); });
 
         var qInput = document.getElementById('qInput');
         var provSelect = document.getElementById('provSelect');
@@ -1650,7 +1649,7 @@ export function renderCarePlanStaticHtml(
                 '<div class="mkpi" style="background:#fff;border-color:#e0f2fe"><div class="muted">ยังไม่ได้จัดทำ CP</div><div class="mono fw ' + (sGap > 0 ? 'st-rose' : 'muted') + '" style="font-size:15px">' + sGap.toLocaleString() + '</div></div>' +
               '</div>';
             if (sRows.length > 0) {
-              html += '<div class="table-wrap" style="background:#fff;border:1px solid #e0f2fe;border-radius:8px"><table><thead><tr><th>หน่วยสำรวจ</th><th class="num">ทั้งหมด</th><th class="num">ได้รับบริการCP</th><th class="num">ยังไม่มีCP</th><th class="num">%</th></tr></thead><tbody>' +
+              html += '<div class="table-wrap" style="background:#fff;border:1px solid #e0f2fe;border-radius:8px"><table><thead><tr><th>หน่วยสำรวจ</th><th class="num">ทั้งหมด</th><th class="num">ได้รับบริการตาม CP</th><th class="num">ยังไม่ได้จัดทำ CP</th><th class="num">%</th></tr></thead><tbody>' +
                 sRows.map(function (sr) {
                   var rg = sr[8] - sr[7];
                   var rc = sr[8] > 0 ? ((sr[7] / sr[8]) * 100).toFixed(1) : '0.0';
@@ -1681,7 +1680,7 @@ export function renderCarePlanStaticHtml(
           var filtered = currentModalYear === 'all' ? recs : recs.filter(function (r) { return r[0] === currentModalYear; });
           var sumShown = filtered.reduce(function (s, r) { return s + r[5]; }, 0);
           html += '<div><div class="fw" style="font-size:12px;margin-bottom:6px">รายละเอียดข้อตกลง Care Plan ' + (currentModalYear === 'all' ? 'ทุกปีที่มีข้อมูล' : 'ปี ' + (currentModalYear + 543)) + ' (' + filtered.length.toLocaleString() + ' รายการ)</div>' +
-            '<div class="table-wrap" style="border:1px solid #e7e5e4;border-radius:10px"><table><thead><tr><th>ปี</th><th>หน่วยจัดบริการ</th><th>วันเริ่มต้น</th><th>วันสิ้นสุด</th><th>สถานะข้อตกลง</th><th class="num">จำนวน CP</th><th>สถานะติดตาม</th></tr></thead><tbody>' +
+            '<div class="table-wrap" style="border:1px solid #e7e5e4;border-radius:10px"><table><thead><tr><th>ปี</th><th>หน่วยจัดบริการ</th><th>วันเริ่มต้น</th><th>วันสิ้นสุด</th><th>สถานะข้อตกลง</th><th class="num">จำนวน CP</th><th>สถานะ Care Plan</th></tr></thead><tbody>' +
             filtered.map(function (r) {
               var u = uMap[r[1]];
               var anom = r[6] === 1;
@@ -1739,7 +1738,7 @@ export function renderCarePlanStaticHtml(
           var f = currentModalFund, uMap = fundDetailsCache.u || {}, cutoff = fundDetailsCache.c || '2026-12-27';
           var recs = (fundDetailsCache.f && fundDetailsCache.f[f.fundCode]) || [];
           var q = function (v) { var s = String(v || ''); return (s.indexOf(',') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\\n') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-          var lines = [['รหัสกองทุน','ชื่อกองทุน','จังหวัด','อำเภอ','ตำบล','ปี (พ.ศ.)','รหัสหน่วย','ชื่อหน่วยบริการ','สังกัด','วันที่เริ่มต้น','วันที่สิ้นสุด','สถานะข้อตกลง','จำนวน Care Plan','สถานะติดตาม'].map(q).join(',')];
+          var lines = [['รหัสกองทุน','ชื่อกองทุน','จังหวัด','อำเภอ','ตำบล','ปี (พ.ศ.)','รหัสหน่วย','ชื่อหน่วยบริการ','สังกัด','วันที่เริ่มต้น','วันที่สิ้นสุด','สถานะข้อตกลง','จำนวน Care Plan','สถานะ Care Plan'].map(q).join(',')];
           recs.forEach(function (r) {
             var u = uMap[r[1]];
             var trk = r[6] === 1 ? 'วันที่สิ้นสุดก่อนวันเริ่มต้น' : (r[4] === 'WAIT' ? 'รอพิจารณา (WAIT)' : (r[3] >= cutoff ? 'ยังไม่สิ้นสุดข้อตกลง' : 'สิ้นสุดแล้ว'));
@@ -1860,7 +1859,7 @@ export function renderCarePlanStaticHtml(
               var slice = list.slice(start, start + PAGE);
               svMatchCount.innerHTML = 'พบ <strong class="mono">' + total.toLocaleString() + '</strong> รายการ';
               if (isUnits) {
-                svThead.innerHTML = '<tr><th>หน่วยสำรวจ</th><th>กองทุน</th><th>จังหวัด / อำเภอ</th><th class="num">ทั้งหมด</th><th class="num">ได้รับบริการCP</th><th class="num">ยังไม่มีCP</th><th class="num">% ครอบคลุม</th></tr>';
+                svThead.innerHTML = '<tr><th>หน่วยสำรวจ</th><th>กองทุน</th><th>จังหวัด / อำเภอ</th><th class="num">ทั้งหมด</th><th class="num">ได้รับบริการตาม CP</th><th class="num">ยังไม่ได้จัดทำ CP</th><th class="num">% ครอบคลุม</th></tr>';
                 svTbody.innerHTML = slice.length === 0 ? '<tr><td colspan="7" style="text-align:center;padding:28px" class="muted">ไม่พบข้อมูลที่ตรงกับตัวกรอง</td></tr>' : slice.map(function (r) {
                   var gap = r[8] - r[7];
                   var pct = r[8] > 0 ? (r[7] / r[8]) * 100 : 0;
@@ -1874,7 +1873,7 @@ export function renderCarePlanStaticHtml(
                     '<td class="num mono fw ' + covClass(pct) + '">' + pct.toFixed(1) + '%</td></tr>';
                 }).join('');
               } else {
-                svThead.innerHTML = '<tr><th>รหัส</th><th>ชื่อกองทุน</th><th>จังหวัด / อำเภอ</th><th class="num">หน่วย</th><th class="num">ทั้งหมด</th><th class="num">ได้รับบริการCP</th><th class="num">ยังไม่มีCP</th><th class="num">% ครอบคลุม</th></tr>';
+                svThead.innerHTML = '<tr><th>รหัส</th><th>ชื่อกองทุน</th><th>จังหวัด / อำเภอ</th><th class="num">หน่วย</th><th class="num">ทั้งหมด</th><th class="num">ได้รับบริการตาม CP</th><th class="num">ยังไม่ได้จัดทำ CP</th><th class="num">% ครอบคลุม</th></tr>';
                 svTbody.innerHTML = slice.length === 0 ? '<tr><td colspan="8" style="text-align:center;padding:28px" class="muted">ไม่พบข้อมูลที่ตรงกับตัวกรอง</td></tr>' : slice.map(function (f) {
                   var gap = f[7] - f[6];
                   var pct = f[7] > 0 ? (f[6] / f[7]) * 100 : 0;
@@ -1932,14 +1931,14 @@ export function renderCarePlanStaticHtml(
               var q = function (v) { var s = String(v == null ? '' : v); return (s.indexOf(',') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\\n') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s; };
               var lines;
               if (isUnits) {
-                lines = [['จังหวัด','อำเภอ','รหัสกองทุน','ชื่อกองทุน','รหัสหน่วยสำรวจ','ชื่อหน่วยบริการ','ทั้งหมด','ได้รับบริการCP','ยังไม่มีCP','ร้อยละครอบคลุม CP'].map(q).join(',')];
+                lines = [['จังหวัด','อำเภอ','รหัสกองทุน','ชื่อกองทุน','รหัสหน่วยสำรวจ','ชื่อหน่วยบริการ','ทั้งหมด','ได้รับบริการตาม CP','ยังไม่ได้จัดทำ CP','ร้อยละครอบคลุม CP'].map(q).join(',')];
                 list.forEach(function (r) {
                   var gap = r[8] - r[7];
                   var pct = r[8] > 0 ? ((r[7] / r[8]) * 100).toFixed(2) : '0.00';
                   lines.push([r[0], r[1], r[2], getFundName(r[2]), '="' + r[3] + '"', r[4] === 1 ? r[5] : 'รหัส ' + r[3], r[8], r[7], gap, pct].map(q).join(','));
                 });
               } else {
-                lines = [['จังหวัด','อำเภอ','ตำบล','รหัสกองทุน','ชื่อกองทุน','จำนวนหน่วยสำรวจ','ทั้งหมด','ได้รับบริการCP','ยังไม่มีCP','ร้อยละครอบคลุม CP'].map(q).join(',')];
+                lines = [['จังหวัด','อำเภอ','ตำบล','รหัสกองทุน','ชื่อกองทุน','จำนวนหน่วยสำรวจ','ทั้งหมด','ได้รับบริการตาม CP','ยังไม่ได้จัดทำ CP','ร้อยละครอบคลุม CP'].map(q).join(',')];
                 list.forEach(function (f) {
                   var gap = f[7] - f[6];
                   var pct = f[7] > 0 ? ((f[6] / f[7]) * 100).toFixed(2) : '0.00';

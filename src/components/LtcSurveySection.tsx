@@ -164,8 +164,8 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
           'ชื่อหน่วยบริการ',
           'สังกัด',
           'ทั้งหมด',
-          'ได้รับบริการCP',
-          'ยังไม่มีCP',
+          'ได้รับบริการตาม CP',
+          'ยังไม่ได้จัดทำ CP',
           'ร้อยละครอบคลุม CP',
         ],
         filteredUnits.map((r) => [
@@ -194,8 +194,8 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
           'ชื่อกองทุน',
           'จำนวนหน่วยสำรวจ',
           'ทั้งหมด',
-          'ได้รับบริการCP',
-          'ยังไม่มีCP',
+          'ได้รับบริการตาม CP',
+          'ยังไม่ได้จัดทำ CP',
           'ร้อยละครอบคลุม CP',
         ],
         filteredFunds.map((f) => [
@@ -321,7 +321,7 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
             <div className="mb-3.5 p-3.5 rounded-lg bg-stone-50 border border-stone-200">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="text-sm font-semibold text-stone-900">ภาพรวมเขต 9</span>
-                <span className={`text-sm font-bold font-mono tabular-nums ${coverageColor(survey.totals.coverageCpPct)}`}>
+                <span className="text-sm font-bold font-mono tabular-nums text-emerald-700">
                   {survey.totals.coverageCpPct.toFixed(2)}%
                 </span>
               </div>
@@ -382,7 +382,7 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                   <span className={`text-sm font-semibold ${selected ? 'text-blue-800' : 'text-stone-900'}`}>
                     {p.province}
                   </span>
-                  <span className={`text-sm font-bold font-mono tabular-nums ${coverageColor(p.coveragePct)}`}>
+                  <span className="text-sm font-bold font-mono tabular-nums text-emerald-700">
                     {p.coveragePct.toFixed(2)}%
                   </span>
                 </div>
@@ -569,8 +569,8 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                   <th scope="col" className="text-left font-semibold px-4 py-2.5 whitespace-nowrap">จังหวัด / อำเภอ</th>
                   <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">หน่วย</th>
                   <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ทั้งหมด</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ได้รับบริการCP</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ยังไม่มีCP</th>
+                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ได้รับบริการตาม CP</th>
+                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ยังไม่ได้จัดทำ CP</th>
                   <th scope="col" className="text-right font-semibold px-4 py-2.5 whitespace-nowrap">% ครอบคลุม</th>
                 </tr>
               </thead>
@@ -630,8 +630,8 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                   <th scope="col" className="text-left font-semibold px-4 py-2.5 whitespace-nowrap">กองทุน</th>
                   <th scope="col" className="text-left font-semibold px-4 py-2.5 whitespace-nowrap">จังหวัด / อำเภอ</th>
                   <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ทั้งหมด</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ได้รับบริการCP</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ยังไม่มีCP</th>
+                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ได้รับบริการตาม CP</th>
+                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ยังไม่ได้จัดทำ CP</th>
                   <th scope="col" className="text-right font-semibold px-4 py-2.5 whitespace-nowrap">% ครอบคลุม</th>
                 </tr>
               </thead>
