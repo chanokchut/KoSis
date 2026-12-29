@@ -475,7 +475,15 @@ export function CarePlanFundDetailModal({
                           {fundSurveyRows.map((sr) => (
                             <tr key={sr.unitCode} className="border-b border-stone-100 last:border-b-0">
                               <td className="px-2.5 py-1.5 text-stone-800">
-                                <span className="font-mono font-semibold mr-1">{sr.unitCode}</span>
+                                <a
+                                  href={`https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=${encodeURIComponent(sr.unitCode)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-mono font-semibold text-blue-700 hover:text-blue-900 hover:underline mr-1"
+                                  title={`ดูข้อมูลหน่วยบริการ ${sr.unitCode} ที่ระบบทะเบียนหน่วยบริการ สปสช.`}
+                                >
+                                  {sr.unitCode}
+                                </a>
                                 {sr.unitNameMatched ? sr.unitName : 'ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ'}
                               </td>
                               <td className="px-2 py-1.5 text-right font-mono tabular-nums text-stone-900 font-medium">
@@ -652,9 +660,15 @@ export function CarePlanFundDetailModal({
                                 </td>
                                 <td className="px-3 py-2.5">
                                   <div className="flex flex-wrap items-baseline gap-1.5">
-                                    <span className="font-mono text-[11px] font-semibold text-stone-900">
+                                    <a
+                                      href={`https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=${encodeURIComponent(r.unitCode)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="font-mono text-[11px] font-semibold text-blue-700 hover:text-blue-900 hover:underline"
+                                      title={`ดูข้อมูลหน่วยบริการ ${r.unitCode} ที่ระบบทะเบียนหน่วยบริการ สปสช.`}
+                                    >
                                       {r.unitCode}
-                                    </span>
+                                    </a>
                                     <span className="text-stone-800">
                                       {unitInfo ? unitInfo.name : `ไม่พบชื่อในไฟล์เดิม (รหัส ${r.unitCode})`}
                                     </span>

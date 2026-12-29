@@ -280,7 +280,7 @@ export function renderCarePlanProvinceHtml(
   const unitRows = units
     .map(
       (u) =>
-        `<tr><td class="mono fw">${esc(u.unitCode)}</td><td>${esc(u.unitName)}</td><td>${esc(u.affiliation)}</td><td class="mono">${esc(u.fundCode)}</td><td>${esc(u.fundName || '-')}</td><td>${esc(u.district)} · ${esc(u.subdistrict)}</td><td>${esc(shortLabel(u.statusCategory))}</td></tr>`,
+        `<tr><td class="mono fw"><a href="https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=${encodeURIComponent(u.unitCode)}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;text-decoration:none">${esc(u.unitCode)}</a></td><td>${esc(u.unitName)}</td><td>${esc(u.affiliation)}</td><td class="mono">${esc(u.fundCode)}</td><td>${esc(u.fundName || '-')}</td><td>${esc(u.district)} · ${esc(u.subdistrict)}</td><td>${esc(shortLabel(u.statusCategory))}</td></tr>`,
     )
     .join('\n');
 
@@ -488,7 +488,7 @@ export function renderCarePlanStaticHtml(
   const unitRowsHtml = ds.units
     .map(
       (u) => `<tr data-prov="${esc(u.province)}" data-dist="${esc(u.district)}" data-cat="${esc(u.statusCategory)}" data-aff="${esc(u.affiliation)}" data-expg="${esc(fundExpiryMap.get(u.fundCode) || '')}">
-        <td class="mono fw">${esc(u.unitCode)}</td>
+        <td class="mono fw"><a class="unit-link" href="https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=${encodeURIComponent(u.unitCode)}" target="_blank" rel="noopener noreferrer" title="ดูข้อมูลหน่วยบริการ ${esc(u.unitCode)} ที่ระบบทะเบียนหน่วยบริการ สปสช.">${esc(u.unitCode)}</a></td>
         <td>${esc(u.unitName)}</td>
         <td class="small nowrap">${esc(u.affiliation)}</td>
         <td class="mono">${hasFundModal ? `<button type="button" class="link-btn mono" data-open-fund="${esc(u.fundCode)}">${esc(u.fundCode)}</button>` : esc(u.fundCode)}</td>
@@ -620,8 +620,8 @@ export function renderCarePlanStaticHtml(
   const surveyProvCardsHtml = survey
     ? survey.provinces
         .map((p) => {
-          const covCls = p.coveragePct >= 90 ? 'st-emerald' : p.coveragePct >= 75 ? 'st-sky' : p.coveragePct >= 50 ? 'st-amber' : 'st-rose';
-          const barCls = p.coveragePct >= 90 ? 'bg-emerald' : p.coveragePct >= 75 ? 'bg-sky' : p.coveragePct >= 50 ? 'bg-amber' : 'bg-rose';
+          const covCls = p.coveragePct >= 95 ? 'st-emerald' : p.coveragePct >= 85 ? 'st-orange' : 'st-rose';
+          const barCls = p.coveragePct >= 95 ? 'bg-emerald' : p.coveragePct >= 85 ? 'bg-orange' : 'bg-rose';
           return `<button type="button" class="sv-prov-btn" data-sv-prov="${esc(p.province)}">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
               <strong style="font-size:14px;color:#0c0a09">${esc(p.province)}</strong>
@@ -694,36 +694,41 @@ export function renderCarePlanStaticHtml(
           <button type="button" class="btn" id="svBtnCsv" style="font-size:12px">ส่งออก CSV (รายกองทุน)</button>
         </div>
         <div class="kpi-grid kpi-grid-3">
-          <div class="card">
-            <div class="muted fw">ผู้มีภาวะพึ่งพิงทั้งหมด</div>
-            <div class="kpi-num mono">${survey.totals.totalDependents.toLocaleString()}</div>
-            <div class="muted">จาก ${survey.totals.units.toLocaleString()} หน่วยสำรวจ</div>
+          <div class="card sv-kpi-blue">
+            <div class="fw" style="color:#1e40af">ผู้มีภาวะพึ่งพิงทั้งหมด</div>
+            <div class="kpi-num mono" style="color:#172554">${survey.totals.totalDependents.toLocaleString()}</div>
+            <div style="color:#1e40af;opacity:.85;font-size:12px">จาก ${survey.totals.units.toLocaleString()} หน่วยสำรวจ</div>
           </div>
-          <div class="card">
-            <div class="muted st-emerald fw">ได้รับบริการตาม Care Plan</div>
-            <div class="kpi-num mono">${survey.totals.carePlanCount.toLocaleString()}</div>
-            <div class="muted">ครอบคลุม ${survey.totals.coverageCpPct.toFixed(2)}%</div>
+          <div class="card sv-kpi-emerald">
+            <div class="fw" style="color:#065f46">ได้รับบริการตาม Care Plan</div>
+            <div class="kpi-num mono" style="color:#064e3b">${survey.totals.carePlanCount.toLocaleString()}</div>
+            <div style="color:#065f46;opacity:.9;font-size:12px">ครอบคลุม <strong class="mono">${survey.totals.coverageCpPct.toFixed(2)}%</strong></div>
           </div>
-          <div class="card">
-            <div class="muted st-rose fw">ยังไม่ได้จัดทำ Care Plan</div>
-            <div class="kpi-num mono">${survey.totals.gapCount.toLocaleString()}</div>
-            <div class="muted">${(100 - survey.totals.coverageCpPct).toFixed(2)}% ของทั้งหมด</div>
+          <div class="card sv-kpi-rose">
+            <div class="fw" style="color:#9f1239">ยังไม่ได้จัดทำ Care Plan</div>
+            <div class="kpi-num mono" style="color:#881337">${survey.totals.gapCount.toLocaleString()}</div>
+            <div style="color:#9f1239;opacity:.9;font-size:12px"><strong class="mono">${(100 - survey.totals.coverageCpPct).toFixed(2)}%</strong> ของทั้งหมด</div>
           </div>
         </div>
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">
             <div>
               <h2>ความครอบคลุม Care Plan เทียบจำนวนผู้มีภาวะพึ่งพิงรายจังหวัด</h2>
               <p class="muted" style="margin:0">คลิกจังหวัดเพื่อกรองตารางด้านล่าง</p>
             </div>
-            <button type="button" class="btn" id="svBtnAllProv" style="display:none;padding:4px 10px;font-size:12px">แสดงทุกจังหวัด</button>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:11px;color:#57534e">
+              <span style="display:inline-flex;align-items:center;gap:5px"><span class="bg-emerald" style="width:10px;height:10px;border-radius:2px;display:inline-block"></span>95–100%</span>
+              <span style="display:inline-flex;align-items:center;gap:5px"><span class="bg-orange" style="width:10px;height:10px;border-radius:2px;display:inline-block"></span>85–94.99%</span>
+              <span style="display:inline-flex;align-items:center;gap:5px"><span class="bg-rose" style="width:10px;height:10px;border-radius:2px;display:inline-block"></span>ต่ำกว่า 85%</span>
+              <button type="button" class="btn" id="svBtnAllProv" style="display:none;padding:4px 10px;font-size:12px">แสดงทุกจังหวัด</button>
+            </div>
           </div>
           <div style="margin-bottom:12px;padding:12px 14px;border-radius:10px;background:#fafaf9;border:1px solid #e7e5e4">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
               <strong style="font-size:14px;color:#0c0a09">ภาพรวมเขต 9</strong>
-              <strong class="mono ${survey.totals.coverageCpPct >= 90 ? 'st-emerald' : survey.totals.coverageCpPct >= 75 ? 'st-sky' : survey.totals.coverageCpPct >= 50 ? 'st-amber' : 'st-rose'}" style="font-size:14px">${survey.totals.coverageCpPct.toFixed(2)}%</strong>
+              <strong class="mono ${survey.totals.coverageCpPct >= 95 ? 'st-emerald' : survey.totals.coverageCpPct >= 85 ? 'st-orange' : 'st-rose'}" style="font-size:14px">${survey.totals.coverageCpPct.toFixed(2)}%</strong>
             </div>
-            <div class="sv-bar" style="height:10px" role="progressbar" aria-valuenow="${survey.totals.coverageCpPct.toFixed(2)}" aria-valuemin="0" aria-valuemax="100" aria-label="ความครอบคลุมภาพรวมเขต 9"><div class="${survey.totals.coverageCpPct >= 90 ? 'bg-emerald' : survey.totals.coverageCpPct >= 75 ? 'bg-sky' : survey.totals.coverageCpPct >= 50 ? 'bg-amber' : 'bg-rose'}" style="height:100%;width:${Math.min(100, Math.max(2, survey.totals.coverageCpPct)).toFixed(1)}%"></div></div>
+            <div class="sv-bar" style="height:10px" role="progressbar" aria-valuenow="${survey.totals.coverageCpPct.toFixed(2)}" aria-valuemin="0" aria-valuemax="100" aria-label="ความครอบคลุมภาพรวมเขต 9"><div class="${survey.totals.coverageCpPct >= 95 ? 'bg-emerald' : survey.totals.coverageCpPct >= 85 ? 'bg-orange' : 'bg-rose'}" style="height:100%;width:${Math.min(100, Math.max(2, survey.totals.coverageCpPct)).toFixed(1)}%"></div></div>
             <div class="muted" style="margin-top:8px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;font-size:12px">
               <span>ได้รับบริการตาม Care Plan <strong class="mono" style="color:#0c0a09">${survey.totals.carePlanCount.toLocaleString()}</strong> / <span class="mono">${survey.totals.totalDependents.toLocaleString()}</span> ราย</span>
               <span>ยังไม่ได้จัดทำ Care Plan <strong class="mono st-rose">${survey.totals.gapCount.toLocaleString()}</strong> ราย</span>
@@ -839,6 +844,9 @@ export function renderCarePlanStaticHtml(
       .st-orange { color: #9a3412; }
       .st-rose { color: #9f1239; }
       .st-stone { color: #44403c; }
+      .sv-kpi-blue { background: #eff6ff; border-color: #bfdbfe; border-top: 4px solid #2563eb; }
+      .sv-kpi-emerald { background: #ecfdf5; border-color: #a7f3d0; border-top: 4px solid #059669; }
+      .sv-kpi-rose { background: #fff1f2; border-color: #fecdd3; border-top: 4px solid #e11d48; }
       .legend { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #f5f5f4; font-size: 12px; color: #57534e; }
       .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
       table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -898,6 +906,8 @@ export function renderCarePlanStaticHtml(
       .fund-click-row:hover td { background: #eff6ff; }
       .link-btn { border: 0; background: transparent; color: #1d4ed8; padding: 0; cursor: pointer; font-size: inherit; text-decoration: none; }
       .link-btn:hover { color: #1e3a8a; text-decoration: underline; }
+      .unit-link { color: #1d4ed8; text-decoration: none; font-weight: 600; }
+      .unit-link:hover { color: #1e3a8a; text-decoration: underline; }
       .btn-detail { border: 1px solid #d6d3d1; background: #f5f5f4; color: #1c1917; font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 6px; cursor: pointer; font-family: inherit; white-space: nowrap; }
       .btn-detail:hover { background: #e7e5e4; }
       .modal-backdrop { position: fixed; inset: 0; background: rgba(28,25,23,0.52); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100; }
@@ -932,9 +942,11 @@ export function renderCarePlanStaticHtml(
       .sum-details[open] .when-open { display: inline; }
       .sum-panel { border-top: 1px solid #e7e5e4; padding: 16px 18px; background: #fafaf9; }
       .sv-prov-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-      .sv-prov-btn { text-align: left; background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 10px; padding: 12px 14px; cursor: pointer; font-family: inherit; }
-      .sv-prov-btn:hover { background: #f5f5f4; }
+      .sv-prov-btn { text-align: left; background: #e7e5e4; border: 1px solid #d6d3d1; border-radius: 10px; padding: 12px 14px; cursor: pointer; font-family: inherit; }
+      .sv-prov-btn:hover { background: #dedbd8; }
       .sv-prov-btn.active { background: #eff6ff; border-color: #93c5fd; }
+      .sv-prov-btn .sv-bar { background: rgba(255,255,255,0.92); }
+      .sv-prov-btn.active .sv-bar { background: #dbeafe; }
       .sv-bar { width: 100%; height: 8px; background: #e7e5e4; border-radius: 999px; overflow: hidden; margin-top: 8px; }
       html.is-embed .topbar, html.is-embed footer, html.is-embed .embed-hide { display: none !important; }
       html.is-embed .wrap { padding-top: 14px; padding-bottom: 20px; }
@@ -1618,7 +1630,7 @@ export function renderCarePlanStaticHtml(
                 sRows.map(function (sr) {
                   var rg = sr[8] - sr[7];
                   var rc = sr[8] > 0 ? ((sr[7] / sr[8]) * 100).toFixed(1) : '0.0';
-                  return '<tr><td><span class="mono fw">' + escHtml(sr[3]) + '</span> ' + escHtml(sr[4] === 1 ? sr[5] : 'ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ') + '</td><td class="num mono fw">' + sr[8].toLocaleString() + '</td><td class="num mono st-emerald">' + sr[7].toLocaleString() + '</td><td class="num mono ' + (rg > 0 ? 'st-rose fw' : 'muted') + '">' + (rg > 0 ? rg.toLocaleString() : '-') + '</td><td class="num mono">' + rc + '%</td></tr>';
+                  return '<tr><td><a class="unit-link mono" href="https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=' + encodeURIComponent(sr[3]) + '" target="_blank" rel="noopener noreferrer" title="ดูข้อมูลหน่วยบริการ ' + escHtml(sr[3]) + ' ที่ระบบทะเบียนหน่วยบริการ สปสช.">' + escHtml(sr[3]) + '</a> ' + escHtml(sr[4] === 1 ? sr[5] : 'ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ') + '</td><td class="num mono fw">' + sr[8].toLocaleString() + '</td><td class="num mono st-emerald">' + sr[7].toLocaleString() + '</td><td class="num mono ' + (rg > 0 ? 'st-rose fw' : 'muted') + '">' + (rg > 0 ? rg.toLocaleString() : '-') + '</td><td class="num mono">' + rc + '%</td></tr>';
                 }).join('') + '</tbody></table></div>';
             }
             html += '</div>';
@@ -1653,7 +1665,7 @@ export function renderCarePlanStaticHtml(
               var edCls = anom ? 'st-amber fw' : (!ed ? 'muted' : (ed < cutoff ? 'muted' : (ed <= '2026-12-31' ? 'st-rose fw' : (ed <= '2027-03-31' ? 'st-amber fw' : 'st-emerald fw'))));
               var stPill = r[4] === 'APPROVE' ? '<span class="pill pill-em">APPROVE</span>' : (r[4] === 'AGREEMENT' ? '<span class="pill pill-sky">AGREEMENT</span>' : '<span class="pill pill-amb">' + escHtml(r[4]) + '</span>');
               var trk = anom ? '<span class="pill pill-amb">วันที่ผิดปกติ</span>' : (r[4] === 'WAIT' ? '<span class="pill pill-amb">รอพิจารณา</span>' : (ed >= cutoff ? (ed <= '2026-12-31' ? '<span class="pill pill-rose">ใกล้สิ้นสุด</span>' : (ed <= '2027-03-31' ? '<span class="pill pill-amb">สิ้นสุด ม.ค.–มี.ค. 70</span>' : '<span class="pill pill-em">ยังไม่สิ้นสุด</span>')) : '<span class="muted">สิ้นสุดแล้ว</span>'));
-              return '<tr><td class="mono fw nowrap">' + (r[0] + 543) + '</td><td><span class="mono fw">' + escHtml(r[1]) + '</span> ' + escHtml(u ? u[0] : 'ไม่พบชื่อในไฟล์เดิม (รหัส ' + r[1] + ')') + (u && u[1] ? '<span class="sub">' + escHtml(u[1]) + '</span>' : '') + '</td><td class="mono nowrap">' + escHtml(fmtThDate(r[2])) + '</td><td class="mono nowrap ' + edCls + '">' + escHtml(fmtThDate(ed)) + '</td><td class="nowrap">' + stPill + '</td><td class="num mono fw">' + r[5].toLocaleString() + '</td><td class="nowrap">' + trk + '</td></tr>';
+              return '<tr><td class="mono fw nowrap">' + (r[0] + 543) + '</td><td><a class="unit-link mono" href="https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=' + encodeURIComponent(r[1]) + '" target="_blank" rel="noopener noreferrer" title="ดูข้อมูลหน่วยบริการ ' + escHtml(r[1]) + ' ที่ระบบทะเบียนหน่วยบริการ สปสช.">' + escHtml(r[1]) + '</a> ' + escHtml(u ? u[0] : 'ไม่พบชื่อในไฟล์เดิม (รหัส ' + r[1] + ')') + (u && u[1] ? '<span class="sub">' + escHtml(u[1]) + '</span>' : '') + '</td><td class="mono nowrap">' + escHtml(fmtThDate(r[2])) + '</td><td class="mono nowrap ' + edCls + '">' + escHtml(fmtThDate(ed)) + '</td><td class="nowrap">' + stPill + '</td><td class="num mono fw">' + r[5].toLocaleString() + '</td><td class="nowrap">' + trk + '</td></tr>';
             }).join('') +
             '</tbody><tfoot><tr style="background:#fafaf9"><td colspan="5" class="num fw">รวม' + (currentModalYear === 'all' ? 'ทุกปี' : 'ปี ' + (currentModalYear + 543)) + '</td><td class="num mono fw">' + sumShown.toLocaleString() + '</td><td class="muted">ราย</td></tr></tfoot></table></div></div>';
           fmBody.innerHTML = html;
@@ -1761,7 +1773,7 @@ export function renderCarePlanStaticHtml(
               var tr = document.querySelector('#fundsTable tr[data-fc="' + fc + '"]');
               return tr ? (tr.dataset.fn || fc) : fc;
             }
-            function covClass(pct) { return pct >= 90 ? 'st-emerald' : (pct >= 75 ? 'st-sky' : (pct >= 50 ? 'st-amber' : 'st-rose')); }
+            function covClass(pct) { return pct >= 95 ? 'st-emerald' : (pct >= 85 ? 'st-orange' : 'st-rose'); }
             function fillSvDist() {
               var set = {};
               SURVEY_DATA.rows.forEach(function (r) { if (!svState.prov || r[0] === svState.prov) set[r[1]] = true; });
@@ -1829,7 +1841,7 @@ export function renderCarePlanStaticHtml(
                   var gap = r[8] - r[7];
                   var pct = r[8] > 0 ? (r[7] / r[8]) * 100 : 0;
                   var fn = getFundName(r[2]);
-                  return '<tr><td><span class="mono fw">' + escSv(r[3]) + '</span> <span' + (r[4] === 1 ? '' : ' class="muted"') + '>' + escSv(r[4] === 1 ? r[5] : 'ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ') + '</span></td>' +
+                  return '<tr><td><a class="unit-link mono" href="https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=' + encodeURIComponent(r[3]) + '" target="_blank" rel="noopener noreferrer" title="ดูข้อมูลหน่วยบริการ ' + escSv(r[3]) + ' ที่ระบบทะเบียนหน่วยบริการ สปสช.">' + escSv(r[3]) + '</a> <span' + (r[4] === 1 ? '' : ' class="muted"') + '>' + escSv(r[4] === 1 ? r[5] : 'ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ') + '</span></td>' +
                     '<td><button type="button" class="link-btn mono fw" data-open-fund="' + escSv(r[2]) + '">' + escSv(r[2]) + '</button> <span class="muted">' + escSv(fn) + '</span></td>' +
                     '<td class="nowrap">' + escSv(r[0]) + ' · ' + escSv(r[1]) + '</td>' +
                     '<td class="num mono fw">' + r[8].toLocaleString() + '</td>' +

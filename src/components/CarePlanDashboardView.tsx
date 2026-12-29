@@ -1118,7 +1118,15 @@ export function CarePlanDashboardView({
                             className="border-b border-stone-100 hover:bg-stone-50/70 transition-colors"
                           >
                             <td className="px-4 py-2.5 font-mono tabular-nums text-stone-900 font-medium whitespace-nowrap">
-                              {u.unitCode}
+                              <a
+                                href={`https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=${encodeURIComponent(u.unitCode)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-blue-700 hover:text-blue-900 hover:underline"
+                                title={`ดูข้อมูลหน่วยบริการ ${u.unitCode} ที่ระบบทะเบียนหน่วยบริการ สปสช.`}
+                              >
+                                {u.unitCode}
+                              </a>
                             </td>
                             <td className="px-4 py-2.5 text-stone-800">{u.unitName}</td>
                             <td className="px-4 py-2.5 text-xs text-stone-600 whitespace-nowrap">

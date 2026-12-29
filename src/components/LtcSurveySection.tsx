@@ -35,16 +35,14 @@ function triggerCsvDownload(filename: string, headers: string[], rows: string[][
 }
 
 function coverageColor(pct: number): string {
-  if (pct >= 90) return 'text-emerald-700';
-  if (pct >= 75) return 'text-sky-700';
-  if (pct >= 50) return 'text-amber-700';
+  if (pct >= 95) return 'text-emerald-700';
+  if (pct >= 85) return 'text-orange-700';
   return 'text-rose-700';
 }
 
 function coverageBarColor(pct: number): string {
-  if (pct >= 90) return 'bg-emerald-600';
-  if (pct >= 75) return 'bg-sky-600';
-  if (pct >= 50) return 'bg-amber-500';
+  if (pct >= 95) return 'bg-emerald-600';
+  if (pct >= 85) return 'bg-orange-500';
   return 'bg-rose-600';
 }
 
@@ -257,35 +255,35 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-stone-500">ผู้มีภาวะพึ่งพิงทั้งหมด</p>
-          <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-stone-900 mt-1">
+        <div className="bg-blue-50/70 border border-blue-200 border-t-4 border-t-blue-600 rounded-xl p-4 shadow-xs">
+          <p className="text-xs font-semibold text-blue-800">ผู้มีภาวะพึ่งพิงทั้งหมด</p>
+          <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-blue-950 mt-1">
             {survey.totals.totalDependents.toLocaleString()}
           </p>
-          <p className="text-xs text-stone-500 mt-1 tabular-nums">
+          <p className="text-xs text-blue-800/80 mt-1 tabular-nums">
             จาก {survey.totals.units.toLocaleString()} หน่วยสำรวจ
             {survey.delta ? ` (${formatSigned(survey.delta.totalDependents)})` : ''}
           </p>
         </div>
 
-        <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-emerald-700">ได้รับบริการตาม Care Plan</p>
-          <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-stone-900 mt-1">
+        <div className="bg-emerald-50/80 border border-emerald-200 border-t-4 border-t-emerald-600 rounded-xl p-4 shadow-xs">
+          <p className="text-xs font-semibold text-emerald-800">ได้รับบริการตาม Care Plan</p>
+          <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-emerald-900 mt-1">
             {survey.totals.carePlanCount.toLocaleString()}
           </p>
-          <p className="text-xs text-stone-500 mt-1 tabular-nums">
-            ครอบคลุม {survey.totals.coverageCpPct.toFixed(2)}%
+          <p className="text-xs text-emerald-800/85 mt-1 tabular-nums">
+            ครอบคลุม <strong className="font-mono">{survey.totals.coverageCpPct.toFixed(2)}%</strong>
             {survey.delta ? ` (${formatSigned(survey.delta.carePlanCount)} / ${formatSigned(survey.delta.coveragePct, '%p')})` : ''}
           </p>
         </div>
 
-        <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-rose-700">ยังไม่ได้จัดทำ Care Plan</p>
-          <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-stone-900 mt-1">
+        <div className="bg-rose-50/80 border border-rose-200 border-t-4 border-t-rose-600 rounded-xl p-4 shadow-xs">
+          <p className="text-xs font-semibold text-rose-800">ยังไม่ได้จัดทำ Care Plan</p>
+          <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-rose-900 mt-1">
             {survey.totals.gapCount.toLocaleString()}
           </p>
-          <p className="text-xs text-stone-500 mt-1 tabular-nums">
-            {(100 - survey.totals.coverageCpPct).toFixed(2)}% ของทั้งหมด
+          <p className="text-xs text-rose-800/85 mt-1 tabular-nums">
+            <strong className="font-mono">{(100 - survey.totals.coverageCpPct).toFixed(2)}%</strong> ของทั้งหมด
             {survey.delta ? ` (${formatSigned(survey.delta.gapCount)})` : ''}
           </p>
         </div>
@@ -293,24 +291,38 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
 
       {/* Province Coverage Strip */}
       <div className="bg-white border border-stone-200 rounded-xl p-5">
-        <div className="flex items-baseline justify-between gap-3 mb-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
           <div>
             <h3 className="text-sm font-semibold text-stone-900">ความครอบคลุม Care Plan เทียบจำนวนผู้มีภาวะพึ่งพิงรายจังหวัด</h3>
             <p className="text-xs text-stone-500 mt-0.5">คลิกจังหวัดเพื่อกรองตารางด้านล่าง</p>
           </div>
-          {province && (
-            <button
-              type="button"
-              onClick={() => {
-                setProvince('');
-                setDistrict('');
-                setPage(1);
-              }}
-              className="text-xs text-blue-700 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              แสดงทุกจังหวัด
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-stone-600">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600" aria-hidden="true" />
+              95–100%
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-orange-500" aria-hidden="true" />
+              85–94.99%
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-rose-600" aria-hidden="true" />
+              ต่ำกว่า 85%
+            </span>
+            {province && (
+              <button
+                type="button"
+                onClick={() => {
+                  setProvince('');
+                  setDistrict('');
+                  setPage(1);
+                }}
+                className="text-xs text-blue-700 hover:underline whitespace-nowrap shrink-0 cursor-pointer ml-1"
+              >
+                แสดงทุกจังหวัด
+              </button>
+            )}
+          </div>
         </div>
         <div className="mb-3.5 p-3.5 rounded-lg bg-stone-50 border border-stone-200">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -355,7 +367,7 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                 className={`text-left p-3.5 rounded-lg border transition-colors cursor-pointer ${
                   selected
                     ? 'bg-blue-50 border-blue-300 ring-1 ring-blue-200'
-                    : 'bg-stone-50/70 border-stone-200 hover:bg-stone-50'
+                    : 'bg-stone-200/75 border-stone-300 hover:bg-stone-200'
                 }`}
               >
                 <div className="flex items-baseline justify-between gap-2">
@@ -366,7 +378,7 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                     {p.coveragePct.toFixed(2)}%
                   </span>
                 </div>
-                <div className="w-full h-2 bg-stone-200 rounded-full overflow-hidden mt-2">
+                <div className={`w-full h-2 rounded-full overflow-hidden mt-2 ${selected ? 'bg-blue-100' : 'bg-white/90'}`}>
                   <div
                     className={`h-full ${coverageBarColor(p.coveragePct)}`}
                     style={{ width: `${Math.min(100, Math.max(2, p.coveragePct))}%` }}
@@ -616,7 +628,15 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                       className="border-b border-stone-100 last:border-b-0 hover:bg-stone-50/70"
                     >
                       <td className="px-4 py-2.5">
-                        <span className="font-mono font-semibold text-stone-900 mr-1.5">{r.unitCode}</span>
+                        <a
+                          href={`https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=${encodeURIComponent(r.unitCode)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-mono font-semibold text-blue-700 hover:text-blue-900 hover:underline mr-1.5"
+                          title={`ดูข้อมูลหน่วยบริการ ${r.unitCode} ที่ระบบทะเบียนหน่วยบริการ สปสช.`}
+                        >
+                          {r.unitCode}
+                        </a>
                         <span className={r.unitNameMatched ? 'text-stone-800' : 'text-stone-500'}>
                           {r.unitNameMatched ? r.unitName : 'ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ'}
                         </span>
