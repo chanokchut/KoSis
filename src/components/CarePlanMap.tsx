@@ -5,9 +5,10 @@ import {
   REGION9_PROVINCES,
 } from '../data/region9Map';
 import type { CarePlanDataset } from '../types/carePlan';
+import type { LtcSurveyDataset } from '../types/ltcSurvey';
 
 export type MapLevel = 'district' | 'province';
-export type MapMetric = 'active_rate' | 'inactive_count';
+export type MapMetric = 'active_rate' | 'inactive_count' | 'coverage';
 
 interface AreaStats {
   key: string;
@@ -21,6 +22,11 @@ interface AreaStats {
   inactive2568_2570: number;
   inactiveTotal: number;
   activeRatePct: number;
+  surveyApproved: number;
+  surveyCp: number;
+  surveyDependents: number;
+  surveyGap: number;
+  coveragePct: number;
 }
 
 function normalizeDistrict(name: string): string {
@@ -37,6 +43,15 @@ function getFillColor(stats: AreaStats | undefined, metric: MapMetric): string {
     if (r >= 40) return '#FCD34D';
     return '#F87171';
   }
+  if (metric === 'coverage') {
+    if (stats.surveyDependents <= 0) return '#E7E5E4';
+    const c = stats.coveragePct;
+    if (c >= 90) return '#0369A1';
+    if (c >= 80) return '#0EA5E9';
+    if (c >= 70) return '#7DD3FC';
+    if (c >= 50) return '#FCD34D';
+    return '#F87171';
+  }
   const n = stats.inactiveTotal;
   if (n === 0) return '#A7F3D0';
   if (n <= 2) return '#FDE68A';
@@ -47,6 +62,7 @@ function getFillColor(stats: AreaStats | undefined, metric: MapMetric): string {
 
 interface CarePlanMapProps {
   dataset: CarePlanDataset;
+  survey?: LtcSurveyDataset | null;
   selectedProvince: string;
   selectedDistrict: string;
   onSelectProvince: (province: string) => void;
@@ -56,6 +72,7 @@ interface CarePlanMapProps {
 
 export function CarePlanMap({
   dataset,
+  survey = null,
   selectedProvince,
   selectedDistrict,
   onSelectProvince,
@@ -84,6 +101,11 @@ export function CarePlanMap({
           inactive2568_2570: 0,
           inactiveTotal: 0,
           activeRatePct: 0,
+          surveyApproved: 0,
+          surveyCp: 0,
+          surveyDependents: 0,
+          surveyGap: 0,
+          coveragePct: 0,
         };
         pMap.set(f.province, ps);
       }
@@ -113,6 +135,11 @@ export function CarePlanMap({
           inactive2568_2570: 0,
           inactiveTotal: 0,
           activeRatePct: 0,
+          surveyApproved: 0,
+          surveyCp: 0,
+          surveyDependents: 0,
+          surveyGap: 0,
+          coveragePct: 0,
         };
         dMap.set(dKey, ds);
       }
@@ -136,15 +163,37 @@ export function CarePlanMap({
       if (ds) ds.totalUnits++;
     }
 
+    if (survey) {
+      for (const r of survey.rows) {
+        const ps = pMap.get(r.province);
+        if (ps) {
+          ps.surveyApproved += r.approvedProject;
+          ps.surveyCp += r.carePlanCount;
+          ps.surveyDependents += r.totalDependents;
+        }
+        const dKey = `${r.province}::${normalizeDistrict(r.district)}`;
+        const ds = dMap.get(dKey);
+        if (ds) {
+          ds.surveyApproved += r.approvedProject;
+          ds.surveyCp += r.carePlanCount;
+          ds.surveyDependents += r.totalDependents;
+        }
+      }
+    }
+
     for (const s of pMap.values()) {
       s.activeRatePct = s.totalFunds > 0 ? Math.round((s.activeFunds / s.totalFunds) * 1000) / 10 : 0;
+      s.surveyGap = s.surveyDependents - s.surveyCp;
+      s.coveragePct = s.surveyDependents > 0 ? Math.round((s.surveyCp / s.surveyDependents) * 1000) / 10 : 0;
     }
     for (const s of dMap.values()) {
       s.activeRatePct = s.totalFunds > 0 ? Math.round((s.activeFunds / s.totalFunds) * 1000) / 10 : 0;
+      s.surveyGap = s.surveyDependents - s.surveyCp;
+      s.coveragePct = s.surveyDependents > 0 ? Math.round((s.surveyCp / s.surveyDependents) * 1000) / 10 : 0;
     }
 
     return { provinceStats: pMap, districtStats: dMap };
-  }, [dataset]);
+  }, [dataset, survey]);
 
   const activeStats = useMemo<AreaStats | null>(() => {
     if (hoveredKey) {
@@ -170,6 +219,11 @@ export function CarePlanMap({
         .sort((a, b) => b.inactiveTotal - a.inactiveTotal || a.activeRatePct - b.activeRatePct)
         .slice(0, 10);
     }
+    if (metric === 'coverage') {
+      return list
+        .sort((a, b) => a.coveragePct - b.coveragePct || b.surveyGap - a.surveyGap)
+        .slice(0, 10);
+    }
     return list
       .sort((a, b) => a.activeRatePct - b.activeRatePct || b.inactiveTotal - a.inactiveTotal)
       .slice(0, 10);
@@ -184,13 +238,21 @@ export function CarePlanMap({
           { color: '#10B981', label: '75–89%' },
           { color: '#047857', label: '90–100%' },
         ]
-      : [
-          { color: '#A7F3D0', label: '0 แห่ง' },
-          { color: '#FDE68A', label: '1–2 แห่ง' },
-          { color: '#FBBF24', label: '3–5 แห่ง' },
-          { color: '#F97316', label: '6–9 แห่ง' },
-          { color: '#DC2626', label: '10+ แห่ง' },
-        ];
+      : metric === 'coverage'
+        ? [
+            { color: '#F87171', label: '< 50%' },
+            { color: '#FCD34D', label: '50–69%' },
+            { color: '#7DD3FC', label: '70–79%' },
+            { color: '#0EA5E9', label: '80–89%' },
+            { color: '#0369A1', label: '90–100%' },
+          ]
+        : [
+            { color: '#A7F3D0', label: '0 แห่ง' },
+            { color: '#FDE68A', label: '1–2 แห่ง' },
+            { color: '#FBBF24', label: '3–5 แห่ง' },
+            { color: '#F97316', label: '6–9 แห่ง' },
+            { color: '#DC2626', label: '10+ แห่ง' },
+          ];
 
   const hasSelection = Boolean(selectedProvince || selectedDistrict);
 
@@ -275,6 +337,19 @@ export function CarePlanMap({
             >
               จำนวนขาดดำเนินการ
             </button>
+            {survey && (
+              <button
+                type="button"
+                onClick={() => setMetric('coverage')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  metric === 'coverage'
+                    ? 'bg-sky-700 text-white shadow-xs'
+                    : 'text-stone-600 hover:text-sky-800 hover:bg-white/80'
+                }`}
+              >
+                % ความครอบคลุม
+              </button>
+            )}
           </div>
 
           {hasSelection && (
@@ -325,7 +400,7 @@ export function CarePlanMap({
                         onClick={() => onSelectDistrict(dist.province, dist.district)}
                       >
                         <title>
-                          {`อ.${dist.district} จ.${dist.province} — กองทุน ${st?.totalFunds ?? 0}, อนุมัติ ${st?.activeRatePct.toFixed(1) ?? '0.0'}%, ขาดดำเนินการ ${st?.inactiveTotal ?? 0}`}
+                          {`อ.${dist.district} จ.${dist.province} — กองทุน ${st?.totalFunds ?? 0}, อนุมัติ ${st?.activeRatePct.toFixed(1) ?? '0.0'}%, ขาดดำเนินการ ${st?.inactiveTotal ?? 0}${survey && st && st.surveyDependents > 0 ? `, ครอบคลุม ${st.coveragePct.toFixed(1)}% (${st.surveyCp.toLocaleString()}/${st.surveyDependents.toLocaleString()})` : ''}`}
                         </title>
                       </path>
                     );
@@ -361,7 +436,7 @@ export function CarePlanMap({
                         onClick={() => onSelectProvince(prov.name)}
                       >
                         <title>
-                          {`จ.${prov.name} — กองทุน ${st?.totalFunds ?? 0}, อนุมัติ ${st?.activeRatePct.toFixed(1) ?? '0.0'}%, ขาดดำเนินการ ${st?.inactiveTotal ?? 0}`}
+                          {`จ.${prov.name} — กองทุน ${st?.totalFunds ?? 0}, อนุมัติ ${st?.activeRatePct.toFixed(1) ?? '0.0'}%, ขาดดำเนินการ ${st?.inactiveTotal ?? 0}${survey && st && st.surveyDependents > 0 ? `, ครอบคลุม ${st.coveragePct.toFixed(1)}% (${st.surveyCp.toLocaleString()}/${st.surveyDependents.toLocaleString()})` : ''}`}
                         </title>
                       </path>
                     );
@@ -401,7 +476,9 @@ export function CarePlanMap({
                         >
                           {metric === 'active_rate'
                             ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})`
-                            : `ขาด ${st.inactiveTotal} / ${st.totalFunds}`}
+                            : metric === 'coverage'
+                              ? `${st.coveragePct.toFixed(1)}% (${st.surveyCp.toLocaleString()}/${st.surveyDependents.toLocaleString()})`
+                              : `ขาด ${st.inactiveTotal} / ${st.totalFunds}`}
                         </text>
                       )}
                     </g>
@@ -414,7 +491,11 @@ export function CarePlanMap({
           {/* Color Legend */}
           <div className="mt-3 pt-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">
             <span className="font-medium text-stone-700">
-              {metric === 'active_rate' ? 'ร้อยละกองทุนอนุมัติ CP ปี 2569–2570:' : 'จำนวนกองทุนขาดดำเนินการ (ต่อเนื่อง/68–70):'}
+              {metric === 'active_rate'
+                ? 'ร้อยละกองทุนอนุมัติ CP ปี 2569–2570:'
+                : metric === 'coverage'
+                  ? 'ความครอบคลุม Care Plan (เทียบผู้มีภาวะพึ่งพิงที่สำรวจ):'
+                  : 'จำนวนกองทุนขาดดำเนินการ (ต่อเนื่อง/68–70):'}
             </span>
             <div className="flex flex-wrap items-center gap-3">
               {legendItems.map((item) => (
@@ -479,6 +560,21 @@ export function CarePlanMap({
                       </span>
                     </dd>
                   </div>
+                  {survey && activeStats.surveyDependents > 0 && (
+                    <div className="col-span-2 pt-2 border-t border-sky-200 space-y-1">
+                      <div className="flex items-baseline justify-between">
+                        <dt className="text-xs font-medium text-sky-900">ความครอบคลุม Care Plan</dt>
+                        <dd className="font-mono tabular-nums font-bold text-sky-800">
+                          {activeStats.coveragePct.toFixed(1)}%
+                        </dd>
+                      </div>
+                      <p className="text-xs text-stone-600 tabular-nums">
+                        ได้รับ CP <strong className="font-mono text-stone-900">{activeStats.surveyCp.toLocaleString()}</strong> /{' '}
+                        <span className="font-mono">{activeStats.surveyDependents.toLocaleString()}</span> ราย · ขาด{' '}
+                        <strong className="font-mono text-rose-700">{activeStats.surveyGap.toLocaleString()}</strong> ราย
+                      </p>
+                    </div>
+                  )}
                 </dl>
               </div>
             ) : (
@@ -493,12 +589,14 @@ export function CarePlanMap({
 
           <div className="border border-stone-200 rounded-lg p-4 flex-1 flex flex-col">
             <h3 className="text-sm font-semibold text-stone-900">
-              {selectedProvince ? `10 อำเภอควรติดตาม (จ.${selectedProvince})` : '10 อำเภอควรติดตามในเขต 9'}
+              {selectedProvince ? `10 อำเภอควรติดตาม (จ.${selectedProvince})` : '10 อำเภอควรติดตามให้เกิดการดูแลต่อเนื่อง'}
             </h3>
             <p className="text-xs text-stone-500 mt-0.5 mb-2.5">
               {metric === 'inactive_count'
                 ? 'เรียงตามจำนวนกองทุนขาดดำเนินการมากที่สุด'
-                : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด'}
+                : metric === 'coverage'
+                  ? 'เรียงตามความครอบคลุม Care Plan ต่ำที่สุด'
+                  : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด'}
             </p>
             <ul className="divide-y divide-stone-100 flex-1">
               {spotlightDistricts.map((d) => {
@@ -522,11 +620,19 @@ export function CarePlanMap({
                         <span className="font-medium">อ.{d.district}</span>
                         <span className="text-xs text-stone-500 ml-1.5">{d.province}</span>
                       </span>
-                      <span className="font-mono tabular-nums text-xs whitespace-nowrap shrink-0">
-                        <span className="text-rose-800 font-semibold">ขาด {d.inactiveTotal}</span>
-                        <span className="text-stone-400 mx-1">/</span>
-                        <span className="text-stone-700">{d.activeRatePct.toFixed(0)}%</span>
-                      </span>
+                      {metric === 'coverage' ? (
+                        <span className="font-mono tabular-nums text-xs whitespace-nowrap shrink-0">
+                          <span className="text-sky-800 font-semibold">{d.coveragePct.toFixed(1)}%</span>
+                          <span className="text-stone-400 mx-1">·</span>
+                          <span className="text-rose-700">ขาด {d.surveyGap.toLocaleString()}</span>
+                        </span>
+                      ) : (
+                        <span className="font-mono tabular-nums text-xs whitespace-nowrap shrink-0">
+                          <span className="text-rose-800 font-semibold">ขาด {d.inactiveTotal}</span>
+                          <span className="text-stone-400 mx-1">/</span>
+                          <span className="text-stone-700">{d.activeRatePct.toFixed(0)}%</span>
+                        </span>
+                      )}
                     </button>
                   </li>
                 );

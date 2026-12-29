@@ -15,6 +15,7 @@ import type {
   CarePlanStatusCategory,
   CarePlanUnitRow,
 } from '../types/carePlan';
+import type { LtcSurveyDataset } from '../types/ltcSurvey';
 import { formatThaiDateBE, formatThaiSlashDateBE } from '../lib/carePlanData';
 import { CarePlanMap } from './CarePlanMap';
 import { CarePlanFundDetailModal } from './CarePlanFundDetailModal';
@@ -127,6 +128,8 @@ interface CarePlanDashboardViewProps {
   headerExtra?: ReactNode;
   afterKpiContent?: ReactNode;
   loadFundDetails?: () => Promise<CarePlanFundDetailsData>;
+  surveyData?: LtcSurveyDataset | null;
+  renderBottomContent?: (openFund: (fundCode: string) => void) => ReactNode;
   embed?: boolean;
 }
 
@@ -141,6 +144,8 @@ export function CarePlanDashboardView({
   headerExtra,
   afterKpiContent,
   loadFundDetails,
+  surveyData = null,
+  renderBottomContent,
   embed = false,
 }: CarePlanDashboardViewProps = {}) {
   const [data, setData] = useState<CarePlanDataset | null>(datasetOverride ?? null);
@@ -543,6 +548,7 @@ export function CarePlanDashboardView({
       {/* Geographic Choropleth Map (4 Provinces / 88 Districts) */}
       <CarePlanMap
         dataset={data}
+        survey={surveyData}
         selectedProvince={province}
         selectedDistrict={district}
         onSelectProvince={handleProvinceClick}
@@ -1179,6 +1185,8 @@ export function CarePlanDashboardView({
             )}
       </section>
 
+      {renderBottomContent ? renderBottomContent(openFundDetail) : null}
+
       {loadFundDetails && (
         <CarePlanFundDetailModal
           fund={selectedFund}
@@ -1190,6 +1198,7 @@ export function CarePlanDashboardView({
           onNavigate={onNavigate}
           asOf={data.asOf}
           embed={embed}
+          survey={surveyData}
         />
       )}
     </div>

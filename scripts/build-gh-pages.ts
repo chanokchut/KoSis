@@ -5,6 +5,7 @@ import { marked } from 'marked';
 import { fetchCarePlanDataset } from '../src/lib/carePlanData.ts';
 import { LTC_CARE_PLAN_CURRENT, LTC_CARE_PLAN_CURRENT_META } from '../src/data/ltcCarePlanCurrent.ts';
 import { LTC_CARE_PLAN_CURRENT_DETAILS } from '../src/data/ltcCarePlanCurrentDetails.ts';
+import { LTC_SURVEY_CURRENT } from '../src/data/ltcSurveyCurrent.ts';
 import {
   CARE_PLAN_PROVINCE_PAGES,
   renderCarePlanFundsMarkdown,
@@ -36,6 +37,7 @@ const RESERVED_SLUGS = new Set([
   'ltc-care-plan-funds',
   'ltc-care-plan-units',
   'ltc-care-plan-details',
+  'ltc-care-plan-survey-api',
   'care-plan-watchlist',
   'watchlist',
   'staff',
@@ -617,6 +619,32 @@ async function main() {
       </tr>`,
     )
     .join('\n');
+  const unmappedUnitsHtml = ltcMeta.unitMapping.unmappedUnitCodes.length
+    ? `<div style="margin-top:14px">
+        <div class="fw" style="font-size:12px;margin-bottom:8px;color:#92400e">รหัสหน่วยจัดบริการใหม่ที่ยังไม่พบชื่อในฐานข้อมูล (${ltcMeta.unitMapping.unmappedUnitCodes.length} รหัส)</div>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;overflow:hidden">
+          ${ltcMeta.unitMapping.unmappedUnitCodes
+            .map(
+              (u) =>
+                `<div style="padding:8px 14px;font-size:12px;color:#451a03;border-bottom:1px solid #fef3c7"><strong class="mono">${escapeHtml(u.unitCode)}</strong> · กองทุน <span class="mono">${escapeHtml(u.fundCode)}</span> · ${escapeHtml(u.province)} · ${escapeHtml(u.district)} (${escapeHtml(u.subdistrict)}) · <span style="color:#92400e">${u.cases.toLocaleString()} ราย (ปี ${u.years.map((y) => y + 543).join(', ')})</span></div>`,
+            )
+            .join('')}
+        </div>
+      </div>`
+    : '';
+  const ltcToggleLabel =
+    ltcMeta.unitMapping.newPairsUnmapped > 0
+      ? `ดูรายละเอียด (${ltcMeta.changedFunds.length} กองทุนเปลี่ยน / ${ltcMeta.unitMapping.newPairsUnmapped} รหัสใหม่) ▾`
+      : `ดูรายละเอียด (${ltcMeta.changedFunds.length} กองทุนเปลี่ยน) ▾`;
+  const ltcChangedBodyHtml =
+    ltcMeta.changedFunds.length === 0
+      ? `<div style="background:#fff;border:1px solid #e7e5e4;border-radius:10px;padding:10px 14px;font-size:12px;color:#57534e">ไม่มีกองทุนที่เปลี่ยนสถานะจากข้อมูลวันที่ ${escapeHtml(ltcMeta.baselineAsOf)}</div>`
+      : `<div class="table-wrap" style="background:#fff;border:1px solid #e7e5e4;border-radius:10px">
+          <table aria-label="กองทุนที่สถานะเปลี่ยนแปลง">
+            <thead><tr><th scope="col">รหัส</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ</th><th scope="col">สถานะเดิม → ล่าสุด</th></tr></thead>
+            <tbody>${changedFundsRowsHtml}</tbody>
+          </table>
+        </div>`;
   const ltcSummaryStrip = `<section class="card sum-card" aria-label="สรุปผลวิเคราะห์เทียบข้อมูลเดิม" style="padding:0;overflow:hidden">
     <details class="sum-details">
       <summary class="sum-head">
@@ -627,21 +655,18 @@ async function main() {
             ปี 2570 <strong class="st-sky">${sign(ltcMeta.delta.approved2570)}</strong> ·
             ใกล้สิ้นสุด 2569 <strong class="st-amber">${sign(ltcMeta.delta.ending2569)}</strong> ·
             ขาดดำเนินการ <strong class="st-rose">${sign(ltcMeta.delta.inactiveTotal)}</strong> ·
-            หน่วยจัดบริการเพิ่ม <strong class="mono">${sign(ltcMeta.delta.units)}</strong> แห่ง (${ltcMeta.baselineTotals.units.toLocaleString()} → ${ltcDs.totals.units.toLocaleString()}) ·
+            หน่วยจัดบริการเพิ่ม <strong class="mono">${sign(ltcMeta.delta.units)}</strong> แห่ง (${ltcMeta.baselineTotals.units.toLocaleString()} → ${ltcDs.totals.units.toLocaleString()})
+            <br />
             CP อนุมัติที่ยังไม่สิ้นสุดข้อตกลง (ณ ${escapeHtml(ltcDs.asOf)}): <strong class="mono">${ltcMeta.activeCpTotal.toLocaleString()}</strong> ราย
             (ปี 2569: <span class="mono">${ltcMeta.activeCp2569.toLocaleString()}</span> · ปี 2570: <span class="mono">${ltcMeta.activeCp2570.toLocaleString()}</span>${ltcMeta.waitExcluded2026_2027 > 0 ? ` · ไม่รวมสถานะ WAIT ${ltcMeta.waitExcluded2026_2027.toLocaleString()} ราย` : ''})
           </div>
         </div>
-        <span class="sum-toggle"><span class="when-closed">ดูรายละเอียด (${ltcMeta.changedFunds.length} กองทุนเปลี่ยน) ▾</span><span class="when-open">ซ่อนรายละเอียดวิเคราะห์ ▴</span></span>
+        <span class="sum-toggle"><span class="when-closed">${escapeHtml(ltcToggleLabel)}</span><span class="when-open">ซ่อนรายละเอียดวิเคราะห์ ▴</span></span>
       </summary>
       <div class="sum-panel">
         <div class="fw" style="font-size:12px;margin-bottom:8px;color:#292524">กองทุนที่สถานะเปลี่ยนแปลงจากวันที่ ${escapeHtml(ltcMeta.baselineAsOf)} (${ltcMeta.changedFunds.length} กองทุน)</div>
-        <div class="table-wrap" style="background:#fff;border:1px solid #e7e5e4;border-radius:10px">
-          <table aria-label="กองทุนที่สถานะเปลี่ยนแปลง">
-            <thead><tr><th scope="col">รหัส</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ</th><th scope="col">สถานะเดิม → ล่าสุด</th></tr></thead>
-            <tbody>${changedFundsRowsHtml}</tbody>
-          </table>
-        </div>
+        ${ltcChangedBodyHtml}
+        ${unmappedUnitsHtml}
       </div>
     </details>
   </section>`;
@@ -652,15 +677,21 @@ async function main() {
     slug: 'ltc-care-plan',
     pageTitle: `LTC Care Plan เขต 9 (ณ ${ltcDs.asOf}) — NHSO9 Knowledge`,
     showProvinceNav: false,
-    subtitleText: `วิเคราะห์จากไฟล์ ${ltcMeta.rawFileName} จับคู่ชื่อหน่วยบริการกับไฟล์ Care Plan เดิม · ${ltcDs.totals.funds.toLocaleString()} กองทุน · ${ltcDs.totals.units.toLocaleString()} หน่วยจัดบริการ`,
+    subtitleText: `${ltcDs.totals.funds.toLocaleString()} กองทุน · ${ltcDs.totals.units.toLocaleString()} หน่วยจัดบริการ`,
     extraSummaryHtml: ltcSummaryStrip,
     detailsUrl: ltcDetailsUrl,
+    survey: LTC_SURVEY_CURRENT,
   });
   fs.writeFileSync(path.join(ltcDir, 'index.html'), ltcHtml, 'utf8');
   fs.writeFileSync(path.join(OUT_DIR, 'ltc-care-plan.html'), ltcHtml, 'utf8');
   fs.writeFileSync(
     path.join(OUT_DIR, 'ltc-care-plan-api.json'),
-    JSON.stringify({ ...ltcDs, analysis: ltcMeta }),
+    JSON.stringify({ ...ltcDs, analysis: ltcMeta, surveySummary: { asOf: LTC_SURVEY_CURRENT.asOf, cutoffIso: LTC_SURVEY_CURRENT.cutoffIso, totals: LTC_SURVEY_CURRENT.totals, provinces: LTC_SURVEY_CURRENT.provinces } }),
+    'utf8',
+  );
+  fs.writeFileSync(
+    path.join(OUT_DIR, 'ltc-care-plan-survey-api.json'),
+    JSON.stringify(LTC_SURVEY_CURRENT),
     'utf8',
   );
   const compactDetails = {
@@ -836,7 +867,7 @@ async function main() {
           }),
         ]
       : []),
-    `- [LTC Care Plan เขต 9 (ข้อมูล ณ ${ltcDs.asOf})](${baseUrl ? `${baseUrl}/ltc-care-plan/` : '/ltc-care-plan/'}) (JSON API: ${baseUrl ? `${baseUrl}/ltc-care-plan-api.json` : '/ltc-care-plan-api.json'}) — วิเคราะห์เทียบข้อมูลเดิมและจับคู่ชื่อหน่วยบริการ (${ltcDs.totals.funds} กองทุน, ${ltcDs.totals.units} หน่วยจัดบริการ)`,
+    `- [LTC Care Plan เขต 9 (ข้อมูล ณ ${ltcDs.asOf})](${baseUrl ? `${baseUrl}/ltc-care-plan/` : '/ltc-care-plan/'}) (JSON API: ${baseUrl ? `${baseUrl}/ltc-care-plan-api.json` : '/ltc-care-plan-api.json'} · ข้อมูลผู้มีภาวะพึ่งพิงที่หน่วยสำรวจ JSON: ${baseUrl ? `${baseUrl}/ltc-care-plan-survey-api.json` : '/ltc-care-plan-survey-api.json'}) — วิเคราะห์เทียบข้อมูลเดิมและจับคู่ชื่อหน่วยบริการ (${ltcDs.totals.funds} กองทุน, ${ltcDs.totals.units} หน่วยจัดบริการ, ผู้มีภาวะพึ่งพิง ${LTC_SURVEY_CURRENT.totals.totalDependents.toLocaleString()} ราย ณ ${LTC_SURVEY_CURRENT.asOf})`,
     ...articles.map((a) => {
       const loc = getArticleCanonicalUrl(a.slug, baseUrl);
       return `- [${a.title}](${loc}) — [${a.category}] ${a.summary}`;

@@ -1,0 +1,4766 @@
+{
+  "key": "25691229",
+  "asOf": "29 ธันวาคม 2569",
+  "cutoffIso": "2026-12-29",
+  "rawFileName": "LTC-CP___9_25691229_32b452e1.csv",
+  "comparedTo": "27 ธันวาคม 2569",
+  "totals": {
+    "funds": 852,
+    "units": 1268,
+    "approved2570": 8,
+    "approved2569": 536,
+    "activeFunds": 544,
+    "activeRatePct": 63.85,
+    "ending2569": 39,
+    "endingRatePct": 4.58,
+    "inactiveContinuous": 155,
+    "inactive2568_2570": 114,
+    "inactiveTotal": 269,
+    "inactiveRatePct": 31.57,
+    "activeCp2569": 55345,
+    "activeCp2570": 591,
+    "activeCpTotal": 55936
+  },
+  "provinces": [
+    {
+      "province": "ชัยภูมิ",
+      "totalFunds": 142,
+      "totalUnits": 247,
+      "approved2570": 1,
+      "approved2569": 111,
+      "ending2569": 6,
+      "inactiveContinuous": 21,
+      "inactive2568_2570": 3,
+      "other": 0,
+      "activeRatePct": 78.87
+    },
+    {
+      "province": "นครราชสีมา",
+      "totalFunds": 333,
+      "totalUnits": 482,
+      "approved2570": 4,
+      "approved2569": 174,
+      "ending2569": 12,
+      "inactiveContinuous": 72,
+      "inactive2568_2570": 71,
+      "other": 0,
+      "activeRatePct": 53.45
+    },
+    {
+      "province": "บุรีรัมย์",
+      "totalFunds": 205,
+      "totalUnits": 290,
+      "approved2570": 2,
+      "approved2569": 142,
+      "ending2569": 9,
+      "inactiveContinuous": 32,
+      "inactive2568_2570": 20,
+      "other": 0,
+      "activeRatePct": 70.24
+    },
+    {
+      "province": "สุรินทร์",
+      "totalFunds": 172,
+      "totalUnits": 249,
+      "approved2570": 1,
+      "approved2569": 109,
+      "ending2569": 12,
+      "inactiveContinuous": 30,
+      "inactive2568_2570": 20,
+      "other": 0,
+      "activeRatePct": 63.95
+    }
+  ],
+  "delta": {
+    "approved2570": 0,
+    "approved2569": 0,
+    "activeFunds": 0,
+    "activeRatePct": 0,
+    "ending2569": 0,
+    "inactiveContinuous": 0,
+    "inactive2568_2570": 0,
+    "inactiveTotal": 0,
+    "units": 1
+  },
+  "changedFunds": [],
+  "fundStatuses": {
+    "J0971": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0972": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8799": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8800": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8801": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0976": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8178": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7543": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8802": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0978": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J0979": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J0980": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J0981": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0982": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J0983": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0984": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7674": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0985": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0986": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7678": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0987": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0988": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0989": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0990": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0991": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0992": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7675": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0993": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0994": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8803": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0996": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0997": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0998": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J0999": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1000": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1001": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7544": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8804": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1003": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1004": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1005": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1006": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1007": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1008": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J1009": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1010": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7545": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J9046": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1012": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1013": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8805": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1015": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7680": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1016": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8806": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8798": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1019": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1020": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1021": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1022": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J9044": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1024": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7677": {
+      "status": "มี Care Plan ปี 2568 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J1025": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J8807": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1027": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J9045": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1029": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1030": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J1031": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1032": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7676": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2570",
+      "statusCategory": "approved_2570"
+    },
+    "J8808": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1034": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1035": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1036": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1037": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7682": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1038": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8809": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1040": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1041": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1042": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1043": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7549": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8810": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1045": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1046": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7553": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8811": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1048": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1049": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J1050": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1051": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1052": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1053": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1054": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8812": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1056": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1057": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1058": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7684": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1059": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7683": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1060": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1061": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1062": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1063": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7679": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1064": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1065": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1066": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J9043": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1068": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1069": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1070": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J6858": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1071": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7548": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8814": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1073": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8813": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1075": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1076": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1077": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1078": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J1079": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1080": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8815": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1082": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1083": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1084": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1085": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1086": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1087": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7554": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1088": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8816": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1090": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1091": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6859": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1092": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8769": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J1869": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1870": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1871": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1872": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7607": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8770": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1874": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1875": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1876": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1877": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7608": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8771": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1879": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1880": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1881": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1882": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1883": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1884": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2570",
+      "statusCategory": "approved_2570"
+    },
+    "J7612": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1885": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1886": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1887": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1888": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1889": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7630": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1890": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1891": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1892": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7627": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1893": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1894": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1895": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8274": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1896": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1897": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1898": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2570",
+      "statusCategory": "approved_2570"
+    },
+    "J7600": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1899": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1900": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7606": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1901": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8772": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1903": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1904": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J1905": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1906": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1907": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7595": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8773": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1909": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1910": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1911": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1912": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1913": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1914": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1915": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1916": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7605": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1917": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8774": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1919": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1920": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7596": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1921": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1922": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8775": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1924": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1925": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1926": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1927": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1928": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1929": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1930": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J7594": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1931": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7593": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1932": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J3446": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1934": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1935": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1936": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1937": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8776": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1939": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7555": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8777": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1941": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1942": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1943": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1944": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1945": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1946": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1947": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1948": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1949": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7621": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1950": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1951": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1952": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1953": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1954": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1955": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1956": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8762": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1958": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1959": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7626": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8778": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1961": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1962": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1963": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1964": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1965": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1966": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1967": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7604": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7611": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8779": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1969": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1970": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1983": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1972": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1973": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1974": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1975": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1976": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1977": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1978": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J1979": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1980": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7603": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J6921": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1981": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1982": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1971": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7602": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1984": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J1985": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1986": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1987": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8780": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1989": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1990": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7624": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8763": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1992": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J1993": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1994": {
+      "status": "มี Care Plan ปี 2568 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J1995": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1996": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1997": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J1998": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7632": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J1999": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2000": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8781": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2002": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2003": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2004": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7556": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8782": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2006": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2007": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2008": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2009": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2010": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8783": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2012": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2013": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2014": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7625": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2015": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2016": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2017": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2018": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2019": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2020": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2021": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2022": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2023": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2024": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7614": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2025": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2026": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2027": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2028": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2029": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2030": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7597": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8784": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2032": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J2033": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2034": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2035": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2036": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7623": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2037": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2038": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2039": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2040": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2570",
+      "statusCategory": "approved_2570"
+    },
+    "J7615": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J2041": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2042": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2043": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2044": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2045": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2046": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8785": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2048": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2049": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2050": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7589": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8764": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2052": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2053": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2054": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2055": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2056": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2057": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2058": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2059": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2060": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2061": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7628": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2062": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2063": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2064": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7592": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8786": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2066": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2067": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7598": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2068": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2069": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6922": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8790": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2071": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2072": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2073": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2074": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2075": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2076": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8788": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2078": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2079": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2080": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2081": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2082": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2083": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8787": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6923": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8789": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2086": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6924": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2087": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8766": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8765": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2090": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2091": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7590": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2092": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8767": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2094": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2095": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2096": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7613": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8768": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2098": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2099": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2100": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2101": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7620": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8791": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2103": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2104": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2105": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2106": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7619": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2107": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2108": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7618": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2109": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2110": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2111": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2112": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8792": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2114": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2115": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7629": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2116": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2117": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2118": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J2119": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7617": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J8793": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2121": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2122": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2123": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2124": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2125": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7616": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2126": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2127": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2128": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2129": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7610": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J8794": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2131": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2132": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2133": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7609": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8795": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2135": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2136": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2137": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2570",
+      "statusCategory": "approved_2570"
+    },
+    "J2138": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2139": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2140": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2141": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2142": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2143": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2144": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2145": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2146": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2147": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2148": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J8796": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8797": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2151": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7601": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2152": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7599": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2635": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8176": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8275": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2637": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2638": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2639": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2640": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2641": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2570",
+      "statusCategory": "approved_2570"
+    },
+    "J2642": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2643": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2644": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2645": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2646": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7641": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J9049": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2570",
+      "statusCategory": "approved_2570"
+    },
+    "J2648": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J9048": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2650": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2651": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2652": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7640": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2653": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7646": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2654": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8818": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8819": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2657": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7648": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8820": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2660": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2661": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2662": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6970": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8376": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6972": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2664": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6973": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2667": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2668": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2669": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2670": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2671": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2688": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7633": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J2673": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2674": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2675": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2676": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2677": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2678": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2679": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8822": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J2681": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J8823": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2683": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7643": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2684": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2685": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2686": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2687": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7647": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8824": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2689": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2690": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2691": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8825": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2693": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7649": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J2694": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2695": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8177": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8826": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2697": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7988": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2698": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2699": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2700": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2701": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2702": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2703": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2704": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2705": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2706": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6974": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2707": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2708": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2709": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7650": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8827": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2711": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2712": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2713": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2714": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2715": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8828": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2717": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2718": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7635": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2720": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J2721": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2722": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2723": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2724": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2725": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2726": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8829": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2728": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2729": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2730": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2731": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2732": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2733": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2734": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2735": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7652": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8830": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2737": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2738": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2739": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J2740": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7638": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8831": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2742": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2743": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2744": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2745": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2746": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2747": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6975": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8834": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2749": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2750": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2751": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2752": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2753": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J9047": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2755": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2756": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2757": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2758": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8832": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2760": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2762": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2763": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2764": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7634": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2765": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8276": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8835": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2768": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2769": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J2770": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2771": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2772": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7645": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2773": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2774": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2775": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2776": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J6976": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8836": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2778": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2780": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2781": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2782": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J2783": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2784": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2785": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2786": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2787": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2788": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2789": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8837": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2791": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7637": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2792": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2793": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2794": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2795": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2796": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2797": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2798": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2799": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2800": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2801": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8838": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2803": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2804": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7642": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2805": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2806": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2807": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7644": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2808": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2809": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2810": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8839": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J2812": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8840": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J2814": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2815": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2816": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J2817": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J2818": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7636": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5881": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5882": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5883": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8841": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5885": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5886": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5887": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5888": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5889": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5890": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5891": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5892": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J5893": {
+      "status": "มี Care Plan ปี 2568 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J7653": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5894": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5895": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5896": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5897": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5898": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5899": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5900": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5901": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7562": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8844": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5903": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5904": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5905": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5906": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5907": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J5908": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5909": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5910": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5911": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7657": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5912": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5913": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5914": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5915": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5916": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5917": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J5918": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5919": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5920": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5921": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5922": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5923": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5924": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5925": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5926": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5927": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J7659": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5928": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8846": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8845": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7563": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J8842": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8847": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5933": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5935": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5936": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8849": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5938": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5939": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5941": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8848": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5943": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5944": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5945": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7658": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5946": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5947": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5948": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5934": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5940": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5949": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5950": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5951": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5952": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5953": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5954": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5955": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8843": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5957": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5958": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J5959": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5960": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J5961": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5962": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5963": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5964": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7360": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5965": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J5966": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5967": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7681": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J5968": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5969": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5970": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5971": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5972": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5973": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5974": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5975": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5976": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5977": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5978": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5979": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5980": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7666": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5981": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5982": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J9050": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5984": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5985": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5986": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5987": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5988": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7660": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5989": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J5990": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5991": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5992": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5993": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J5994": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5995": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5996": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5997": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J5998": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J5999": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6000": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6001": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6002": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8850": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6004": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J6005": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6006": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7654": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J6007": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6008": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6009": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6010": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6011": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6012": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6013": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7655": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    },
+    "J6014": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J6015": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J6016": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2570",
+      "statusCategory": "approved_2570"
+    },
+    "J6017": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6018": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J6019": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J6020": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J6021": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J6022": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J6023": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6024": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6025": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J6026": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J8851": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6028": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J7656": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J6029": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J8852": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6031": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6032": {
+      "status": "ขาดการดำเนินการ 2568-2570",
+      "statusCategory": "inactive_2568_2570"
+    },
+    "J6033": {
+      "status": "ขาดการดำเนินการต่อเนื่อง",
+      "statusCategory": "inactive_continuous"
+    },
+    "J7661": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J9315": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6035": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6036": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6037": {
+      "status": "มีการอนุมัติ Care Plan ดำเนินการในปี 2569",
+      "statusCategory": "approved_2569"
+    },
+    "J6038": {
+      "status": "มี Care Plan ปี 2569 จะสิ้นสุดข้อตกลง ธ.ค. 2569",
+      "statusCategory": "ending_2569"
+    }
+  },
+  "unitPairs": [
+    "J0971::03968",
+    "J0971::03970",
+    "J0971::03971",
+    "J0972::03972",
+    "J8799::03980",
+    "J8799::03981",
+    "J8800::03967",
+    "J8800::03968",
+    "J8801::03978",
+    "J0976::03969",
+    "J8178::03969",
+    "J7543::10972",
+    "J8802::10972",
+    "J0978::03966",
+    "J0979::03973",
+    "J0979::03974",
+    "J0980::03975",
+    "J0980::13888",
+    "J0981::03976",
+    "J0981::03977",
+    "J0982::04068",
+    "J0982::04069",
+    "J0983::04066",
+    "J0983::04067",
+    "J0984::10980",
+    "J7674::11248",
+    "J7674::Q2808",
+    "J0985::04069",
+    "J0985::04070",
+    "J0986::04060",
+    "J0986::04061",
+    "J7678::04060",
+    "J7678::04061",
+    "J0987::04062",
+    "J0987::04071",
+    "J0988::04059",
+    "J0989::04071",
+    "J0989::04072",
+    "J0989::10980",
+    "J0990::04062",
+    "J0990::04064",
+    "J0991::04064",
+    "J0991::04065",
+    "J0992::Q0791",
+    "J7675::Q0464",
+    "J0993::Q0471",
+    "J0994::Q0790",
+    "J8803::Q0466",
+    "J0996::Q0792",
+    "J0997::Q0468",
+    "J0998::Q0304",
+    "J0999::Q0306",
+    "J1000::Q0308",
+    "J1001::10981",
+    "J7544::04079",
+    "J7544::10981",
+    "J8804::04081",
+    "J1003::04079",
+    "J1004::04080",
+    "J1004::Q2992",
+    "J1005::04073",
+    "J1006::04077",
+    "J1006::04078",
+    "J1007::04074",
+    "J1008::04075",
+    "J1008::04076",
+    "J1009::04000",
+    "J1010::03995",
+    "J1010::03996",
+    "J1010::04001",
+    "J7545::04005",
+    "J7545::10948",
+    "J7545::Q1886",
+    "J9046::03998",
+    "J9046::03999",
+    "J1012::04002",
+    "J1012::04003",
+    "J1013::04006",
+    "J8805::04001",
+    "J1015::04004",
+    "J1015::04028",
+    "J7680::04004",
+    "J1016::03997",
+    "J8806::10974",
+    "J8798::04007",
+    "J8798::04008",
+    "J1019::04008",
+    "J1019::04009",
+    "J1020::04005",
+    "J1021::04030",
+    "J1021::04031",
+    "J1022::04032",
+    "J1022::04033",
+    "J1022::04034",
+    "J1022::04395",
+    "J9044::04035",
+    "J9044::04036",
+    "J1024::02538",
+    "J1024::04027",
+    "J1024::10977",
+    "J7677::10977",
+    "J1025::04028",
+    "J1025::04029",
+    "J8807::04091",
+    "J8807::04092",
+    "J1027::04089",
+    "J1027::04090",
+    "J9045::04093",
+    "J1029::04088",
+    "J1029::10983",
+    "J1030::03954",
+    "J1030::03956",
+    "J1030::25020",
+    "J1031::03948",
+    "J1031::03949",
+    "J1031::03950",
+    "J1031::03951",
+    "J1032::10970",
+    "J7676::10970",
+    "J7676::Q2812",
+    "J8808::03948",
+    "J8808::10970",
+    "J1034::03955",
+    "J1034::03956",
+    "J1035::03948",
+    "J1035::03952",
+    "J1035::03953",
+    "J1036::04055",
+    "J1036::04056",
+    "J1037::10979",
+    "J7682::10979",
+    "J1038::04054",
+    "J8809::04052",
+    "J8809::04053",
+    "J1040::04057",
+    "J1041::04018",
+    "J1042::04019",
+    "J1042::04020",
+    "J1043::04017",
+    "J1043::Q3177",
+    "J7549::04010",
+    "J7549::Q2733",
+    "J8810::04010",
+    "J8810::04011",
+    "J1045::04012",
+    "J1045::04013",
+    "J1045::04014",
+    "J1046::08386",
+    "J1046::Q2292",
+    "J7553::Q1454",
+    "J8811::04015",
+    "J8811::04016",
+    "J1048::04084",
+    "J1048::10982",
+    "J1049::04082",
+    "J1050::04085",
+    "J1050::04086",
+    "J1050::10982",
+    "J1051::04087",
+    "J1052::04037",
+    "J1052::04038",
+    "J1053::04043",
+    "J1054::04045",
+    "J1054::04046",
+    "J8812::04050",
+    "J8812::48854",
+    "J1056::04041",
+    "J1056::04042",
+    "J1056::10981",
+    "J1057::04051",
+    "J1058::04044",
+    "J7684::04044",
+    "J1059::10978",
+    "J7683::10978",
+    "J1060::04039",
+    "J1060::04040",
+    "J1060::04045",
+    "J1061::04047",
+    "J1061::04048",
+    "J1062::04049",
+    "J1063::03933",
+    "J1063::13887",
+    "J7679::Q1460",
+    "J1064::03946",
+    "J1065::03934",
+    "J1065::03935",
+    "J1066::03979",
+    "J9043::03941",
+    "J1068::Q1820",
+    "J1069::03937",
+    "J1070::Q1038",
+    "J6858::14425",
+    "J6858::23977",
+    "J6858::24684",
+    "J6858::Q2355",
+    "J1071::Q1960",
+    "J7548::03932",
+    "J8814::03936",
+    "J1073::05033",
+    "J1073::Q1935",
+    "J8813::Q1562",
+    "J1075::Q0780",
+    "J1076::03939",
+    "J1077::03938",
+    "J1077::43766",
+    "J1078::03940",
+    "J1079::03942",
+    "J1079::03943",
+    "J1080::03944",
+    "J8815::03982",
+    "J8815::03989",
+    "J1082::03989",
+    "J1082::03990",
+    "J1083::03983",
+    "J1083::03984",
+    "J1084::03991",
+    "J1084::03992",
+    "J1085::03985",
+    "J1085::03986",
+    "J1086::03942",
+    "J1086::03993",
+    "J1086::03994",
+    "J1087::10973",
+    "J1087::Q0481",
+    "J7554::10973",
+    "J1088::03988",
+    "J1088::03991",
+    "J1088::03987",
+    "J1088::03992",
+    "J8816::04024",
+    "J8816::04025",
+    "J1090::Q1029",
+    "J1091::Q1424",
+    "J6859::Q2355",
+    "J1092::03932",
+    "J1092::Q1002",
+    "J8769::10892",
+    "J1869::02832",
+    "J1870::02833",
+    "J1871::02835",
+    "J1872::02834",
+    "J7607::02862",
+    "J7607::10888",
+    "J8770::10888",
+    "J1874::02787",
+    "J1874::13834",
+    "J1875::02782",
+    "J1876::02783",
+    "J1877::02785",
+    "J1877::02786",
+    "J7608::10880",
+    "J8771::10880",
+    "J1879::02668",
+    "J1880::02666",
+    "J1881::02669",
+    "J1882::02671",
+    "J1883::02667",
+    "J1884::02670",
+    "J7612::02667",
+    "J7612::02670",
+    "J1885::02595",
+    "J1886::02585",
+    "J1886::02586",
+    "J1887::02594",
+    "J1888::02589",
+    "J1889::02587",
+    "J1889::02588",
+    "J7630::02587",
+    "J7630::02588",
+    "J1890::02593",
+    "J1891::02590",
+    "J1891::Q1465",
+    "J1892::10873",
+    "J7627::10873",
+    "J1893::02592",
+    "J1894::02593",
+    "J1895::02561",
+    "J1895::02562",
+    "J8274::02561",
+    "J1896::02574",
+    "J1897::02564",
+    "J1897::02565",
+    "J1898::02566",
+    "J1898::02567",
+    "J7600::Q2037",
+    "J1899::02563",
+    "J1900::10871",
+    "J7606::Q1936",
+    "J1901::02575",
+    "J8772::02570",
+    "J8772::02571",
+    "J1903::02568",
+    "J1904::02572",
+    "J1904::02573",
+    "J1905::02576",
+    "J1906::Q0483",
+    "J1907::02606",
+    "J7595::10875",
+    "J8773::10875",
+    "J1909::02600",
+    "J1910::02605",
+    "J1911::02601",
+    "J1912::02602",
+    "J1913::02603",
+    "J1913::02604",
+    "J1914::02607",
+    "J1915::02871",
+    "J1916::02870",
+    "J7605::24692",
+    "J1917::02872",
+    "J8774::02873",
+    "J1919::02874",
+    "J1920::10886",
+    "J7596::10886",
+    "J1921::02761",
+    "J1921::02762",
+    "J1921::13832",
+    "J1922::02758",
+    "J1922::02759",
+    "J8775::02766",
+    "J1924::02767",
+    "J1925::02763",
+    "J1925::02764",
+    "J1926::02756",
+    "J1926::02757",
+    "J1927::02760",
+    "J1928::02765",
+    "J1929::02608",
+    "J1930::10876",
+    "J7594::09015",
+    "J7594::10876",
+    "J7594::Q0127",
+    "J1931::02617",
+    "J7593::02610",
+    "J7593::02617",
+    "J1932::02613",
+    "J3446::02615",
+    "J1934::02612",
+    "J1935::02610",
+    "J1936::02611",
+    "J1937::02609",
+    "J8776::Q1007",
+    "J1939::02618",
+    "J7555::01299",
+    "J7555::Q1907",
+    "J8777::10877",
+    "J1941::02619",
+    "J1942::02620",
+    "J1943::02621",
+    "J1943::02622",
+    "J1944::02635",
+    "J1945::02623",
+    "J1945::28826",
+    "J1946::02624",
+    "J1947::02625",
+    "J1948::02626",
+    "J1949::02627",
+    "J7621::02627",
+    "J1950::02636",
+    "J1951::02628",
+    "J1951::04456",
+    "J1952::02629",
+    "J1953::02632",
+    "J1953::02633",
+    "J1953::02634",
+    "J1954::14839",
+    "J1955::02853",
+    "J1956::02854",
+    "J8762::02850",
+    "J1958::02851",
+    "J1958::02852",
+    "J1959::02839",
+    "J7626::10893",
+    "J8778::10893",
+    "J1961::02836",
+    "J1962::02838",
+    "J1963::02837",
+    "J1964::02638",
+    "J1965::02641",
+    "J1966::02637",
+    "J1966::13830",
+    "J1967::02647",
+    "J7604::10878",
+    "J7611::02645",
+    "J8779::10878",
+    "J1969::01688",
+    "J1969::02643",
+    "J1969::02644",
+    "J1970::02642",
+    "J1983::02648",
+    "J1972::02645",
+    "J1973::02638",
+    "J1973::02639",
+    "J1973::02640",
+    "J1973::13830",
+    "J1974::02660",
+    "J1975::02659",
+    "J1976::02652",
+    "J1977::02664",
+    "J1978::02661",
+    "J1979::02650",
+    "J1980::02653",
+    "J7603::Q1959",
+    "J6921::10879",
+    "J1981::02651",
+    "J1982::02657",
+    "J1982::02658",
+    "J1971::02656",
+    "J7602::02656",
+    "J1984::02663",
+    "J1985::02662",
+    "J1986::02545",
+    "J1986::02665",
+    "J1987::02654",
+    "J1987::02655",
+    "J8780::02649",
+    "J1989::02685",
+    "J1990::02680",
+    "J7624::02680",
+    "J8763::02690",
+    "J1992::02679",
+    "J1992::14249",
+    "J1993::02683",
+    "J1994::02687",
+    "J1994::02688",
+    "J1995::02674",
+    "J1996::02684",
+    "J1997::02677",
+    "J1997::02678",
+    "J1997::04110",
+    "J1998::10881",
+    "J7632::Q1541",
+    "J1999::02673",
+    "J2000::02692",
+    "J8781::02675",
+    "J8781::02676",
+    "J2002::02672",
+    "J2003::02597",
+    "J2003::02598",
+    "J2004::02599",
+    "J7556::10874",
+    "J8782::10874",
+    "J2006::02596",
+    "J2007::02693",
+    "J2007::02694",
+    "J2008::02704",
+    "J2009::02210",
+    "J2009::02700",
+    "J2009::02701",
+    "J2010::02696",
+    "J8783::02703",
+    "J2012::02701",
+    "J2013::02702",
+    "J2014::10882",
+    "J7625::10882",
+    "J2015::02705",
+    "J2016::02695",
+    "J2016::Q1484",
+    "J2017::02698",
+    "J2018::02697",
+    "J2019::02699",
+    "J2020::02722",
+    "J2020::02723",
+    "J2021::Q1486",
+    "J2022::Q0309",
+    "J2023::02712",
+    "J2023::02714",
+    "J2024::04028",
+    "J2024::Q0309",
+    "J2024::Q0474",
+    "J7614::Q1986",
+    "J2025::02706",
+    "J2025::02707",
+    "J2026::02715",
+    "J2027::10883",
+    "J2028::02712",
+    "J2028::02713",
+    "J2029::02724",
+    "J2030::Q1485",
+    "J7597::10883",
+    "J8784::13831",
+    "J2032::Q0154",
+    "J2032::Q1821",
+    "J2033::Q0484",
+    "J2034::Q0310",
+    "J2035::02721",
+    "J2036::02804",
+    "J2036::Q0042",
+    "J7623::02804",
+    "J2037::02813",
+    "J2037::02814",
+    "J2038::02816",
+    "J2038::02817",
+    "J2039::02805",
+    "J2039::02806",
+    "J2040::02803",
+    "J2040::10890",
+    "J7615::02811",
+    "J7615::10890",
+    "J2041::02815",
+    "J2042::02821",
+    "J2043::02807",
+    "J2043::02808",
+    "J2044::02819",
+    "J2044::02820",
+    "J2045::02818",
+    "J2046::02811",
+    "J2046::02812",
+    "J8785::02809",
+    "J8785::02810",
+    "J8785::13661",
+    "J2048::02862",
+    "J2049::02861",
+    "J2050::02860",
+    "J7589::22456",
+    "J8764::22456",
+    "J2052::02863",
+    "J2052::02864",
+    "J2052::04035",
+    "J2053::02737",
+    "J2053::41723",
+    "J2054::02729",
+    "J2055::02734",
+    "J2056::02738",
+    "J2056::02739",
+    "J2057::02730",
+    "J2057::02731",
+    "J2058::02740",
+    "J2059::02735",
+    "J2059::02736",
+    "J2060::10884",
+    "J2061::02727",
+    "J2061::02728",
+    "J7628::10884",
+    "J2062::02732",
+    "J2062::02733",
+    "J2063::02725",
+    "J2063::02726",
+    "J2064::02741",
+    "J2064::02742",
+    "J7592::14690",
+    "J8786::77497",
+    "J2066::02538",
+    "J2066::Q0467",
+    "J2067::02551",
+    "J7598::Q2538",
+    "J2068::02553",
+    "J2069::02558",
+    "J6922::02671",
+    "J6922::04831",
+    "J6922::10883",
+    "J6922::Q1459",
+    "J6922::Q1959",
+    "J6922::Q2810",
+    "J8790::02546",
+    "J2071::14697",
+    "J2072::02547",
+    "J2072::02548",
+    "J2073::02542",
+    "J2074::02544",
+    "J2075::02559",
+    "J2076::02549",
+    "J2076::13827",
+    "J8788::02536",
+    "J8788::02662",
+    "J8788::02799",
+    "J2078::Q0479",
+    "J2079::02556",
+    "J2079::02557",
+    "J2080::02555",
+    "J2081::02543",
+    "J2082::02560",
+    "J2083::02537",
+    "J8787::04152",
+    "J8787::Q1465",
+    "J6923::11492",
+    "J6923::11885",
+    "J8789::02540",
+    "J8789::02541",
+    "J2086::13826",
+    "J6924::02545",
+    "J2087::02856",
+    "J8766::02858",
+    "J8765::02855",
+    "J8765::11602",
+    "J2090::02857",
+    "J2091::11608",
+    "J7590::02869",
+    "J7590::11608",
+    "J2092::02867",
+    "J2092::02868",
+    "J8767::02866",
+    "J2094::02869",
+    "J2095::02849",
+    "J2095::10894",
+    "J2096::02846",
+    "J7613::02840",
+    "J8768::02840",
+    "J8768::02841",
+    "J8768::02843",
+    "J8768::02845",
+    "J8768::10894",
+    "J2098::02842",
+    "J2098::02843",
+    "J2098::02844",
+    "J2098::02845",
+    "J2098::13835",
+    "J2099::02847",
+    "J2099::02848",
+    "J2099::10894",
+    "J2100::02789",
+    "J2100::02790",
+    "J2101::02794",
+    "J2101::02795",
+    "J7620::02800",
+    "J7620::22745",
+    "J8791::02800",
+    "J2103::02801",
+    "J2104::02788",
+    "J2105::02799",
+    "J2105::10889",
+    "J2106::02791",
+    "J2106::02792",
+    "J7619::02792",
+    "J2107::02797",
+    "J2107::02798",
+    "J2108::10889",
+    "J7618::10889",
+    "J2109::02796",
+    "J2110::02802",
+    "J2111::02793",
+    "J2112::Q2375",
+    "J8792::02682",
+    "J2114::02686",
+    "J2115::Q2343",
+    "J7629::27840",
+    "J2116::02689",
+    "J2117::02781",
+    "J2118::02774",
+    "J2119::02770",
+    "J7617::02781",
+    "J8793::02779",
+    "J2121::02772",
+    "J2121::02773",
+    "J2122::02771",
+    "J2123::02775",
+    "J2123::02776",
+    "J2123::Q0467",
+    "J2123::Q0951",
+    "J2124::02777",
+    "J2124::02778",
+    "J2125::02770",
+    "J2125::10887",
+    "J7616::10887",
+    "J2126::02768",
+    "J2126::02769",
+    "J2127::02780",
+    "J2127::13833",
+    "J2128::02580",
+    "J2128::02581",
+    "J2128::02953",
+    "J2129::02579",
+    "J2129::13828",
+    "J7610::02579",
+    "J8794::02584",
+    "J2131::02577",
+    "J2131::02578",
+    "J2132::02582",
+    "J2132::02583",
+    "J2133::10872",
+    "J2133::99892",
+    "J7609::10872",
+    "J7609::Q2637",
+    "J8795::02825",
+    "J2135::02831",
+    "J2136::Q0307",
+    "J2137::02823",
+    "J2137::02824",
+    "J2138::02828",
+    "J2139::02822",
+    "J2139::41092",
+    "J2140::02830",
+    "J2141::02826",
+    "J2141::10891",
+    "J2142::02827",
+    "J2143::02755",
+    "J2144::02750",
+    "J2145::02754",
+    "J2146::02743",
+    "J2147::02744",
+    "J2147::02745",
+    "J2148::02746",
+    "J2148::02747",
+    "J8796::02753",
+    "J8797::02755",
+    "J2151::10885",
+    "J7601::10885",
+    "J2152::02748",
+    "J2152::02749",
+    "J2152::13971",
+    "J7599::02748",
+    "J7599::02749",
+    "J2635::10896",
+    "J8176::02904",
+    "J8176::10896",
+    "J8275::02919",
+    "J2637::02915",
+    "J2637::02916",
+    "J2638::02917",
+    "J2639::02913",
+    "J2639::02914",
+    "J2640::02905",
+    "J2640::02906",
+    "J2641::02920",
+    "J2641::07919",
+    "J2642::02907",
+    "J2642::02908",
+    "J2643::02909",
+    "J2643::02910",
+    "J2644::02911",
+    "J2644::02912",
+    "J2645::02918",
+    "J2646::10895",
+    "J7641::10895",
+    "J9049::02901",
+    "J9049::02902",
+    "J2648::02896",
+    "J9048::02894",
+    "J9048::02895",
+    "J9048::02903",
+    "J2650::02897",
+    "J2651::02896",
+    "J2651::02903",
+    "J2652::02899",
+    "J7640::02898",
+    "J2653::23578",
+    "J2653::13847",
+    "J7646::02689",
+    "J7646::23578",
+    "J2654::03015",
+    "J8818::03021",
+    "J8819::03024",
+    "J2657::03082",
+    "J2657::22126",
+    "J7648::03084",
+    "J7648::11619",
+    "J8820::03086",
+    "J8820::03087",
+    "J8820::Q1287",
+    "J2660::Q2643",
+    "J2661::03085",
+    "J2662::03065",
+    "J6970::03063",
+    "J8376::10912",
+    "J6972::03062",
+    "J2664::03064",
+    "J6973::03061",
+    "J2667::02928",
+    "J2668::02923",
+    "J2669::02926",
+    "J2670::02931",
+    "J2671::02934",
+    "J2688::10897",
+    "J2688::77505",
+    "J7633::02921",
+    "J7633::02926",
+    "J7633::10897",
+    "J2673::02929",
+    "J2674::02930",
+    "J2675::02921",
+    "J2675::02922",
+    "J2676::14275",
+    "J2677::02927",
+    "J2678::02924",
+    "J2678::13837",
+    "J2679::02932",
+    "J8822::02935",
+    "J2681::02933",
+    "J8823::03036",
+    "J8823::15224",
+    "J2683::03032",
+    "J7643::03032",
+    "J2684::03033",
+    "J2685::03034",
+    "J2685::03035",
+    "J2686::10907",
+    "J2687::03072",
+    "J2687::10914",
+    "J7647::10914",
+    "J8824::03074",
+    "J8824::03075",
+    "J8824::23920",
+    "J2689::03073",
+    "J2690::03059",
+    "J2691::03060",
+    "J8825::03058",
+    "J2693::10911",
+    "J7649::03059",
+    "J7649::10911",
+    "J2694::02985",
+    "J2695::02984",
+    "J8177::02977",
+    "J8177::10901",
+    "J8826::02978",
+    "J2697::10901",
+    "J7988::10901",
+    "J2698::02983",
+    "J2698::10217",
+    "J2698::Q1880",
+    "J2699::12409",
+    "J2700::02980",
+    "J2701::02979",
+    "J2702::02982",
+    "J2703::03080",
+    "J2703::03081",
+    "J2704::03080",
+    "J2704::28020",
+    "J2705::03077",
+    "J2705::03078",
+    "J2706::03079",
+    "J6974::03069",
+    "J2707::03068",
+    "J2708::03067",
+    "J2709::03070",
+    "J7650::10913",
+    "J8827::13846",
+    "J2711::02967",
+    "J2711::02970",
+    "J2711::02971",
+    "J2712::02974",
+    "J2713::02973",
+    "J2714::02966",
+    "J2715::02965",
+    "J8828::02962",
+    "J8828::02963",
+    "J2717::02969",
+    "J2718::02960",
+    "J7635::02980",
+    "J7635::10900",
+    "J2720::02975",
+    "J2721::02964",
+    "J2722::02967",
+    "J2722::02968",
+    "J2723::02961",
+    "J2724::02976",
+    "J2725::02959",
+    "J2726::02972",
+    "J8829::03028",
+    "J8829::03029",
+    "J2728::03025",
+    "J2728::03026",
+    "J2729::10906",
+    "J2730::03027",
+    "J2731::03030",
+    "J2731::03031",
+    "J2732::03046",
+    "J2733::03044",
+    "J2733::03045",
+    "J2734::03048",
+    "J2735::10909",
+    "J7652::10909",
+    "J8830::03049",
+    "J2737::02987",
+    "J2738::02988",
+    "J2739::02990",
+    "J2740::02989",
+    "J7638::10902",
+    "J8831::10902",
+    "J8831::Q1459",
+    "J2742::02986",
+    "J2742::10902",
+    "J2743::02991",
+    "J2744::02941",
+    "J2744::15090",
+    "J2745::02892",
+    "J2746::02889",
+    "J2747::02883",
+    "J6975::02875",
+    "J6975::02876",
+    "J6975::12409",
+    "J6975::77608",
+    "J6975::77670",
+    "J6975::77671",
+    "J8834::02888",
+    "J2749::02877",
+    "J2750::02881",
+    "J2751::02882",
+    "J2752::02893",
+    "J2753::02886",
+    "J2753::77670",
+    "J9047::Q1491",
+    "J2755::02887",
+    "J2756::02891",
+    "J2756::13836",
+    "J2757::02878",
+    "J2757::02879",
+    "J2758::02876",
+    "J8832::02884",
+    "J8832::02885",
+    "J2760::02890",
+    "J2762::02957",
+    "J2762::02958",
+    "J2763::02946",
+    "J2763::13839",
+    "J2764::10899",
+    "J7634::10899",
+    "J2765::02947",
+    "J2765::02948",
+    "J2765::13840",
+    "J8276::02955",
+    "J8276::02956",
+    "J8835::02950",
+    "J8835::02951",
+    "J8835::02952",
+    "J8835::02953",
+    "J8835::02954",
+    "J8835::13841",
+    "J2768::02998",
+    "J2768::02999",
+    "J2769::03004",
+    "J2770::03000",
+    "J2771::02996",
+    "J2772::Q0966",
+    "J7645::02995",
+    "J2773::03002",
+    "J2774::03007",
+    "J2775::03003",
+    "J2775::13844",
+    "J2776::03001",
+    "J6976::02992",
+    "J6976::03005",
+    "J6976::10904",
+    "J8836::02993",
+    "J8836::02994",
+    "J2778::02997",
+    "J2780::03008",
+    "J2781::03006",
+    "J2782::03005",
+    "J2783::03023",
+    "J2784::03017",
+    "J2784::03018",
+    "J2785::03016",
+    "J2786::03019",
+    "J2787::03010",
+    "J2788::10905",
+    "J2789::03011",
+    "J8837::03013",
+    "J2791::03009",
+    "J7637::03009",
+    "J7637::10905",
+    "J2792::03022",
+    "J2793::03020",
+    "J2794::03012",
+    "J2795::02941",
+    "J2796::02944",
+    "J2797::02939",
+    "J2797::02940",
+    "J2798::02943",
+    "J2799::10898",
+    "J2800::02942",
+    "J2800::10898",
+    "J2801::02945",
+    "J8838::02938",
+    "J8838::15223",
+    "J2803::02937",
+    "J2804::02936",
+    "J2804::10898",
+    "J7642::02936",
+    "J2805::03039",
+    "J2806::03042",
+    "J2807::10908",
+    "J7644::10908",
+    "J2808::03043",
+    "J2809::03041",
+    "J2810::03040",
+    "J2810::13839",
+    "J8839::03037",
+    "J8839::03038",
+    "J2812::03055",
+    "J8840::03052",
+    "J2814::03053",
+    "J2814::13845",
+    "J2815::03056",
+    "J2816::03054",
+    "J2817::03051",
+    "J2818::03050",
+    "J2818::10910",
+    "J7636::03050",
+    "J7636::10910",
+    "J5881::03168",
+    "J5881::10919",
+    "J5882::03169",
+    "J5882::13857",
+    "J5883::03174",
+    "J8841::03170",
+    "J8841::03171",
+    "J5885::03175",
+    "J5885::13858",
+    "J5886::03172",
+    "J5886::03173",
+    "J5887::03272",
+    "J5887::27842",
+    "J5888::03274",
+    "J5889::03276",
+    "J5890::03273",
+    "J5891::03275",
+    "J5891::27842",
+    "J5892::03141",
+    "J5893::10917",
+    "J7653::10917",
+    "J5894::03147",
+    "J5895::03145",
+    "J5895::13852",
+    "J5896::03142",
+    "J5896::03143",
+    "J5897::03148",
+    "J5898::03139",
+    "J5898::03140",
+    "J5899::03146",
+    "J5900::03144",
+    "J5901::03121",
+    "J7562::10915",
+    "J8844::03111",
+    "J8844::10915",
+    "J5903::03112",
+    "J5903::13850",
+    "J5904::03113",
+    "J5904::03114",
+    "J5905::03117",
+    "J5905::03118",
+    "J5906::03116",
+    "J5907::03115",
+    "J5908::03119",
+    "J5908::03120",
+    "J5909::03122",
+    "J5910::03123",
+    "J5910::03124",
+    "J5910::03125",
+    "J5911::10916",
+    "J7657::10916",
+    "J5912::03138",
+    "J5913::03131",
+    "J5913::03132",
+    "J5914::03135",
+    "J5914::03136",
+    "J5915::03126",
+    "J5915::03127",
+    "J5916::03128",
+    "J5916::03129",
+    "J5917::13679",
+    "J5917::Q1015",
+    "J5918::03133",
+    "J5918::03134",
+    "J5919::03137",
+    "J5920::03197",
+    "J5921::03188",
+    "J5922::03191",
+    "J5922::03192",
+    "J5922::27844",
+    "J5923::03184",
+    "J5923::03185",
+    "J5924::03183",
+    "J5924::27844",
+    "J5925::03255",
+    "J5925::03256",
+    "J5926::03257",
+    "J5926::03258",
+    "J5927::10926",
+    "J7659::10926",
+    "J5928::03254",
+    "J8846::03260",
+    "J8845::03259",
+    "J8845::13865",
+    "J7563::10918",
+    "J8842::10919",
+    "J8842::Q2395",
+    "J8847::03165",
+    "J5933::03156",
+    "J5933::03157",
+    "J5935::03161",
+    "J5936::03160",
+    "J5936::14876",
+    "J8849::03163",
+    "J5938::03153",
+    "J5939::03149",
+    "J5941::Q1961",
+    "J8848::03164",
+    "J5943::Q1819",
+    "J5944::13856",
+    "J5945::03151",
+    "J5945::13854",
+    "J7658::13854",
+    "J5946::03150",
+    "J5947::03166",
+    "J5948::03154",
+    "J5948::03155",
+    "J5934::03158",
+    "J5934::13855",
+    "J5940::03152",
+    "J5949::03263",
+    "J5950::03264",
+    "J5950::22302",
+    "J5951::03265",
+    "J5951::22302",
+    "J5952::03261",
+    "J5952::03262",
+    "J5952::10222",
+    "J5952::22302",
+    "J5953::03179",
+    "J5954::03098",
+    "J5955::Q0477",
+    "J8843::03102",
+    "J5957::03108",
+    "J5958::03089",
+    "J5959::03095",
+    "J5959::03096",
+    "J5960::03092",
+    "J5960::03093",
+    "J5961::03103",
+    "J5962::Q1888",
+    "J5963::03091",
+    "J5963::13848",
+    "J5964::03104",
+    "J5964::13849",
+    "J7360::Q1457",
+    "J5965::03107",
+    "J5966::03090",
+    "J5967::03105",
+    "J7681::03105",
+    "J5968::03106",
+    "J5969::03094",
+    "J5970::Q1445",
+    "J5971::03097",
+    "J5972::03109",
+    "J5973::03194",
+    "J5974::03177",
+    "J5975::03179",
+    "J5976::03196",
+    "J5977::03176",
+    "J5978::03193",
+    "J5979::03189",
+    "J5979::03190",
+    "J5980::03186",
+    "J5980::03187",
+    "J7666::10920",
+    "J5981::03195",
+    "J5982::10920",
+    "J9050::03180",
+    "J5984::03181",
+    "J5984::03182",
+    "J5985::03238",
+    "J5986::03242",
+    "J5987::03241",
+    "J5988::10924",
+    "J7660::10924",
+    "J5989::03239",
+    "J5989::03240",
+    "J5990::03267",
+    "J5991::03266",
+    "J5991::27843",
+    "J5992::03268",
+    "J5992::03269",
+    "J5993::03271",
+    "J5994::03270",
+    "J5995::03219",
+    "J5995::13862",
+    "J5996::03220",
+    "J5997::03214",
+    "J5997::14878",
+    "J5998::03209",
+    "J5998::10922",
+    "J5999::03218",
+    "J6000::03222",
+    "J6001::03207",
+    "J6001::03208",
+    "J6002::03211",
+    "J6002::03212",
+    "J8850::03221",
+    "J6004::03223",
+    "J6005::03210",
+    "J6006::10922",
+    "J7654::10922",
+    "J6007::03217",
+    "J6007::13861",
+    "J6008::03213",
+    "J6008::13860",
+    "J6009::03215",
+    "J6009::03216",
+    "J6010::03203",
+    "J6010::03204",
+    "J6010::13859",
+    "J6011::03201",
+    "J6011::03202",
+    "J6012::03198",
+    "J6012::03199",
+    "J6013::10921",
+    "J7655::10921",
+    "J6014::03200",
+    "J6014::03206",
+    "J6015::03206",
+    "J6016::03204",
+    "J6016::03205",
+    "J6017::03229",
+    "J6017::03230",
+    "J6018::03225",
+    "J6019::03226",
+    "J6020::13864",
+    "J6021::03232",
+    "J6021::10219",
+    "J6021::13863",
+    "J6022::03233",
+    "J6023::03236",
+    "J6023::03237",
+    "J6023::10220",
+    "J6024::03228",
+    "J6025::03235",
+    "J6025::10923",
+    "J6026::03227",
+    "J8851::03231",
+    "J6028::03224",
+    "J7656::10923",
+    "J6029::03244",
+    "J8852::03248",
+    "J6031::03253",
+    "J6032::03247",
+    "J6033::03252",
+    "J7661::03243",
+    "J9315::10925",
+    "J6035::03251",
+    "J6036::10925",
+    "J6037::03245",
+    "J6037::03246",
+    "J6038::03249",
+    "J6038::03250",
+    "J0992::Q0466",
+    "J0992::Q0471",
+    "J8803::Q0306",
+    "J0999::Q0466",
+    "J7545::25048",
+    "J7680::02310",
+    "J1019::04393",
+    "J1021::04029",
+    "J7677::04030",
+    "J1075::04448",
+    "J1087::Q3083",
+    "J1899::02983",
+    "J1899::Q1880",
+    "J1939::04177",
+    "J1954::02630",
+    "J1954::02631",
+    "J2046::02816",
+    "J2062::Q3084",
+    "J8786::07837",
+    "J2066::Q0479",
+    "J2071::02845",
+    "J2081::03932",
+    "J2086::Q3117",
+    "J2098::02815",
+    "J2133::02731",
+    "J2135::10891",
+    "J2744::77670",
+    "J6975::Q1207",
+    "J2749::02876",
+    "J5909::03173",
+    "J5939::Q2811",
+    "J5997::08994",
+    "J6017::03227",
+    "J1905::Q1036"
+  ]
+}

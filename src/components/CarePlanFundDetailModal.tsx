@@ -6,6 +6,7 @@ import type {
   CarePlanFundRow,
   CarePlanStatusCategory,
 } from '../types/carePlan';
+import type { LtcSurveyDataset } from '../types/ltcSurvey';
 import { formatThaiDateBE, formatThaiSlashDateBE } from '../lib/carePlanData';
 
 interface CarePlanFundDetailModalProps {
@@ -18,6 +19,7 @@ interface CarePlanFundDetailModalProps {
   onNavigate?: (path: string) => void;
   asOf?: string;
   embed?: boolean;
+  survey?: LtcSurveyDataset | null;
 }
 
 function getFundStatusMeta(category: CarePlanStatusCategory, statusText?: string): { label: string; badgeClass: string } {
@@ -96,6 +98,7 @@ export function CarePlanFundDetailModal({
   onNavigate,
   asOf = '27 ธันวาคม 2569',
   embed = false,
+  survey = null,
 }: CarePlanFundDetailModalProps) {
   const [selectedYear, setSelectedYear] = useState<number | 'all'>('all');
 
@@ -123,6 +126,16 @@ export function CarePlanFundDetailModal({
     if (!fund || !details) return [];
     return details.byFund[fund.fundCode] || [];
   }, [fund, details]);
+
+  const fundSurveySummary = useMemo(() => {
+    if (!fund || !survey) return null;
+    return survey.fundSummaries.find((s) => s.fundCode === fund.fundCode) || null;
+  }, [fund, survey]);
+
+  const fundSurveyRows = useMemo(() => {
+    if (!fund || !survey) return [];
+    return survey.rows.filter((r) => r.fundCode === fund.fundCode);
+  }, [fund, survey]);
 
   const yearSummaries = useMemo<YearSummaryRow[]>(() => {
     const map = new Map<
@@ -415,6 +428,86 @@ export function CarePlanFundDetailModal({
                   </p>
                 </div>
               </div>
+
+              {fundSurveySummary && (
+                <div className="bg-sky-50/40 border border-sky-200 rounded-xl p-4 space-y-2.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-sky-900">
+                      ผู้มีภาวะพึ่งพิงที่หน่วยสำรวจ (ณ {survey?.asOf})
+                    </h3>
+                    <span className="text-xs font-mono tabular-nums font-semibold text-sky-800">
+                      ครอบคลุม {fundSurveySummary.coveragePct.toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
+                    <div className="bg-white border border-sky-100 rounded-lg px-3 py-2">
+                      <span className="block text-[11px] text-stone-500">ทั้งหมด</span>
+                      <strong className="font-mono text-stone-900 text-sm">
+                        {fundSurveySummary.totalDependents.toLocaleString()}
+                      </strong>
+                    </div>
+                    <div className="bg-white border border-sky-100 rounded-lg px-3 py-2">
+                      <span className="block text-[11px] text-stone-500">อนุมัติโครงการ</span>
+                      <strong className="font-mono text-sky-800 text-sm">
+                        {fundSurveySummary.approvedProject.toLocaleString()}
+                      </strong>
+                    </div>
+                    <div className="bg-white border border-sky-100 rounded-lg px-3 py-2">
+                      <span className="block text-[11px] text-stone-500">ได้รับ CP</span>
+                      <strong className="font-mono text-emerald-700 text-sm">
+                        {fundSurveySummary.carePlanCount.toLocaleString()}
+                      </strong>
+                    </div>
+                    <div className="bg-white border border-sky-100 rounded-lg px-3 py-2">
+                      <span className="block text-[11px] text-stone-500">ยังไม่ได้รับ CP</span>
+                      <strong className={`font-mono text-sm ${fundSurveySummary.gapCount > 0 ? 'text-rose-700' : 'text-stone-400'}`}>
+                        {fundSurveySummary.gapCount.toLocaleString()}
+                      </strong>
+                    </div>
+                  </div>
+                  {fundSurveyRows.length > 0 && (
+                    <div className="overflow-x-auto border border-sky-100 rounded-lg bg-white">
+                      <table className="w-full text-[11px] border-collapse min-w-[480px]">
+                        <thead>
+                          <tr className="bg-sky-50/60 border-b border-sky-100 text-stone-600">
+                            <th scope="col" className="text-left font-medium px-2.5 py-1.5">หน่วยสำรวจ</th>
+                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">อนุมัติ</th>
+                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ได้รับ CP</th>
+                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ทั้งหมด</th>
+                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ขาด CP</th>
+                            <th scope="col" className="text-right font-medium px-2.5 py-1.5 whitespace-nowrap">%</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {fundSurveyRows.map((sr) => (
+                            <tr key={sr.unitCode} className="border-b border-stone-100 last:border-b-0">
+                              <td className="px-2.5 py-1.5 text-stone-800">
+                                <span className="font-mono font-semibold mr-1">{sr.unitCode}</span>
+                                {sr.unitNameMatched ? sr.unitName : 'ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ'}
+                              </td>
+                              <td className="px-2 py-1.5 text-right font-mono tabular-nums text-sky-800">
+                                {sr.approvedProject.toLocaleString()}
+                              </td>
+                              <td className="px-2 py-1.5 text-right font-mono tabular-nums text-emerald-700">
+                                {sr.carePlanCount.toLocaleString()}
+                              </td>
+                              <td className="px-2 py-1.5 text-right font-mono tabular-nums text-stone-900 font-medium">
+                                {sr.totalDependents.toLocaleString()}
+                              </td>
+                              <td className={`px-2 py-1.5 text-right font-mono tabular-nums ${sr.gapCount > 0 ? 'text-rose-700 font-medium' : 'text-stone-400'}`}>
+                                {sr.gapCount > 0 ? sr.gapCount.toLocaleString() : '-'}
+                              </td>
+                              <td className="px-2.5 py-1.5 text-right font-mono tabular-nums font-medium text-stone-700">
+                                {sr.coveragePct.toFixed(1)}%
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {records.length === 0 ? (
                 <div className="bg-stone-50 border border-stone-200 rounded-xl px-5 py-10 text-center space-y-2">

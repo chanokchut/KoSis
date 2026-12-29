@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { CarePlanDataset, CarePlanStatusCategory } from '../types/carePlan';
+import type { LtcSurveyDataset } from '../types/ltcSurvey';
 import type { LtcCarePlanComparisonMeta } from '../data/ltcCarePlanCurrent';
 import { CarePlanDashboardView } from './CarePlanDashboardView';
+import { LtcSurveySection } from './LtcSurveySection';
 
 interface LtcCarePlanViewProps {
   onNavigate?: (path: string) => void;
@@ -45,18 +47,23 @@ export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewPr
   const [bundle, setBundle] = useState<{
     dataset: CarePlanDataset;
     meta: LtcCarePlanComparisonMeta;
+    survey: LtcSurveyDataset;
   } | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    import('../data/ltcCarePlanCurrent').then((mod) => {
+    Promise.all([
+      import('../data/ltcCarePlanCurrent'),
+      import('../data/ltcSurveyCurrent'),
+    ]).then(([mod, surveyMod]) => {
       if (!cancelled) {
         const nextMeta = mod.LTC_CARE_PLAN_CURRENT_META;
         document.title = `LTC Care Plan เขต 9 (ณ ${nextMeta.asOf}) — NHSO9 Knowledge`;
         setBundle({
           dataset: mod.LTC_CARE_PLAN_CURRENT,
           meta: nextMeta,
+          survey: surveyMod.LTC_SURVEY_CURRENT,
         });
       }
     });
@@ -79,7 +86,7 @@ export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewPr
     );
   }
 
-  const { dataset, meta } = bundle;
+  const { dataset, meta, survey } = bundle;
 
   const afterKpiContent = (
     <section
@@ -103,7 +110,8 @@ export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewPr
             <strong className="text-stone-900 font-mono">
               {formatSigned(meta.delta.units)}
             </strong>{' '}
-            แห่ง ({meta.baselineTotals.units.toLocaleString()} → {dataset.totals.units.toLocaleString()}) ·
+            แห่ง ({meta.baselineTotals.units.toLocaleString()} → {dataset.totals.units.toLocaleString()})
+            <br />
             CP อนุมัติที่ยังไม่สิ้นสุดข้อตกลง (ณ {meta.asOf}):{' '}
             <strong className="text-stone-900 font-mono">
               {meta.activeCpTotal.toLocaleString()}
@@ -135,36 +143,65 @@ export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewPr
             <h3 className="text-xs font-semibold text-stone-800">
               กองทุนที่สถานะเปลี่ยนแปลงจากวันที่ {meta.baselineAsOf} ({meta.changedFunds.length} กองทุน)
             </h3>
-            <div className="overflow-x-auto bg-white border border-stone-200 rounded-lg">
-              <table className="w-full text-xs border-collapse">
-                <thead>
-                  <tr className="bg-stone-50 border-b border-stone-200 text-stone-600">
-                    <th scope="col" className="text-left font-medium px-3 py-2 whitespace-nowrap">รหัส</th>
-                    <th scope="col" className="text-left font-medium px-3 py-2">ชื่อกองทุน</th>
-                    <th scope="col" className="text-left font-medium px-3 py-2 whitespace-nowrap">จังหวัด / อำเภอ</th>
-                    <th scope="col" className="text-left font-medium px-3 py-2 whitespace-nowrap">สถานะเดิม → ล่าสุด</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {meta.changedFunds.map((cf) => (
-                    <tr key={cf.fundCode} className="border-b border-stone-100 last:border-b-0">
-                      <td className="px-3 py-2 font-mono font-medium text-stone-900 whitespace-nowrap">
-                        {cf.fundCode}
-                      </td>
-                      <td className="px-3 py-2 text-stone-800">{cf.fundName}</td>
-                      <td className="px-3 py-2 text-stone-700 whitespace-nowrap">
-                        {cf.province} · {cf.district}
-                      </td>
-                      <td className="px-3 py-2 text-stone-600 whitespace-nowrap">
-                        {statusShort(cf.previousCategory, cf.previousStatus)} →{' '}
-                        <strong className="text-emerald-700">{statusShort(cf.newCategory, cf.newStatus)}</strong>
-                      </td>
+            {meta.changedFunds.length === 0 ? (
+              <div className="bg-white border border-stone-200 rounded-lg px-3.5 py-3 text-xs text-stone-600">
+                ไม่มีกองทุนที่เปลี่ยนสถานะจากข้อมูลวันที่ {meta.baselineAsOf}
+              </div>
+            ) : (
+              <div className="overflow-x-auto bg-white border border-stone-200 rounded-lg">
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-stone-50 border-b border-stone-200 text-stone-600">
+                      <th scope="col" className="text-left font-medium px-3 py-2 whitespace-nowrap">รหัส</th>
+                      <th scope="col" className="text-left font-medium px-3 py-2">ชื่อกองทุน</th>
+                      <th scope="col" className="text-left font-medium px-3 py-2 whitespace-nowrap">จังหวัด / อำเภอ</th>
+                      <th scope="col" className="text-left font-medium px-3 py-2 whitespace-nowrap">สถานะเดิม → ล่าสุด</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {meta.changedFunds.map((cf) => (
+                      <tr key={cf.fundCode} className="border-b border-stone-100 last:border-b-0">
+                        <td className="px-3 py-2 font-mono font-medium text-stone-900 whitespace-nowrap">
+                          {cf.fundCode}
+                        </td>
+                        <td className="px-3 py-2 text-stone-800">{cf.fundName}</td>
+                        <td className="px-3 py-2 text-stone-700 whitespace-nowrap">
+                          {cf.province} · {cf.district}
+                        </td>
+                        <td className="px-3 py-2 text-stone-600 whitespace-nowrap">
+                          {statusShort(cf.previousCategory, cf.previousStatus)} →{' '}
+                          <strong className="text-emerald-700">{statusShort(cf.newCategory, cf.newStatus)}</strong>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
+
+          {meta.unitMapping.unmappedUnitCodes.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-amber-800">
+                รหัสหน่วยจัดบริการใหม่ที่ยังไม่พบชื่อในฐานข้อมูล ({meta.unitMapping.unmappedUnitCodes.length} รหัส)
+              </h3>
+              <div className="bg-amber-50/70 border border-amber-200 rounded-lg divide-y divide-amber-200/70">
+                {meta.unitMapping.unmappedUnitCodes.map((u) => (
+                  <div
+                    key={`${u.fundCode}-${u.unitCode}`}
+                    className="px-3.5 py-2 text-xs text-amber-950 flex flex-wrap items-center gap-x-2 gap-y-0.5"
+                  >
+                    <span className="font-mono font-semibold">{u.unitCode}</span>
+                    <span>· กองทุน <span className="font-mono">{u.fundCode}</span></span>
+                    <span>· {u.province} · {u.district} ({u.subdistrict})</span>
+                    <span className="text-amber-800 tabular-nums">
+                      · {u.cases.toLocaleString()} ราย (ปี {u.years.map((y) => y + 543).join(', ')})
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>
@@ -176,7 +213,7 @@ export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewPr
       datasetOverride={dataset}
       pageTitle="LTC Care Plan เขต 9"
       documentTitle={`LTC Care Plan เขต 9 (ณ ${meta.asOf}) — NHSO9 Knowledge`}
-      subtitle={`วิเคราะห์จากไฟล์ ${meta.rawFileName} จับคู่ชื่อหน่วยบริการกับไฟล์ Care Plan เดิม · ${dataset.totals.funds.toLocaleString()} กองทุน · ${dataset.totals.units.toLocaleString()} หน่วยจัดบริการ`}
+      subtitle={`${dataset.totals.funds.toLocaleString()} กองทุน · ${dataset.totals.units.toLocaleString()} หน่วยจัดบริการ`}
       csvPrefix="ltc-care-plan-region9"
       csvDateStamp={toBeDateStamp(meta.cutoffIso)}
       embed={embed}
@@ -197,6 +234,10 @@ export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewPr
         )
       }
       afterKpiContent={afterKpiContent}
+      surveyData={survey}
+      renderBottomContent={(openFund) => (
+        <LtcSurveySection survey={survey} onOpenFund={openFund} />
+      )}
       loadFundDetails={() =>
         import('../data/ltcCarePlanCurrentDetails').then((mod) => mod.LTC_CARE_PLAN_CURRENT_DETAILS)
       }

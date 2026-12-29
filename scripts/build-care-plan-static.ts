@@ -1,4 +1,5 @@
 import type { CarePlanDataset, CarePlanStatusCategory } from '../src/types/carePlan.ts';
+import type { LtcSurveyDataset } from '../src/types/ltcSurvey.ts';
 import { formatThaiDateBE, formatThaiSlashDateBE } from '../src/lib/carePlanData.ts';
 import {
   REGION9_DISTRICTS,
@@ -24,6 +25,11 @@ interface MapAreaStat {
   inactive2568_2570: number;
   inactiveTotal: number;
   activeRatePct: number;
+  surveyApproved: number;
+  surveyCp: number;
+  surveyDependents: number;
+  surveyGap: number;
+  coveragePct: number;
 }
 
 function normDist(name: string): string {
@@ -46,6 +52,15 @@ function mapFillInactive(cnt: number, total: number): string {
   if (cnt <= 5) return '#fbbf24';
   if (cnt <= 9) return '#f97316';
   return '#dc2626';
+}
+
+function mapFillCoverage(pct: number, dep: number): string {
+  if (dep <= 0) return '#e7e5e4';
+  if (pct >= 90) return '#0369a1';
+  if (pct >= 80) return '#0ea5e9';
+  if (pct >= 70) return '#7dd3fc';
+  if (pct >= 50) return '#fcd34d';
+  return '#f87171';
 }
 
 function esc(text: string): string {
@@ -335,6 +350,7 @@ export interface RenderCarePlanStaticOptions {
   extraSummaryHtml?: string;
   subtitleText?: string;
   detailsUrl?: string;
+  survey?: LtcSurveyDataset | null;
 }
 
 export function renderCarePlanStaticHtml(
@@ -496,6 +512,11 @@ export function renderCarePlanStaticHtml(
     inactive2568_2570: 0,
     inactiveTotal: 0,
     activeRatePct: 0,
+    surveyApproved: 0,
+    surveyCp: 0,
+    surveyDependents: 0,
+    surveyGap: 0,
+    coveragePct: 0,
   });
   for (const f of ds.funds) {
     let ps = pStatMap.get(f.province);
@@ -527,8 +548,33 @@ export function renderCarePlanStaticHtml(
     const dst = dStatMap.get(`${u.province}::${normDist(u.district)}`);
     if (dst) dst.totalUnits++;
   }
-  for (const s of pStatMap.values()) s.activeRatePct = s.totalFunds > 0 ? Math.round((s.activeFunds / s.totalFunds) * 1000) / 10 : 0;
-  for (const s of dStatMap.values()) s.activeRatePct = s.totalFunds > 0 ? Math.round((s.activeFunds / s.totalFunds) * 1000) / 10 : 0;
+  const survey = options.survey || null;
+  if (survey) {
+    for (const r of survey.rows) {
+      const ps = pStatMap.get(r.province);
+      if (ps) {
+        ps.surveyApproved += r.approvedProject;
+        ps.surveyCp += r.carePlanCount;
+        ps.surveyDependents += r.totalDependents;
+      }
+      const dst = dStatMap.get(`${r.province}::${normDist(r.district)}`);
+      if (dst) {
+        dst.surveyApproved += r.approvedProject;
+        dst.surveyCp += r.carePlanCount;
+        dst.surveyDependents += r.totalDependents;
+      }
+    }
+  }
+  for (const s of pStatMap.values()) {
+    s.activeRatePct = s.totalFunds > 0 ? Math.round((s.activeFunds / s.totalFunds) * 1000) / 10 : 0;
+    s.surveyGap = s.surveyDependents - s.surveyCp;
+    s.coveragePct = s.surveyDependents > 0 ? Math.round((s.surveyCp / s.surveyDependents) * 1000) / 10 : 0;
+  }
+  for (const s of dStatMap.values()) {
+    s.activeRatePct = s.totalFunds > 0 ? Math.round((s.activeFunds / s.totalFunds) * 1000) / 10 : 0;
+    s.surveyGap = s.surveyDependents - s.surveyCp;
+    s.coveragePct = s.surveyDependents > 0 ? Math.round((s.surveyCp / s.surveyDependents) * 1000) / 10 : 0;
+  }
 
   const districtPathsHtml = REGION9_DISTRICTS.map((dist) => {
     const dk = `${dist.province}::${normDist(dist.district)}`;
@@ -536,7 +582,11 @@ export function renderCarePlanStaticHtml(
     const total = st?.totalFunds ?? 0;
     const rate = st?.activeRatePct ?? 0;
     const inact = st?.inactiveTotal ?? 0;
-    return `<path class="map-dist" d="${dist.d}" fill="${mapFillActive(rate, total)}" data-key="${esc(dk)}" data-prov="${esc(dist.province)}" data-dist="${esc(st?.district || dist.district)}" data-fa="${mapFillActive(rate, total)}" data-fi="${mapFillInactive(inact, total)}"><title>อ.${esc(dist.district)} จ.${esc(dist.province)} — กองทุน ${total}, อนุมัติ ${rate.toFixed(1)}%, ขาด ${inact}</title></path>`;
+    const covPct = st?.coveragePct ?? 0;
+    const covDep = st?.surveyDependents ?? 0;
+    const covCp = st?.surveyCp ?? 0;
+    const covText = survey && covDep > 0 ? `, ครอบคลุม ${covPct.toFixed(1)}% (${covCp.toLocaleString()}/${covDep.toLocaleString()})` : '';
+    return `<path class="map-dist" d="${dist.d}" fill="${mapFillActive(rate, total)}" data-key="${esc(dk)}" data-prov="${esc(dist.province)}" data-dist="${esc(st?.district || dist.district)}" data-fa="${mapFillActive(rate, total)}" data-fi="${mapFillInactive(inact, total)}" data-fc="${mapFillCoverage(covPct, covDep)}"><title>อ.${esc(dist.district)} จ.${esc(dist.province)} — กองทุน ${total}, อนุมัติ ${rate.toFixed(1)}%, ขาด ${inact}${covText}</title></path>`;
   }).join('');
 
   const provinceOutlinesHtml = REGION9_PROVINCES.map(
@@ -548,18 +598,173 @@ export function renderCarePlanStaticHtml(
     const total = st?.totalFunds ?? 0;
     const rate = st?.activeRatePct ?? 0;
     const inact = st?.inactiveTotal ?? 0;
-    return `<path class="map-prov" d="${prov.d}" fill="${mapFillActive(rate, total)}" data-key="${esc(prov.name)}" data-prov="${esc(prov.name)}" data-fa="${mapFillActive(rate, total)}" data-fi="${mapFillInactive(inact, total)}"><title>จ.${esc(prov.name)} — กองทุน ${total}, อนุมัติ ${rate.toFixed(1)}%, ขาด ${inact}</title></path>`;
+    const covPct = st?.coveragePct ?? 0;
+    const covDep = st?.surveyDependents ?? 0;
+    const covCp = st?.surveyCp ?? 0;
+    const covText = survey && covDep > 0 ? `, ครอบคลุม ${covPct.toFixed(1)}% (${covCp.toLocaleString()}/${covDep.toLocaleString()})` : '';
+    return `<path class="map-prov" d="${prov.d}" fill="${mapFillActive(rate, total)}" data-key="${esc(prov.name)}" data-prov="${esc(prov.name)}" data-fa="${mapFillActive(rate, total)}" data-fi="${mapFillInactive(inact, total)}" data-fc="${mapFillCoverage(covPct, covDep)}"><title>จ.${esc(prov.name)} — กองทุน ${total}, อนุมัติ ${rate.toFixed(1)}%, ขาด ${inact}${covText}</title></path>`;
   }).join('');
 
   const provinceLabelsHtml = REGION9_PROVINCES.map((prov) => {
     const st = pStatMap.get(prov.name);
-    return `<g transform="translate(${prov.labelX},${prov.labelY})"><text text-anchor="middle" font-size="14" font-weight="600" fill="#0c0a09" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${esc(prov.name)}</text><text class="map-prov-sub mono" y="17" text-anchor="middle" font-size="12" fill="#1c1917" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-active="${st ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})` : ''}" data-inact="${st ? `ขาด ${st.inactiveTotal} / ${st.totalFunds}` : ''}" style="display:none">${st ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})` : ''}</text></g>`;
+    const covLabel = st && st.surveyDependents > 0 ? `${st.coveragePct.toFixed(1)}% (${st.surveyCp.toLocaleString()}/${st.surveyDependents.toLocaleString()})` : '';
+    return `<g transform="translate(${prov.labelX},${prov.labelY})"><text text-anchor="middle" font-size="14" font-weight="600" fill="#0c0a09" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${esc(prov.name)}</text><text class="map-prov-sub mono" y="17" text-anchor="middle" font-size="12" fill="#1c1917" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-active="${st ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})` : ''}" data-inact="${st ? `ขาด ${st.inactiveTotal} / ${st.totalFunds}` : ''}" data-cov="${esc(covLabel)}" style="display:none">${st ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})` : ''}</text></g>`;
   }).join('');
 
   const mapStatsJson = JSON.stringify({
+    hasSurvey: Boolean(survey),
     provinces: Object.fromEntries(pStatMap.entries()),
     districts: Object.fromEntries(dStatMap.entries()),
   }).replace(/</g, '\\u003c');
+
+  const surveyProvCardsHtml = survey
+    ? survey.provinces
+        .map((p) => {
+          const covCls = p.coveragePct >= 90 ? 'st-emerald' : p.coveragePct >= 75 ? 'st-sky' : p.coveragePct >= 50 ? 'st-amber' : 'st-rose';
+          const barCls = p.coveragePct >= 90 ? 'bg-emerald' : p.coveragePct >= 75 ? 'bg-sky' : p.coveragePct >= 50 ? 'bg-amber' : 'bg-rose';
+          return `<button type="button" class="sv-prov-btn" data-sv-prov="${esc(p.province)}">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+              <strong style="font-size:14px;color:#0c0a09">${esc(p.province)}</strong>
+              <strong class="mono ${covCls}" style="font-size:13px">${p.coveragePct.toFixed(2)}%</strong>
+            </div>
+            <div class="sv-bar"><div class="${barCls}" style="height:100%;width:${Math.min(100, Math.max(2, p.coveragePct)).toFixed(1)}%"></div></div>
+            <div class="muted" style="margin-top:8px;line-height:1.45">
+              <div>ได้รับ CP <strong class="mono" style="color:#0c0a09">${p.carePlanCount.toLocaleString()}</strong> / <span class="mono">${p.totalDependents.toLocaleString()}</span> ราย</div>
+              <div>ยังไม่ได้รับ <strong class="mono st-rose">${p.gapCount.toLocaleString()}</strong> · ${p.funds} กองทุน · ${p.units} หน่วย</div>
+            </div>
+          </button>`;
+        })
+        .join('')
+    : '';
+  const surveyPayloadJson = survey
+    ? JSON.stringify({
+        asOf: survey.asOf,
+        dateStamp: survey.dateStamp,
+        provinces: survey.provinces.map((p) => p.province),
+        rows: survey.rows.map((r) => [
+          r.province,
+          r.district,
+          r.fundCode,
+          r.unitCode,
+          r.unitNameMatched ? 1 : 0,
+          r.unitNameMatched ? r.unitName : '',
+          r.approvedProject,
+          r.carePlanCount,
+          r.totalDependents,
+        ]),
+        funds: survey.fundSummaries.map((f) => [
+          f.province,
+          f.district,
+          f.subdistrict,
+          f.fundCode,
+          f.unitCount,
+          f.approvedProject,
+          f.carePlanCount,
+          f.totalDependents,
+        ]),
+      }).replace(/</g, '\\u003c')
+    : 'null';
+  const surveyMissingHtml =
+    survey && survey.missingLtcFunds.length > 0
+      ? `<details class="card sum-details" style="padding:0;overflow:hidden">
+          <summary style="padding:12px 18px;font-size:12px;font-weight:600;color:#44403c;display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span>กองทุน LTC ที่ยังไม่ปรากฏในไฟล์สำรวจผู้มีภาวะพึ่งพิง (${survey.missingLtcFunds.length} กองทุน)</span>
+            <span style="color:#1d4ed8">ดูรายชื่อ</span>
+          </summary>
+          <div style="border-top:1px solid #e7e5e4;padding:12px 18px;background:#fafaf9;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">
+            ${survey.missingLtcFunds
+              .map(
+                (mf) => `<div style="background:#fff;border:1px solid #e7e5e4;border-radius:8px;padding:8px 12px;font-size:11px">
+                  <div><button type="button" class="link-btn mono fw" data-open-fund="${esc(mf.fundCode)}">${esc(mf.fundCode)}</button> <span class="muted">${esc(mf.province)} · ${esc(mf.district)}</span></div>
+                  <div style="color:#44403c;margin-top:2px">${esc(mf.fundName)}</div>
+                </div>`,
+              )
+              .join('')}
+          </div>
+        </details>`
+      : '';
+  const surveySectionHtml = survey
+    ? `<section id="dependent-survey" aria-label="ข้อมูลผู้มีภาวะพึ่งพิงที่หน่วยสำรวจ" style="display:grid;gap:14px;padding-top:8px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1px solid #e7e5e4;padding-bottom:12px">
+          <div>
+            <p class="kicker">ฐานข้อมูลผู้มีภาวะพึ่งพิง (หน่วยจัดบริการสำรวจ) · ข้อมูล ณ ${esc(survey.asOf)}</p>
+            <h2 style="font-size:20px;margin:2px 0 4px">ผู้มีภาวะพึ่งพิงที่หน่วยสำรวจ (เขต 9)</h2>
+            <p class="muted" style="margin:0">${survey.totals.funds.toLocaleString()} กองทุน · ${survey.totals.units.toLocaleString()} หน่วยสำรวจ · ${survey.totals.rows.toLocaleString()} รายการคู่กองทุน–หน่วย${survey.totals.missingLtcFundsCount > 0 ? ` · ไม่พบในไฟล์สำรวจ ${survey.totals.missingLtcFundsCount} กองทุน` : ''}${survey.totals.cpExceedsApprovedRows > 0 ? ` · ค่าดิบ CP &gt; อนุมัติโครงการ ${survey.totals.cpExceedsApprovedRows} แถว` : ''}</p>
+          </div>
+          <button type="button" class="btn" id="svBtnCsv" style="font-size:12px">ส่งออก CSV (รายกองทุน)</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="card">
+            <div class="muted fw">ผู้มีภาวะพึ่งพิงทั้งหมด</div>
+            <div class="kpi-num mono">${survey.totals.totalDependents.toLocaleString()}</div>
+            <div class="muted">จาก ${survey.totals.units.toLocaleString()} หน่วยสำรวจ</div>
+          </div>
+          <div class="card">
+            <div class="muted st-sky fw">อนุมัติโครงการ</div>
+            <div class="kpi-num mono">${survey.totals.approvedProject.toLocaleString()}</div>
+            <div class="muted">${survey.totals.coverageApprovedPct.toFixed(2)}% ของทั้งหมด</div>
+          </div>
+          <div class="card">
+            <div class="muted st-emerald fw">ได้รับการจัดทำ Care Plan</div>
+            <div class="kpi-num mono">${survey.totals.carePlanCount.toLocaleString()}</div>
+            <div class="muted">ครอบคลุม ${survey.totals.coverageCpPct.toFixed(2)}%</div>
+          </div>
+          <div class="card">
+            <div class="muted st-rose fw">ยังไม่ได้รับ Care Plan</div>
+            <div class="kpi-num mono">${survey.totals.gapCount.toLocaleString()}</div>
+            <div class="muted">${(100 - survey.totals.coverageCpPct).toFixed(2)}% ของทั้งหมด</div>
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px">
+            <div>
+              <h2>ความครอบคลุม Care Plan เทียบจำนวนผู้มีภาวะพึ่งพิงรายจังหวัด</h2>
+              <p class="muted" style="margin:0">คลิกจังหวัดเพื่อกรองตารางด้านล่าง</p>
+            </div>
+            <button type="button" class="btn" id="svBtnAllProv" style="display:none;padding:4px 10px;font-size:12px">แสดงทุกจังหวัด</button>
+          </div>
+          <div class="sv-prov-grid">${surveyProvCardsHtml}</div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="padding:16px 20px 12px;border-bottom:1px solid #e7e5e4;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+            <div class="tabs" role="tablist" aria-label="เลือกมุมมองข้อมูลผู้มีภาวะพึ่งพิง">
+              <button type="button" class="tab active" id="svTabFunds" role="tab" aria-selected="true">รวมรายกองทุน (${survey.totals.funds.toLocaleString()})</button>
+              <button type="button" class="tab" id="svTabUnits" role="tab" aria-selected="false">รายหน่วยสำรวจ (${survey.totals.rows.toLocaleString()})</button>
+            </div>
+            <span class="muted" id="svMatchCount">พบ <strong class="mono">${survey.totals.funds.toLocaleString()}</strong> รายการ</span>
+          </div>
+          <div class="filters" style="grid-template-columns:2fr 1fr 1fr 1fr 1fr auto">
+            <input type="search" id="svQ" placeholder="ค้นหารหัส/ชื่อกองทุน, รหัส/ชื่อหน่วย, อำเภอ..." aria-label="ค้นหาผู้มีภาวะพึ่งพิง" />
+            <select id="svProv" aria-label="กรองจังหวัด">${survey.provinces.map((p) => `<option value="${esc(p.province)}">${esc(p.province)}</option>`).join('')}</select>
+            <select id="svDist" aria-label="กรองอำเภอ"><option value="">ทุกอำเภอ</option></select>
+            <select id="svGap" aria-label="กรองความครอบคลุม">
+              <option value="">ทุกความครอบคลุม</option>
+              <option value="has_gap">ยังมีผู้ที่ไม่ได้รับ CP</option>
+              <option value="full">ครอบคลุมครบ 100%</option>
+              <option value="cp_gt_app">CP &gt; อนุมัติโครงการ</option>
+            </select>
+            <select id="svSort" aria-label="เรียงลำดับ">
+              <option value="gap_desc">ขาดมากสุดก่อน</option>
+              <option value="cov_asc">ครอบคลุมต่ำสุดก่อน</option>
+              <option value="dep_desc">ผู้พึ่งพิงมากสุดก่อน</option>
+              <option value="area">ตามจังหวัด/อำเภอ</option>
+            </select>
+            <button type="button" class="btn" id="svReset" style="font-size:12px">ล้าง</button>
+          </div>
+          <div class="table-wrap">
+            <table id="svTable" aria-label="ตารางผู้มีภาวะพึ่งพิงที่หน่วยสำรวจ">
+              <thead id="svThead"></thead>
+              <tbody id="svTbody"></tbody>
+            </table>
+          </div>
+          <div class="pager" id="svPager"></div>
+          <div class="muted" style="padding:10px 20px;background:#fafaf9;border-top:1px solid #f5f5f4;font-size:11px">
+            หมายเหตุ: ค่าที่มีเครื่องหมาย * คือรายการที่ไฟล์ดิบรายงานจำนวนได้รับการจัดทำ Care Plan มากกว่าจำนวนอนุมัติโครงการ ระบบแสดงตามค่าจริงโดยไม่ตัดทอน
+          </div>
+        </div>
+        ${surveyMissingHtml}
+      </section>`
+    : '';
 
   return `<!doctype html>
 <html lang="th">
@@ -648,6 +853,7 @@ export function renderCarePlanStaticHtml(
       .tab.active-blue { background: #1d4ed8; color: #fff; font-weight: 600; }
       .tab.active-emerald { background: #047857; color: #fff; font-weight: 600; }
       .tab.active-rose { background: #be123c; color: #fff; font-weight: 600; }
+      .tab.active-sky { background: #0369a1; color: #fff; font-weight: 600; }
       .grp-sep { width: 1px; height: 24px; background: #e7e5e4; display: inline-block; }
       .filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1.2fr 1fr auto; gap: 10px; padding: 14px 20px; background: #fafaf9; border-bottom: 1px solid #e7e5e4; }
       .filters input, .filters select { width: 100%; padding: 8px 10px; font-size: 13px; border: 1px solid #d6d3d1; border-radius: 7px; background: #fff; font-family: inherit; color: #1c1917; }
@@ -721,18 +927,23 @@ export function renderCarePlanStaticHtml(
       .sum-details[open] .when-closed { display: none; }
       .sum-details[open] .when-open { display: inline; }
       .sum-panel { border-top: 1px solid #e7e5e4; padding: 16px 18px; background: #fafaf9; }
+      .sv-prov-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .sv-prov-btn { text-align: left; background: #fafaf9; border: 1px solid #e7e5e4; border-radius: 10px; padding: 12px 14px; cursor: pointer; font-family: inherit; }
+      .sv-prov-btn:hover { background: #f5f5f4; }
+      .sv-prov-btn.active { background: #eff6ff; border-color: #93c5fd; }
+      .sv-bar { width: 100%; height: 8px; background: #e7e5e4; border-radius: 999px; overflow: hidden; margin-top: 8px; }
       html.is-embed .topbar, html.is-embed footer, html.is-embed .embed-hide { display: none !important; }
       html.is-embed .wrap { padding-top: 14px; padding-bottom: 20px; }
       footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 36px; font-size: 12px; color: #57534e; }
       footer a { color: #1d4ed8; text-decoration: none; }
       @media (max-width: 960px) {
         .hero-sub { white-space: normal; }
-        .kpi-grid, .modal-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .kpi-grid, .modal-kpi, .sv-prov-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .two-col, .map-grid { grid-template-columns: 1fr; }
-        .filters { grid-template-columns: 1fr 1fr; }
+        .filters { grid-template-columns: 1fr 1fr !important; }
       }
       @media (max-width: 560px) {
-        .kpi-grid, .filters, .modal-kpi { grid-template-columns: 1fr; }
+        .kpi-grid, .filters, .modal-kpi, .sv-prov-grid { grid-template-columns: 1fr !important; }
         .wrap, .topbar-in, footer { padding-left: 14px; padding-right: 14px; }
       }
     </style>
@@ -819,6 +1030,7 @@ export function renderCarePlanStaticHtml(
             <div class="tabs" role="group" aria-label="เลือกตัวชี้วัดสีแผนที่">
               <button type="button" class="tab active-emerald" data-map-metric="active">% อนุมัติปี 69–70</button>
               <button type="button" class="tab" data-map-metric="inactive">จำนวนขาดดำเนินการ</button>
+              ${survey ? '<button type="button" class="tab" data-map-metric="coverage">% ความครอบคลุม</button>' : ''}
             </div>
             <button type="button" class="btn" id="btnClearMap" style="display:none;padding:5px 10px;font-size:12px">ล้างพื้นที่</button>
           </div>
@@ -838,7 +1050,7 @@ export function renderCarePlanStaticHtml(
               <p class="muted" style="margin:6px 0 0">ชี้เมาส์หรือคลิกบนอำเภอ/จังหวัดในแผนที่เพื่อดูรายละเอียดรายพื้นที่ และกรองตารางด้านล่างอัตโนมัติ</p>
             </div>
             <div class="map-box" style="background:#fff;flex:1">
-              <div class="fw" style="font-size:14px" id="hotTitle">10 อำเภอควรติดตามในเขต 9</div>
+              <div class="fw" style="font-size:14px" id="hotTitle">10 อำเภอควรติดตามให้เกิดการดูแลต่อเนื่อง</div>
               <div class="muted" id="hotSub">เรียงตามร้อยละการอนุมัติต่ำที่สุด</div>
               <ul class="hot-list" id="hotList"></ul>
             </div>
@@ -927,6 +1139,7 @@ export function renderCarePlanStaticHtml(
           <div class="pager" id="pagerUnits"></div>
         </div>
       </section>
+      ${surveySectionHtml}
     </main>
 
     <footer>
@@ -1177,7 +1390,11 @@ export function renderCarePlanStaticHtml(
             '<div><dt>หน่วยจัดบริการ</dt><dd class="mono">' + st.totalUnits.toLocaleString() + '</dd></div>' +
             '<div><dt class="st-emerald">อนุมัติปี 69–70</dt><dd class="mono st-emerald">' + st.activeFunds + ' (' + st.activeRatePct.toFixed(1) + '%)</dd></div>' +
             '<div><dt class="st-amber">จะสิ้นสุด ธ.ค. 69</dt><dd class="mono st-amber">' + st.ending2569 + '</dd></div>' +
-            '<div style="grid-column:1 / -1;border-top:1px solid #e7e5e4;padding-top:8px"><dt class="st-rose">ขาดการดำเนินการรวม</dt><dd class="mono st-rose">' + st.inactiveTotal + ' <span class="muted" style="font-weight:400">(ต่อเนื่อง ' + st.inactiveContinuous + ' · 68–70: ' + st.inactive2568_2570 + ')</span></dd></div></dl>';
+            '<div style="grid-column:1 / -1;border-top:1px solid #e7e5e4;padding-top:8px"><dt class="st-rose">ขาดการดำเนินการรวม</dt><dd class="mono st-rose">' + st.inactiveTotal + ' <span class="muted" style="font-weight:400">(ต่อเนื่อง ' + st.inactiveContinuous + ' · 68–70: ' + st.inactive2568_2570 + ')</span></dd></div>' +
+            (MAP_DATA.hasSurvey && st.surveyDependents > 0
+              ? '<div style="grid-column:1 / -1;border-top:1px solid #bae6fd;padding-top:8px"><dt class="st-sky fw">ความครอบคลุม Care Plan</dt><dd class="mono st-sky">' + st.coveragePct.toFixed(1) + '% <span class="muted" style="font-weight:400">(ได้รับ ' + st.surveyCp.toLocaleString() + ' / ' + st.surveyDependents.toLocaleString() + ' · ขาด <strong class="st-rose">' + st.surveyGap.toLocaleString() + '</strong>)</span></dd></div>'
+              : '') +
+            '</dl>';
         }
 
         function renderMap() {
@@ -1188,19 +1405,20 @@ export function renderCarePlanStaticHtml(
             var isAct = b.getAttribute('data-map-metric') === mapMetric;
             b.classList.toggle('active-emerald', isAct && mapMetric === 'active');
             b.classList.toggle('active-rose', isAct && mapMetric === 'inactive');
+            b.classList.toggle('active-sky', isAct && mapMetric === 'coverage');
           });
           layerD.style.display = mapLevel === 'district' ? '' : 'none';
           layerP.style.display = mapLevel === 'province' ? '' : 'none';
           btnClearMap.style.display = (state.prov || state.dist) ? 'inline-flex' : 'none';
 
           Array.prototype.forEach.call(document.querySelectorAll('.map-dist'), function (el) {
-            el.setAttribute('fill', mapMetric === 'active' ? el.getAttribute('data-fa') : el.getAttribute('data-fi'));
+            el.setAttribute('fill', mapMetric === 'active' ? el.getAttribute('data-fa') : (mapMetric === 'coverage' ? el.getAttribute('data-fc') : el.getAttribute('data-fi')));
             var isSel = state.prov === el.getAttribute('data-prov') && normD(state.dist) === normD(el.getAttribute('data-dist'));
             el.classList.toggle('selected', isSel);
             el.classList.toggle('dimmed', Boolean(state.prov) && state.prov !== el.getAttribute('data-prov'));
           });
           Array.prototype.forEach.call(document.querySelectorAll('.map-prov'), function (el) {
-            el.setAttribute('fill', mapMetric === 'active' ? el.getAttribute('data-fa') : el.getAttribute('data-fi'));
+            el.setAttribute('fill', mapMetric === 'active' ? el.getAttribute('data-fa') : (mapMetric === 'coverage' ? el.getAttribute('data-fc') : el.getAttribute('data-fi')));
             el.classList.toggle('selected', state.prov === el.getAttribute('data-prov') && !state.dist);
           });
           Array.prototype.forEach.call(document.querySelectorAll('.map-prov-outline'), function (el) {
@@ -1210,28 +1428,33 @@ export function renderCarePlanStaticHtml(
           });
           Array.prototype.forEach.call(document.querySelectorAll('.map-prov-sub'), function (el) {
             el.style.display = mapLevel === 'province' ? '' : 'none';
-            el.textContent = mapMetric === 'active' ? el.getAttribute('data-active') : el.getAttribute('data-inact');
+            el.textContent = mapMetric === 'active' ? el.getAttribute('data-active') : (mapMetric === 'coverage' ? el.getAttribute('data-cov') : el.getAttribute('data-inact'));
           });
 
           var legend = mapMetric === 'active'
             ? { label: 'ร้อยละกองทุนอนุมัติปี 2569–2570:', items: [['#f87171','< 40%'],['#fcd34d','40–59%'],['#6ee7b7','60–74%'],['#10b981','75–89%'],['#047857','90–100%']] }
-            : { label: 'จำนวนกองทุนขาดดำเนินการ:', items: [['#a7f3d0','0 แห่ง'],['#fde68a','1–2'],['#fbbf24','3–5'],['#f97316','6–9'],['#dc2626','10+']] };
+            : (mapMetric === 'coverage'
+                ? { label: 'ความครอบคลุม Care Plan:', items: [['#f87171','< 50%'],['#fcd34d','50–69%'],['#7dd3fc','70–79%'],['#0ea5e9','80–89%'],['#0369a1','90–100%']] }
+                : { label: 'จำนวนกองทุนขาดดำเนินการ:', items: [['#a7f3d0','0 แห่ง'],['#fde68a','1–2'],['#fbbf24','3–5'],['#f97316','6–9'],['#dc2626','10+']] });
           mapLegend.innerHTML = '<strong>' + legend.label + '</strong><span style="display:flex;flex-wrap:wrap;gap:10px">' + legend.items.map(function (it) {
             return '<span><span class="swatch" style="background:' + it[0] + ';border:1px solid rgba(0,0,0,0.1)"></span>' + it[1] + '</span>';
           }).join('') + '</span>';
 
-          hotTitle.textContent = state.prov ? '10 อำเภอควรติดตาม (จ.' + state.prov + ')' : '10 อำเภอควรติดตามในเขต 9';
-          hotSub.textContent = mapMetric === 'inactive' ? 'เรียงตามจำนวนกองทุนขาดดำเนินการมากที่สุด' : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด';
+          hotTitle.textContent = state.prov ? '10 อำเภอควรติดตาม (จ.' + state.prov + ')' : '10 อำเภอควรติดตามให้เกิดการดูแลต่อเนื่อง';
+          hotSub.textContent = mapMetric === 'inactive' ? 'เรียงตามจำนวนกองทุนขาดดำเนินการมากที่สุด' : (mapMetric === 'coverage' ? 'เรียงตามความครอบคลุม Care Plan ต่ำที่สุด' : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด');
           var dList = Object.keys(MAP_DATA.districts).map(function (k) { return { key: k, v: MAP_DATA.districts[k] }; })
             .filter(function (x) { return !state.prov || x.v.province === state.prov; });
           dList.sort(function (a, b) {
-            return mapMetric === 'inactive'
-              ? (b.v.inactiveTotal - a.v.inactiveTotal) || (a.v.activeRatePct - b.v.activeRatePct)
-              : (a.v.activeRatePct - b.v.activeRatePct) || (b.v.inactiveTotal - a.v.inactiveTotal);
+            if (mapMetric === 'inactive') return (b.v.inactiveTotal - a.v.inactiveTotal) || (a.v.activeRatePct - b.v.activeRatePct);
+            if (mapMetric === 'coverage') return (a.v.coveragePct - b.v.coveragePct) || (b.v.surveyGap - a.v.surveyGap);
+            return (a.v.activeRatePct - b.v.activeRatePct) || (b.v.inactiveTotal - a.v.inactiveTotal);
           });
           hotList.innerHTML = dList.slice(0, 10).map(function (x) {
             var sel = state.prov === x.v.province && normD(state.dist) === normD(x.v.district);
-            return '<li><button type="button" class="hot-btn' + (sel ? ' selected' : '') + '" data-hp="' + x.v.province + '" data-hd="' + x.v.district + '"><span><strong>อ.' + x.v.district + '</strong> <span class="muted">' + x.v.province + '</span></span><span class="mono" style="font-size:12px"><span class="st-rose fw">ขาด ' + x.v.inactiveTotal + '</span> / ' + x.v.activeRatePct.toFixed(0) + '%</span></button></li>';
+            var metricHtml = mapMetric === 'coverage'
+              ? '<span class="st-sky fw">' + x.v.coveragePct.toFixed(1) + '%</span> · <span class="st-rose">ขาด ' + x.v.surveyGap.toLocaleString() + '</span>'
+              : '<span class="st-rose fw">ขาด ' + x.v.inactiveTotal + '</span> / ' + x.v.activeRatePct.toFixed(0) + '%';
+            return '<li><button type="button" class="hot-btn' + (sel ? ' selected' : '') + '" data-hp="' + x.v.province + '" data-hd="' + x.v.district + '"><span><strong>อ.' + x.v.district + '</strong> <span class="muted">' + x.v.province + '</span></span><span class="mono" style="font-size:12px">' + metricHtml + '</span></button></li>';
           }).join('');
           Array.prototype.forEach.call(hotList.querySelectorAll('.hot-btn'), function (b) {
             b.addEventListener('click', function () {
@@ -1366,6 +1589,29 @@ export function renderCarePlanStaticHtml(
             '<div class="mkpi em"><div class="muted st-emerald fw">CP อนุมัติ (2569–2570)</div><div class="mkpi-val mono">' + f.at.toLocaleString() + '</div><div class="muted">2569: ' + f.a69.toLocaleString() + ' · 2570: ' + f.a70.toLocaleString() + '</div></div>' +
             '<div class="mkpi"><div class="muted">สิ้นสุดข้อตกลงเร็วที่สุด</div><div class="mkpi-val mono ' + eeCls + '" style="font-size:17px;margin-top:6px">' + escHtml(fmtThDate(f.ee)) + '</div><div class="muted">' + (f.ee ? 'เฉพาะข้อตกลงปี 2569–2570' : 'ไม่มีข้อตกลงที่ยังไม่สิ้นสุด') + '</div></div>' +
             '</div>';
+          if (typeof SURVEY_FUND_MAP !== 'undefined' && SURVEY_FUND_MAP[f.fundCode]) {
+            var sSum = SURVEY_FUND_MAP[f.fundCode];
+            var sRows = SURVEY_ROWS_BY_FUND[f.fundCode] || [];
+            var sGap = sSum[7] - sSum[6];
+            var sCov = sSum[7] > 0 ? ((sSum[6] / sSum[7]) * 100).toFixed(1) : '0.0';
+            html += '<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:12px 14px;display:grid;gap:8px">' +
+              '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px"><strong style="color:#0c4a6e">ผู้มีภาวะพึ่งพิงที่หน่วยสำรวจ (ณ ' + escHtml(SURVEY_DATA.asOf) + ')</strong><strong class="mono" style="color:#075985">ครอบคลุม ' + sCov + '%</strong></div>' +
+              '<div class="modal-kpi">' +
+                '<div class="mkpi" style="background:#fff;border-color:#e0f2fe"><div class="muted">ทั้งหมด</div><div class="mono fw" style="font-size:15px">' + sSum[7].toLocaleString() + '</div></div>' +
+                '<div class="mkpi" style="background:#fff;border-color:#e0f2fe"><div class="muted">อนุมัติโครงการ</div><div class="mono fw st-sky" style="font-size:15px">' + sSum[5].toLocaleString() + '</div></div>' +
+                '<div class="mkpi" style="background:#fff;border-color:#e0f2fe"><div class="muted">ได้รับ CP</div><div class="mono fw st-emerald" style="font-size:15px">' + sSum[6].toLocaleString() + '</div></div>' +
+                '<div class="mkpi" style="background:#fff;border-color:#e0f2fe"><div class="muted">ยังไม่ได้รับ CP</div><div class="mono fw ' + (sGap > 0 ? 'st-rose' : 'muted') + '" style="font-size:15px">' + sGap.toLocaleString() + '</div></div>' +
+              '</div>';
+            if (sRows.length > 0) {
+              html += '<div class="table-wrap" style="background:#fff;border:1px solid #e0f2fe;border-radius:8px"><table><thead><tr><th>หน่วยสำรวจ</th><th class="num">อนุมัติ</th><th class="num">ได้รับ CP</th><th class="num">ทั้งหมด</th><th class="num">ขาด CP</th><th class="num">%</th></tr></thead><tbody>' +
+                sRows.map(function (sr) {
+                  var rg = sr[8] - sr[7];
+                  var rc = sr[8] > 0 ? ((sr[7] / sr[8]) * 100).toFixed(1) : '0.0';
+                  return '<tr><td><span class="mono fw">' + escHtml(sr[3]) + '</span> ' + escHtml(sr[4] === 1 ? sr[5] : 'ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ') + '</td><td class="num mono st-sky">' + sr[6].toLocaleString() + '</td><td class="num mono st-emerald">' + sr[7].toLocaleString() + '</td><td class="num mono fw">' + sr[8].toLocaleString() + '</td><td class="num mono ' + (rg > 0 ? 'st-rose fw' : 'muted') + '">' + (rg > 0 ? rg.toLocaleString() : '-') + '</td><td class="num mono">' + rc + '%</td></tr>';
+                }).join('') + '</tbody></table></div>';
+            }
+            html += '</div>';
+          }
           if (recs.length === 0) {
             html += '<div style="background:#fafaf9;border:1px solid #e7e5e4;border-radius:10px;padding:28px;text-align:center"><strong>ไม่พบข้อมูลการจัดทำ Care Plan ในไฟล์ข้อมูลดิบ (ปี 2566–2570)</strong><p class="muted" style="margin:6px 0 0">กองทุนนี้อยู่ในฐานข้อมูลเดิม (' + escHtml(f.status) + ')</p></div>';
             fmBody.innerHTML = html;
@@ -1469,6 +1715,204 @@ export function renderCarePlanStaticHtml(
           openFundModal(btn.getAttribute('data-open-fund'));
         });`
             : ''
+        }
+        var SURVEY_DATA = ${surveyPayloadJson};
+        var SURVEY_FUND_MAP = {};
+        var SURVEY_ROWS_BY_FUND = {};
+        if (SURVEY_DATA) {
+          SURVEY_DATA.funds.forEach(function (f) { SURVEY_FUND_MAP[f[3]] = f; });
+          SURVEY_DATA.rows.forEach(function (r) {
+            if (!SURVEY_ROWS_BY_FUND[r[2]]) SURVEY_ROWS_BY_FUND[r[2]] = [];
+            SURVEY_ROWS_BY_FUND[r[2]].push(r);
+          });
+          (function initSurvey() {
+            var svState = { mode: 'funds', q: '', prov: '', dist: '', gap: '', sort: 'gap_desc', page: 1 };
+            var svQ = document.getElementById('svQ');
+            var svProv = document.getElementById('svProv');
+            var svDist = document.getElementById('svDist');
+            var svGap = document.getElementById('svGap');
+            var svSort = document.getElementById('svSort');
+            var svReset = document.getElementById('svReset');
+            var svTabFunds = document.getElementById('svTabFunds');
+            var svTabUnits = document.getElementById('svTabUnits');
+            var svBtnCsv = document.getElementById('svBtnCsv');
+            var svBtnAllProv = document.getElementById('svBtnAllProv');
+            var svMatchCount = document.getElementById('svMatchCount');
+            var svThead = document.getElementById('svThead');
+            var svTbody = document.getElementById('svTbody');
+            var svPager = document.getElementById('svPager');
+            if (!svTbody || !svThead) return;
+            var svProvBtns = Array.prototype.slice.call(document.querySelectorAll('[data-sv-prov]'));
+            svProv.innerHTML = '<option value="">ทุกจังหวัด</option>' + SURVEY_DATA.provinces.map(function (p) { return '<option value="' + escSv(p) + '">' + escSv(p) + '</option>'; }).join('');
+            function escSv(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+            function getFundName(fc) {
+              if (typeof fundMetaMap !== 'undefined' && fundMetaMap[fc]) return fundMetaMap[fc].fundName;
+              var tr = document.querySelector('#fundsTable tr[data-fc="' + fc + '"]');
+              return tr ? (tr.dataset.fn || fc) : fc;
+            }
+            function covClass(pct) { return pct >= 90 ? 'st-emerald' : (pct >= 75 ? 'st-sky' : (pct >= 50 ? 'st-amber' : 'st-rose')); }
+            function fillSvDist() {
+              var set = {};
+              SURVEY_DATA.rows.forEach(function (r) { if (!svState.prov || r[0] === svState.prov) set[r[1]] = true; });
+              var opts = Object.keys(set).sort(function (a, b) { return a.localeCompare(b, 'th'); });
+              svDist.innerHTML = '<option value="">ทุกอำเภอ</option>' + opts.map(function (d) { return '<option value="' + escSv(d) + '"' + (d === svState.dist ? ' selected' : '') + '>' + escSv(d) + '</option>'; }).join('');
+            }
+            function getFilteredSv() {
+              var q = svState.q.trim().toLowerCase();
+              var isUnits = svState.mode === 'units';
+              var src = isUnits ? SURVEY_DATA.rows : SURVEY_DATA.funds;
+              var out = [];
+              for (var i = 0; i < src.length; i++) {
+                var item = src[i];
+                var prov = item[0], dist = item[1], fc = isUnits ? item[2] : item[3];
+                var app = isUnits ? item[6] : item[5];
+                var cp = isUnits ? item[7] : item[6];
+                var dep = isUnits ? item[8] : item[7];
+                var gap = dep - cp;
+                if (svState.prov && prov !== svState.prov) continue;
+                if (svState.dist && dist !== svState.dist) continue;
+                if (svState.gap === 'has_gap' && gap <= 0) continue;
+                if (svState.gap === 'full' && gap > 0) continue;
+                if (svState.gap === 'cp_gt_app' && cp <= app) continue;
+                if (q) {
+                  var fn = getFundName(fc).toLowerCase();
+                  var hay = (prov + ' ' + dist + ' ' + fc + ' ' + fn + (isUnits ? ' ' + item[3] + ' ' + item[5] : ' ' + item[2])).toLowerCase();
+                  if (hay.indexOf(q) === -1) continue;
+                }
+                out.push(item);
+              }
+              if (svState.sort === 'gap_desc') {
+                out.sort(function (a, b) {
+                  var ad = isUnits ? a[8] : a[7], ac = isUnits ? a[7] : a[6];
+                  var bd = isUnits ? b[8] : b[7], bc = isUnits ? b[7] : b[6];
+                  return (bd - bc) - (ad - ac) || ((ad > 0 ? ac / ad : 0) - (bd > 0 ? bc / bd : 0));
+                });
+              } else if (svState.sort === 'cov_asc') {
+                out.sort(function (a, b) {
+                  var ad = isUnits ? a[8] : a[7], ac = isUnits ? a[7] : a[6];
+                  var bd = isUnits ? b[8] : b[7], bc = isUnits ? b[7] : b[6];
+                  return ((ad > 0 ? ac / ad : 0) - (bd > 0 ? bc / bd : 0)) || ((bd - bc) - (ad - ac));
+                });
+              } else if (svState.sort === 'dep_desc') {
+                out.sort(function (a, b) { return (isUnits ? b[8] - a[8] : b[7] - a[7]); });
+              }
+              return out;
+            }
+            function renderSv() {
+              var isUnits = svState.mode === 'units';
+              svTabFunds.className = 'tab' + (!isUnits ? ' active' : '');
+              svTabUnits.className = 'tab' + (isUnits ? ' active' : '');
+              svTabFunds.setAttribute('aria-selected', String(!isUnits));
+              svTabUnits.setAttribute('aria-selected', String(isUnits));
+              svBtnCsv.textContent = 'ส่งออก CSV (' + (isUnits ? 'รายหน่วย' : 'รายกองทุน') + ')';
+              svBtnAllProv.style.display = svState.prov ? 'inline-flex' : 'none';
+              svProvBtns.forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-sv-prov') === svState.prov); });
+              var list = getFilteredSv();
+              var total = list.length;
+              var totalPages = Math.max(1, Math.ceil(total / PAGE));
+              if (svState.page > totalPages) svState.page = totalPages;
+              var start = (svState.page - 1) * PAGE;
+              var slice = list.slice(start, start + PAGE);
+              svMatchCount.innerHTML = 'พบ <strong class="mono">' + total.toLocaleString() + '</strong> รายการ';
+              if (isUnits) {
+                svThead.innerHTML = '<tr><th>หน่วยสำรวจ</th><th>กองทุน</th><th>จังหวัด / อำเภอ</th><th class="num">อนุมัติโครงการ</th><th class="num">ได้รับ CP</th><th class="num">ทั้งหมด</th><th class="num">ขาด CP</th><th class="num">% ครอบคลุม</th></tr>';
+                svTbody.innerHTML = slice.length === 0 ? '<tr><td colspan="8" style="text-align:center;padding:28px" class="muted">ไม่พบข้อมูลที่ตรงกับตัวกรอง</td></tr>' : slice.map(function (r) {
+                  var gap = r[8] - r[7];
+                  var pct = r[8] > 0 ? (r[7] / r[8]) * 100 : 0;
+                  var fn = getFundName(r[2]);
+                  return '<tr><td><span class="mono fw">' + escSv(r[3]) + '</span> <span' + (r[4] === 1 ? '' : ' class="muted"') + '>' + escSv(r[4] === 1 ? r[5] : 'ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ') + '</span></td>' +
+                    '<td><button type="button" class="link-btn mono fw" data-open-fund="' + escSv(r[2]) + '">' + escSv(r[2]) + '</button> <span class="muted">' + escSv(fn) + '</span></td>' +
+                    '<td class="nowrap">' + escSv(r[0]) + ' · ' + escSv(r[1]) + '</td>' +
+                    '<td class="num mono st-sky">' + r[6].toLocaleString() + '</td>' +
+                    '<td class="num mono st-emerald fw">' + r[7].toLocaleString() + (r[7] > r[6] ? '<sup class="st-amber" title="CP มากกว่าอนุมัติโครงการ">*</sup>' : '') + '</td>' +
+                    '<td class="num mono fw">' + r[8].toLocaleString() + '</td>' +
+                    '<td class="num mono ' + (gap > 0 ? 'st-rose fw' : 'muted') + '">' + (gap > 0 ? gap.toLocaleString() : '-') + '</td>' +
+                    '<td class="num mono fw ' + covClass(pct) + '">' + pct.toFixed(1) + '%</td></tr>';
+                }).join('');
+              } else {
+                svThead.innerHTML = '<tr><th>รหัส</th><th>ชื่อกองทุน</th><th>จังหวัด / อำเภอ</th><th class="num">หน่วย</th><th class="num">อนุมัติโครงการ</th><th class="num">ได้รับ CP</th><th class="num">ทั้งหมด</th><th class="num">ขาด CP</th><th class="num">% ครอบคลุม</th></tr>';
+                svTbody.innerHTML = slice.length === 0 ? '<tr><td colspan="9" style="text-align:center;padding:28px" class="muted">ไม่พบข้อมูลที่ตรงกับตัวกรอง</td></tr>' : slice.map(function (f) {
+                  var gap = f[7] - f[6];
+                  var pct = f[7] > 0 ? (f[6] / f[7]) * 100 : 0;
+                  var fn = getFundName(f[3]);
+                  return '<tr><td class="mono fw nowrap"><button type="button" class="link-btn mono fw" data-open-fund="' + escSv(f[3]) + '">' + escSv(f[3]) + '</button></td>' +
+                    '<td>' + escSv(fn) + '</td>' +
+                    '<td class="nowrap">' + escSv(f[0]) + ' · ' + escSv(f[1]) + '</td>' +
+                    '<td class="num mono muted">' + f[4].toLocaleString() + '</td>' +
+                    '<td class="num mono st-sky">' + f[5].toLocaleString() + '</td>' +
+                    '<td class="num mono st-emerald fw">' + f[6].toLocaleString() + (f[6] > f[5] ? '<sup class="st-amber" title="CP มากกว่าอนุมัติโครงการ">*</sup>' : '') + '</td>' +
+                    '<td class="num mono fw">' + f[7].toLocaleString() + '</td>' +
+                    '<td class="num mono ' + (gap > 0 ? 'st-rose fw' : 'muted') + '">' + (gap > 0 ? gap.toLocaleString() : '-') + '</td>' +
+                    '<td class="num mono fw ' + covClass(pct) + '">' + pct.toFixed(1) + '%</td></tr>';
+                }).join('');
+              }
+              if (total <= PAGE) {
+                svPager.innerHTML = '<span>แสดง ' + total.toLocaleString() + ' รายการ</span>';
+              } else {
+                var eIdx = Math.min(start + PAGE, total);
+                svPager.innerHTML = '<span class="mono">แสดง ' + (start + 1) + '–' + eIdx + ' จาก ' + total.toLocaleString() + ' รายการ</span>' +
+                  '<div style="display:flex;gap:8px;align-items:center">' +
+                  '<button type="button" class="btn" style="padding:4px 10px;font-size:12px" data-svpg="' + (svState.page - 1) + '"' + (svState.page <= 1 ? ' disabled' : '') + '>ก่อนหน้า</button>' +
+                  '<span class="mono">' + svState.page + ' / ' + totalPages + '</span>' +
+                  '<button type="button" class="btn" style="padding:4px 10px;font-size:12px" data-svpg="' + (svState.page + 1) + '"' + (svState.page >= totalPages ? ' disabled' : '') + '>ถัดไป</button></div>';
+                Array.prototype.forEach.call(svPager.querySelectorAll('[data-svpg]'), function (b) {
+                  b.addEventListener('click', function () {
+                    var nxt = parseInt(b.getAttribute('data-svpg'), 10);
+                    if (nxt >= 1 && nxt <= totalPages) { svState.page = nxt; renderSv(); }
+                  });
+                });
+              }
+            }
+            svTabFunds.addEventListener('click', function () { svState.mode = 'funds'; svState.page = 1; renderSv(); });
+            svTabUnits.addEventListener('click', function () { svState.mode = 'units'; svState.page = 1; renderSv(); });
+            svQ.addEventListener('input', function () { svState.q = svQ.value; svState.page = 1; renderSv(); });
+            svProv.addEventListener('change', function () { svState.prov = svProv.value; svState.dist = ''; svState.page = 1; fillSvDist(); renderSv(); });
+            svDist.addEventListener('change', function () { svState.dist = svDist.value; svState.page = 1; renderSv(); });
+            svGap.addEventListener('change', function () { svState.gap = svGap.value; svState.page = 1; renderSv(); });
+            svSort.addEventListener('change', function () { svState.sort = svSort.value; svState.page = 1; renderSv(); });
+            svReset.addEventListener('click', function () { svState.q = ''; svState.prov = ''; svState.dist = ''; svState.gap = ''; svQ.value = ''; svProv.value = ''; svGap.value = ''; svState.page = 1; fillSvDist(); renderSv(); });
+            svBtnAllProv.addEventListener('click', function () { svState.prov = ''; svState.dist = ''; svProv.value = ''; svState.page = 1; fillSvDist(); renderSv(); });
+            svProvBtns.forEach(function (b) {
+              b.addEventListener('click', function () {
+                var p = b.getAttribute('data-sv-prov');
+                svState.prov = svState.prov === p ? '' : p;
+                svState.dist = '';
+                svProv.value = svState.prov;
+                svState.page = 1;
+                fillSvDist();
+                renderSv();
+              });
+            });
+            svBtnCsv.addEventListener('click', function () {
+              var isUnits = svState.mode === 'units';
+              var list = getFilteredSv();
+              var q = function (v) { var s = String(v == null ? '' : v); return (s.indexOf(',') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\\n') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+              var lines;
+              if (isUnits) {
+                lines = [['จังหวัด','อำเภอ','รหัสกองทุน','ชื่อกองทุน','รหัสหน่วยสำรวจ','ชื่อหน่วยบริการ','อนุมัติโครงการ (ราย)','ได้รับการจัดทำ Care Plan (ราย)','จำนวนผู้มีภาวะพึ่งพิงทั้งหมด','ยังไม่ได้รับ CP (ราย)','ร้อยละครอบคลุม CP'].map(q).join(',')];
+                list.forEach(function (r) {
+                  var gap = r[8] - r[7];
+                  var pct = r[8] > 0 ? ((r[7] / r[8]) * 100).toFixed(2) : '0.00';
+                  lines.push([r[0], r[1], r[2], getFundName(r[2]), '="' + r[3] + '"', r[4] === 1 ? r[5] : 'รหัส ' + r[3], r[6], r[7], r[8], gap, pct].map(q).join(','));
+                });
+              } else {
+                lines = [['จังหวัด','อำเภอ','ตำบล','รหัสกองทุน','ชื่อกองทุน','จำนวนหน่วยสำรวจ','อนุมัติโครงการ (ราย)','ได้รับการจัดทำ Care Plan (ราย)','จำนวนผู้มีภาวะพึ่งพิงทั้งหมด','ยังไม่ได้รับ CP (ราย)','ร้อยละครอบคลุม CP'].map(q).join(',')];
+                list.forEach(function (f) {
+                  var gap = f[7] - f[6];
+                  var pct = f[7] > 0 ? ((f[6] / f[7]) * 100).toFixed(2) : '0.00';
+                  lines.push([f[0], f[1], f[2], f[3], getFundName(f[3]), f[4], f[5], f[6], f[7], gap, pct].map(q).join(','));
+                });
+              }
+              var blob = new Blob(['\\uFEFF' + lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
+              var a = document.createElement('a');
+              a.href = URL.createObjectURL(blob);
+              a.download = 'ltc-dependent-survey-' + (isUnits ? 'units' : 'funds') + '-' + SURVEY_DATA.dateStamp + '.csv';
+              a.click();
+              URL.revokeObjectURL(a.href);
+            });
+            fillSvDist();
+            renderSv();
+          })();
         }
         if (document.documentElement.classList.contains('is-embed') && window.parent && window.parent !== window) {
           var postEmbedHeight = function () {
