@@ -22,7 +22,7 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
     "coverageApprovedPct": 84.13,
     "cpExceedsApprovedRows": 25,
     "unmatchedFundsCount": 0,
-    "unmatchedUnitsCount": 73,
+    "unmatchedUnitsCount": 72,
     "missingLtcFundsCount": 6
   },
   "provinces": [
@@ -11172,7 +11172,6 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
     "14829",
     "21481",
     "23012",
-    "23839",
     "24641",
     "24642",
     "27839",
@@ -21358,14 +21357,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(เทศบาลตำบลโคกกรวด)",
       "subdistrict": "โคกกรวด",
       "unitCode": "23839",
-      "unitName": "รหัส 23839",
-      "affiliation": "",
+      "unitName": "รพ.เทพรัตน์นครราชสีมา",
+      "affiliation": "รัฐในสธ.(สังกัด สป.)",
       "approvedProject": 9,
       "carePlanCount": 9,
       "totalDependents": 11,
       "gapCount": 2,
       "coveragePct": 81.82,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "นครราชสีมา",
@@ -21406,14 +21405,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(เทศบาลตำบลเมืองใหม่โคกกรวด)",
       "subdistrict": "โคกกรวด",
       "unitCode": "23839",
-      "unitName": "รหัส 23839",
-      "affiliation": "",
+      "unitName": "รพ.เทพรัตน์นครราชสีมา",
+      "affiliation": "รัฐในสธ.(สังกัด สป.)",
       "approvedProject": 10,
       "carePlanCount": 10,
       "totalDependents": 21,
       "gapCount": 11,
       "coveragePct": 47.62,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "นครราชสีมา",

@@ -621,13 +621,22 @@ export function renderCarePlanStaticHtml(
     ? survey.provinces
         .map((p) => {
           const covCls = p.coveragePct >= 95 ? 'st-emerald' : p.coveragePct >= 85 ? 'st-orange' : 'st-rose';
-          const barCls = p.coveragePct >= 95 ? 'bg-emerald' : p.coveragePct >= 85 ? 'bg-orange' : 'bg-rose';
+          const donePct = Math.min(100, Math.max(0, p.coveragePct));
+          const gapPct = Math.max(0, 100 - donePct);
+          const doneSeg =
+            donePct > 0
+              ? `<div class="bg-emerald sv-seg" style="width:${donePct.toFixed(2)}%" title="ได้รับบริการตาม Care Plan: ${donePct.toFixed(2)}% (${p.carePlanCount.toLocaleString()} ราย)"></div>`
+              : '';
+          const gapSeg =
+            gapPct > 0
+              ? `<div class="bg-rose sv-seg" style="width:${gapPct.toFixed(2)}%" title="ยังไม่ได้จัดทำ Care Plan: ${gapPct.toFixed(2)}% (${p.gapCount.toLocaleString()} ราย)"></div>`
+              : '';
           return `<button type="button" class="sv-prov-btn" data-sv-prov="${esc(p.province)}">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
               <strong style="font-size:14px;color:#0c0a09">${esc(p.province)}</strong>
               <strong class="mono ${covCls}" style="font-size:13px">${p.coveragePct.toFixed(2)}%</strong>
             </div>
-            <div class="sv-bar"><div class="${barCls}" style="height:100%;width:${Math.min(100, Math.max(2, p.coveragePct)).toFixed(1)}%"></div></div>
+            <div class="sv-bar" aria-label="สัดส่วนความครอบคลุม ${esc(p.province)}">${doneSeg}${gapSeg}</div>
             <div class="muted" style="margin-top:8px;line-height:1.45">
               <div>ได้รับบริการ <strong class="mono" style="color:#0c0a09">${p.carePlanCount.toLocaleString()}</strong> / <span class="mono">${p.totalDependents.toLocaleString()}</span> ราย</div>
               <div>ยังไม่ได้จัดทำ <strong class="mono st-rose">${p.gapCount.toLocaleString()}</strong> ราย</div>
@@ -717,9 +726,8 @@ export function renderCarePlanStaticHtml(
               <p class="muted" style="margin:0">คลิกจังหวัดเพื่อกรองตารางด้านล่าง</p>
             </div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:11px;color:#57534e">
-              <span style="display:inline-flex;align-items:center;gap:5px"><span class="bg-emerald" style="width:10px;height:10px;border-radius:2px;display:inline-block"></span>95–100%</span>
-              <span style="display:inline-flex;align-items:center;gap:5px"><span class="bg-orange" style="width:10px;height:10px;border-radius:2px;display:inline-block"></span>85–94.99%</span>
-              <span style="display:inline-flex;align-items:center;gap:5px"><span class="bg-rose" style="width:10px;height:10px;border-radius:2px;display:inline-block"></span>ต่ำกว่า 85%</span>
+              <span style="display:inline-flex;align-items:center;gap:5px"><span class="bg-emerald" style="width:10px;height:10px;border-radius:2px;display:inline-block"></span>ได้รับบริการตาม Care Plan</span>
+              <span style="display:inline-flex;align-items:center;gap:5px"><span class="bg-rose" style="width:10px;height:10px;border-radius:2px;display:inline-block"></span>ยังไม่ได้จัดทำ Care Plan</span>
               <button type="button" class="btn" id="svBtnAllProv" style="display:none;padding:4px 10px;font-size:12px">แสดงทุกจังหวัด</button>
             </div>
           </div>
@@ -728,7 +736,21 @@ export function renderCarePlanStaticHtml(
               <strong style="font-size:14px;color:#0c0a09">ภาพรวมเขต 9</strong>
               <strong class="mono ${survey.totals.coverageCpPct >= 95 ? 'st-emerald' : survey.totals.coverageCpPct >= 85 ? 'st-orange' : 'st-rose'}" style="font-size:14px">${survey.totals.coverageCpPct.toFixed(2)}%</strong>
             </div>
-            <div class="sv-bar" style="height:10px" role="progressbar" aria-valuenow="${survey.totals.coverageCpPct.toFixed(2)}" aria-valuemin="0" aria-valuemax="100" aria-label="ความครอบคลุมภาพรวมเขต 9"><div class="${survey.totals.coverageCpPct >= 95 ? 'bg-emerald' : survey.totals.coverageCpPct >= 85 ? 'bg-orange' : 'bg-rose'}" style="height:100%;width:${Math.min(100, Math.max(2, survey.totals.coverageCpPct)).toFixed(1)}%"></div></div>
+            <div class="sv-bar" style="height:12px" role="progressbar" aria-valuenow="${survey.totals.coverageCpPct.toFixed(2)}" aria-valuemin="0" aria-valuemax="100" aria-label="ความครอบคลุมภาพรวมเขต 9">${
+              (() => {
+                const donePct = Math.min(100, Math.max(0, survey.totals.coverageCpPct));
+                const gapPct = Math.max(0, 100 - donePct);
+                const doneSeg =
+                  donePct > 0
+                    ? `<div class="bg-emerald sv-seg" style="width:${donePct.toFixed(2)}%" title="ได้รับบริการตาม Care Plan: ${donePct.toFixed(2)}% (${survey.totals.carePlanCount.toLocaleString()} ราย)"></div>`
+                    : '';
+                const gapSeg =
+                  gapPct > 0
+                    ? `<div class="bg-rose sv-seg" style="width:${gapPct.toFixed(2)}%" title="ยังไม่ได้จัดทำ Care Plan: ${gapPct.toFixed(2)}% (${survey.totals.gapCount.toLocaleString()} ราย)"></div>`
+                    : '';
+                return doneSeg + gapSeg;
+              })()
+            }</div>
             <div class="muted" style="margin-top:8px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;font-size:12px">
               <span>ได้รับบริการตาม Care Plan <strong class="mono" style="color:#0c0a09">${survey.totals.carePlanCount.toLocaleString()}</strong> / <span class="mono">${survey.totals.totalDependents.toLocaleString()}</span> ราย</span>
               <span>ยังไม่ได้จัดทำ Care Plan <strong class="mono st-rose">${survey.totals.gapCount.toLocaleString()}</strong> ราย</span>
@@ -947,7 +969,9 @@ export function renderCarePlanStaticHtml(
       .sv-prov-btn.active { background: #eff6ff; border-color: #93c5fd; }
       .sv-prov-btn .sv-bar { background: rgba(255,255,255,0.92); }
       .sv-prov-btn.active .sv-bar { background: #dbeafe; }
-      .sv-bar { width: 100%; height: 8px; background: #e7e5e4; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+      .sv-bar { width: 100%; height: 10px; background: #e7e5e4; border-radius: 999px; overflow: hidden; margin-top: 8px; display: flex; }
+      .sv-seg { height: 100%; transition: filter .12s ease; }
+      .sv-seg:hover { filter: brightness(0.95); }
       html.is-embed .topbar, html.is-embed footer, html.is-embed .embed-hide { display: none !important; }
       html.is-embed .wrap { padding-top: 14px; padding-bottom: 20px; }
       footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 36px; font-size: 12px; color: #57534e; }

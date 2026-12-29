@@ -40,12 +40,6 @@ function coverageColor(pct: number): string {
   return 'text-rose-700';
 }
 
-function coverageBarColor(pct: number): string {
-  if (pct >= 95) return 'bg-emerald-600';
-  if (pct >= 85) return 'bg-orange-500';
-  return 'bg-rose-600';
-}
-
 function formatSigned(n: number, suffix = ''): string {
   if (n > 0) return `+${n.toLocaleString()}${suffix}`;
   return `${n.toLocaleString()}${suffix}`;
@@ -299,15 +293,11 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-stone-600">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600" aria-hidden="true" />
-              95–100%
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-orange-500" aria-hidden="true" />
-              85–94.99%
+              ได้รับบริการตาม Care Plan
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-sm bg-rose-600" aria-hidden="true" />
-              ต่ำกว่า 85%
+              ยังไม่ได้จัดทำ Care Plan
             </span>
             {province && (
               <button
@@ -324,41 +314,59 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
             )}
           </div>
         </div>
-        <div className="mb-3.5 p-3.5 rounded-lg bg-stone-50 border border-stone-200">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-sm font-semibold text-stone-900">ภาพรวมเขต 9</span>
-            <span className={`text-sm font-bold font-mono tabular-nums ${coverageColor(survey.totals.coverageCpPct)}`}>
-              {survey.totals.coverageCpPct.toFixed(2)}%
-            </span>
-          </div>
-          <div
-            className="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden mt-2"
-            role="progressbar"
-            aria-valuenow={Number(survey.totals.coverageCpPct.toFixed(2))}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="ความครอบคลุมภาพรวมเขต 9"
-          >
-            <div
-              className={`h-full ${coverageBarColor(survey.totals.coverageCpPct)}`}
-              style={{ width: `${Math.min(100, Math.max(2, survey.totals.coverageCpPct))}%` }}
-            />
-          </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-xs text-stone-600 tabular-nums">
-            <span>
-              ได้รับบริการตาม Care Plan{' '}
-              <strong className="font-mono text-stone-900">{survey.totals.carePlanCount.toLocaleString()}</strong> /{' '}
-              <span className="font-mono">{survey.totals.totalDependents.toLocaleString()}</span> ราย
-            </span>
-            <span>
-              ยังไม่ได้จัดทำ Care Plan{' '}
-              <strong className="font-mono text-rose-700">{survey.totals.gapCount.toLocaleString()}</strong> ราย
-            </span>
-          </div>
-        </div>
+        {(() => {
+          const donePct = Math.min(100, Math.max(0, survey.totals.coverageCpPct));
+          const gapPct = Math.max(0, 100 - donePct);
+          return (
+            <div className="mb-3.5 p-3.5 rounded-lg bg-stone-50 border border-stone-200">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-sm font-semibold text-stone-900">ภาพรวมเขต 9</span>
+                <span className={`text-sm font-bold font-mono tabular-nums ${coverageColor(survey.totals.coverageCpPct)}`}>
+                  {survey.totals.coverageCpPct.toFixed(2)}%
+                </span>
+              </div>
+              <div
+                className="w-full h-3 bg-stone-200 rounded-full overflow-hidden mt-2 flex"
+                role="progressbar"
+                aria-valuenow={Number(survey.totals.coverageCpPct.toFixed(2))}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="ความครอบคลุมภาพรวมเขต 9"
+              >
+                {donePct > 0 && (
+                  <div
+                    className="h-full bg-emerald-600 transition-[filter] hover:brightness-95"
+                    style={{ width: `${donePct}%` }}
+                    title={`ได้รับบริการตาม Care Plan: ${donePct.toFixed(2)}% (${survey.totals.carePlanCount.toLocaleString()} ราย)`}
+                  />
+                )}
+                {gapPct > 0 && (
+                  <div
+                    className="h-full bg-rose-600 transition-[filter] hover:brightness-95"
+                    style={{ width: `${gapPct}%` }}
+                    title={`ยังไม่ได้จัดทำ Care Plan: ${gapPct.toFixed(2)}% (${survey.totals.gapCount.toLocaleString()} ราย)`}
+                  />
+                )}
+              </div>
+              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-xs text-stone-600 tabular-nums">
+                <span>
+                  ได้รับบริการตาม Care Plan{' '}
+                  <strong className="font-mono text-stone-900">{survey.totals.carePlanCount.toLocaleString()}</strong> /{' '}
+                  <span className="font-mono">{survey.totals.totalDependents.toLocaleString()}</span> ราย
+                </span>
+                <span>
+                  ยังไม่ได้จัดทำ Care Plan{' '}
+                  <strong className="font-mono text-rose-700">{survey.totals.gapCount.toLocaleString()}</strong> ราย
+                </span>
+              </div>
+            </div>
+          );
+        })()}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           {survey.provinces.map((p) => {
             const selected = province === p.province;
+            const donePct = Math.min(100, Math.max(0, p.coveragePct));
+            const gapPct = Math.max(0, 100 - donePct);
             return (
               <button
                 key={p.province}
@@ -378,11 +386,24 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                     {p.coveragePct.toFixed(2)}%
                   </span>
                 </div>
-                <div className={`w-full h-2 rounded-full overflow-hidden mt-2 ${selected ? 'bg-blue-100' : 'bg-white/90'}`}>
-                  <div
-                    className={`h-full ${coverageBarColor(p.coveragePct)}`}
-                    style={{ width: `${Math.min(100, Math.max(2, p.coveragePct))}%` }}
-                  />
+                <div
+                  className={`w-full h-2.5 rounded-full overflow-hidden mt-2 flex ${selected ? 'bg-blue-100' : 'bg-white/90'}`}
+                  aria-label={`สัดส่วนความครอบคลุม ${p.province}`}
+                >
+                  {donePct > 0 && (
+                    <div
+                      className="h-full bg-emerald-600 transition-[filter] hover:brightness-95"
+                      style={{ width: `${donePct}%` }}
+                      title={`ได้รับบริการตาม Care Plan: ${donePct.toFixed(2)}% (${p.carePlanCount.toLocaleString()} ราย)`}
+                    />
+                  )}
+                  {gapPct > 0 && (
+                    <div
+                      className="h-full bg-rose-600 transition-[filter] hover:brightness-95"
+                      style={{ width: `${gapPct}%` }}
+                      title={`ยังไม่ได้จัดทำ Care Plan: ${gapPct.toFixed(2)}% (${p.gapCount.toLocaleString()} ราย)`}
+                    />
+                  )}
                 </div>
                 <div className="mt-2.5 space-y-0.5 text-[11px] text-stone-600 tabular-nums">
                   <p>
