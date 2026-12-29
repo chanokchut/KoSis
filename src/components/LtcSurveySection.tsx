@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Download, RotateCcw, Search } from 'lucide-r
 import type { LtcSurveyDataset, LtcSurveyFundSummary, LtcSurveyRow } from '../types/ltcSurvey';
 
 type SurveyViewMode = 'funds' | 'units';
-type GapFilter = '' | 'has_gap' | 'full' | 'cp_gt_app';
+type GapFilter = '' | 'has_gap' | 'full';
 type SortMode = 'area' | 'gap_desc' | 'cov_asc' | 'dep_desc';
 
 const PAGE_SIZE = 50;
@@ -83,7 +83,6 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
       if (district && f.district !== district) return false;
       if (gapFilter === 'has_gap' && f.gapCount <= 0) return false;
       if (gapFilter === 'full' && f.gapCount > 0) return false;
-      if (gapFilter === 'cp_gt_app' && f.carePlanCount <= f.approvedProject) return false;
       if (!q) return true;
       return (
         f.fundCode.toLowerCase().includes(q) ||
@@ -112,7 +111,6 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
       if (district && r.district !== district) return false;
       if (gapFilter === 'has_gap' && r.gapCount <= 0) return false;
       if (gapFilter === 'full' && r.gapCount > 0) return false;
-      if (gapFilter === 'cp_gt_app' && r.carePlanCount <= r.approvedProject) return false;
       if (!q) return true;
       return (
         r.unitCode.toLowerCase().includes(q) ||
@@ -173,10 +171,9 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
           'รหัสหน่วยสำรวจ',
           'ชื่อหน่วยบริการ',
           'สังกัด',
-          'อนุมัติโครงการ (ราย)',
-          'ได้รับการจัดทำ Care Plan (ราย)',
-          'จำนวนผู้มีภาวะพึ่งพิงทั้งหมด',
-          'ยังไม่ได้รับ CP (ราย)',
+          'ทั้งหมด',
+          'ได้รับบริการCP',
+          'ยังไม่มีCP',
           'ร้อยละครอบคลุม CP',
         ],
         filteredUnits.map((r) => [
@@ -188,9 +185,8 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
           `="${r.unitCode}"`,
           r.unitName,
           r.affiliation,
-          String(r.approvedProject),
-          String(r.carePlanCount),
           String(r.totalDependents),
+          String(r.carePlanCount),
           String(r.gapCount),
           r.coveragePct.toFixed(2),
         ]),
@@ -205,10 +201,9 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
           'รหัสกองทุน',
           'ชื่อกองทุน',
           'จำนวนหน่วยสำรวจ',
-          'อนุมัติโครงการ (ราย)',
-          'ได้รับการจัดทำ Care Plan (ราย)',
-          'จำนวนผู้มีภาวะพึ่งพิงทั้งหมด',
-          'ยังไม่ได้รับ CP (ราย)',
+          'ทั้งหมด',
+          'ได้รับบริการCP',
+          'ยังไม่มีCP',
           'ร้อยละครอบคลุม CP',
         ],
         filteredFunds.map((f) => [
@@ -218,9 +213,8 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
           f.fundCode,
           f.fundName,
           String(f.unitCount),
-          String(f.approvedProject),
-          String(f.carePlanCount),
           String(f.totalDependents),
+          String(f.carePlanCount),
           String(f.gapCount),
           f.coveragePct.toFixed(2),
         ]),
@@ -249,9 +243,6 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
             {survey.totals.missingLtcFundsCount > 0
               ? ` · ไม่พบในไฟล์สำรวจ ${survey.totals.missingLtcFundsCount} กองทุน`
               : ''}
-            {survey.totals.cpExceedsApprovedRows > 0
-              ? ` · ค่าดิบ CP > อนุมัติโครงการ ${survey.totals.cpExceedsApprovedRows} แถว`
-              : ''}
           </p>
         </div>
         <button
@@ -265,7 +256,7 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-white border border-stone-200 rounded-xl p-4">
           <p className="text-xs font-medium text-stone-500">ผู้มีภาวะพึ่งพิงทั้งหมด</p>
           <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-stone-900 mt-1">
@@ -278,18 +269,7 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
         </div>
 
         <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-sky-700">อนุมัติโครงการ</p>
-          <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-stone-900 mt-1">
-            {survey.totals.approvedProject.toLocaleString()}
-          </p>
-          <p className="text-xs text-stone-500 mt-1 tabular-nums">
-            {survey.totals.coverageApprovedPct.toFixed(2)}% ของทั้งหมด
-            {survey.delta ? ` (${formatSigned(survey.delta.approvedProject)})` : ''}
-          </p>
-        </div>
-
-        <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-emerald-700">ได้รับการจัดทำ Care Plan</p>
+          <p className="text-xs font-medium text-emerald-700">ได้รับบริการตาม Care Plan</p>
           <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-stone-900 mt-1">
             {survey.totals.carePlanCount.toLocaleString()}
           </p>
@@ -300,7 +280,7 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
         </div>
 
         <div className="bg-white border border-stone-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-rose-700">ยังไม่ได้รับ Care Plan</p>
+          <p className="text-xs font-medium text-rose-700">ยังไม่ได้จัดทำ Care Plan</p>
           <p className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-stone-900 mt-1">
             {survey.totals.gapCount.toLocaleString()}
           </p>
@@ -332,6 +312,38 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
             </button>
           )}
         </div>
+        <div className="mb-3.5 p-3.5 rounded-lg bg-stone-50 border border-stone-200">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="text-sm font-semibold text-stone-900">ภาพรวมเขต 9</span>
+            <span className={`text-sm font-bold font-mono tabular-nums ${coverageColor(survey.totals.coverageCpPct)}`}>
+              {survey.totals.coverageCpPct.toFixed(2)}%
+            </span>
+          </div>
+          <div
+            className="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden mt-2"
+            role="progressbar"
+            aria-valuenow={Number(survey.totals.coverageCpPct.toFixed(2))}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="ความครอบคลุมภาพรวมเขต 9"
+          >
+            <div
+              className={`h-full ${coverageBarColor(survey.totals.coverageCpPct)}`}
+              style={{ width: `${Math.min(100, Math.max(2, survey.totals.coverageCpPct))}%` }}
+            />
+          </div>
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 text-xs text-stone-600 tabular-nums">
+            <span>
+              ได้รับบริการตาม Care Plan{' '}
+              <strong className="font-mono text-stone-900">{survey.totals.carePlanCount.toLocaleString()}</strong> /{' '}
+              <span className="font-mono">{survey.totals.totalDependents.toLocaleString()}</span> ราย
+            </span>
+            <span>
+              ยังไม่ได้จัดทำ Care Plan{' '}
+              <strong className="font-mono text-rose-700">{survey.totals.gapCount.toLocaleString()}</strong> ราย
+            </span>
+          </div>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           {survey.provinces.map((p) => {
             const selected = province === p.province;
@@ -362,12 +374,11 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                 </div>
                 <div className="mt-2.5 space-y-0.5 text-[11px] text-stone-600 tabular-nums">
                   <p>
-                    ได้รับ CP <strong className="font-mono text-stone-900">{p.carePlanCount.toLocaleString()}</strong> /{' '}
+                    ได้รับบริการ <strong className="font-mono text-stone-900">{p.carePlanCount.toLocaleString()}</strong> /{' '}
                     <span className="font-mono">{p.totalDependents.toLocaleString()}</span> ราย
                   </p>
                   <p>
-                    ยังไม่ได้รับ <strong className="font-mono text-rose-700">{p.gapCount.toLocaleString()}</strong> ·{' '}
-                    {p.funds} กองทุน · {p.units} หน่วย
+                    ยังไม่ได้จัดทำ <strong className="font-mono text-rose-700">{p.gapCount.toLocaleString()}</strong> ราย
                   </p>
                 </div>
               </button>
@@ -484,7 +495,6 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
               <option value="">ทุกความครอบคลุม</option>
               <option value="has_gap">ยังมีผู้ที่ไม่ได้รับ CP</option>
               <option value="full">ครอบคลุมครบ 100%</option>
-              <option value="cp_gt_app">CP มากกว่าอนุมัติโครงการ</option>
             </select>
           </div>
           <div className="lg:col-span-2 flex gap-1.5">
@@ -525,17 +535,16 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                   <th scope="col" className="text-left font-semibold px-4 py-2.5">ชื่อกองทุน</th>
                   <th scope="col" className="text-left font-semibold px-4 py-2.5 whitespace-nowrap">จังหวัด / อำเภอ</th>
                   <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">หน่วย</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">อนุมัติโครงการ</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ได้รับ CP</th>
                   <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ทั้งหมด</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ขาด CP</th>
+                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ได้รับบริการCP</th>
+                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ยังไม่มีCP</th>
                   <th scope="col" className="text-right font-semibold px-4 py-2.5 whitespace-nowrap">% ครอบคลุม</th>
                 </tr>
               </thead>
               <tbody>
                 {pageFunds.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-10 text-center text-stone-500">
+                    <td colSpan={8} className="px-4 py-10 text-center text-stone-500">
                       ไม่พบข้อมูลที่ตรงกับตัวกรอง
                     </td>
                   </tr>
@@ -563,19 +572,11 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                       <td className="px-3 py-2.5 text-right font-mono tabular-nums text-stone-600">
                         {f.unitCount.toLocaleString()}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-sky-800">
-                        {f.approvedProject.toLocaleString()}
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-stone-900 font-semibold">
+                        {f.totalDependents.toLocaleString()}
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono tabular-nums text-emerald-800 font-medium">
                         {f.carePlanCount.toLocaleString()}
-                        {f.carePlanCount > f.approvedProject && (
-                          <span className="ml-1 text-[10px] text-amber-700" title="ได้รับ CP มากกว่าจำนวนอนุมัติโครงการ">
-                            *
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-stone-900 font-semibold">
-                        {f.totalDependents.toLocaleString()}
                       </td>
                       <td className={`px-3 py-2.5 text-right font-mono tabular-nums ${f.gapCount > 0 ? 'text-rose-700 font-semibold' : 'text-stone-400'}`}>
                         {f.gapCount > 0 ? f.gapCount.toLocaleString() : '-'}
@@ -595,17 +596,16 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                   <th scope="col" className="text-left font-semibold px-4 py-2.5 whitespace-nowrap">หน่วยสำรวจ</th>
                   <th scope="col" className="text-left font-semibold px-4 py-2.5 whitespace-nowrap">กองทุน</th>
                   <th scope="col" className="text-left font-semibold px-4 py-2.5 whitespace-nowrap">จังหวัด / อำเภอ</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">อนุมัติโครงการ</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ได้รับ CP</th>
                   <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ทั้งหมด</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ขาด CP</th>
+                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ได้รับบริการCP</th>
+                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ยังไม่มีCP</th>
                   <th scope="col" className="text-right font-semibold px-4 py-2.5 whitespace-nowrap">% ครอบคลุม</th>
                 </tr>
               </thead>
               <tbody>
                 {pageUnits.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-10 text-center text-stone-500">
+                    <td colSpan={7} className="px-4 py-10 text-center text-stone-500">
                       ไม่พบข้อมูลที่ตรงกับตัวกรอง
                     </td>
                   </tr>
@@ -642,19 +642,11 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                       <td className="px-4 py-2.5 text-stone-600 whitespace-nowrap">
                         {r.province} · {r.district}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-sky-800">
-                        {r.approvedProject.toLocaleString()}
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-stone-900 font-semibold">
+                        {r.totalDependents.toLocaleString()}
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono tabular-nums text-emerald-800 font-medium">
                         {r.carePlanCount.toLocaleString()}
-                        {r.carePlanCount > r.approvedProject && (
-                          <span className="ml-1 text-[10px] text-amber-700" title="ได้รับ CP มากกว่าจำนวนอนุมัติโครงการ">
-                            *
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-stone-900 font-semibold">
-                        {r.totalDependents.toLocaleString()}
                       </td>
                       <td className={`px-3 py-2.5 text-right font-mono tabular-nums ${r.gapCount > 0 ? 'text-rose-700 font-semibold' : 'text-stone-400'}`}>
                         {r.gapCount > 0 ? r.gapCount.toLocaleString() : '-'}
@@ -702,9 +694,6 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
           </div>
         )}
 
-        <div className="px-4 sm:px-6 py-2.5 bg-stone-50/70 border-t border-stone-100 text-[11px] text-stone-500">
-          หมายเหตุ: ค่าที่มีเครื่องหมาย * คือรายการที่ไฟล์ดิบรายงานจำนวนได้รับการจัดทำ Care Plan มากกว่าจำนวนอนุมัติโครงการ ระบบแสดงตามค่าจริงโดยไม่ตัดทอน
-        </div>
       </div>
 
       {/* Missing LTC funds note */}

@@ -439,7 +439,7 @@ export function CarePlanFundDetailModal({
                       ครอบคลุม {fundSurveySummary.coveragePct.toFixed(1)}%
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
+                  <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
                     <div className="bg-white border border-sky-100 rounded-lg px-3 py-2">
                       <span className="block text-[11px] text-stone-500">ทั้งหมด</span>
                       <strong className="font-mono text-stone-900 text-sm">
@@ -447,19 +447,13 @@ export function CarePlanFundDetailModal({
                       </strong>
                     </div>
                     <div className="bg-white border border-sky-100 rounded-lg px-3 py-2">
-                      <span className="block text-[11px] text-stone-500">อนุมัติโครงการ</span>
-                      <strong className="font-mono text-sky-800 text-sm">
-                        {fundSurveySummary.approvedProject.toLocaleString()}
-                      </strong>
-                    </div>
-                    <div className="bg-white border border-sky-100 rounded-lg px-3 py-2">
-                      <span className="block text-[11px] text-stone-500">ได้รับ CP</span>
+                      <span className="block text-[11px] text-stone-500">ได้รับบริการตาม CP</span>
                       <strong className="font-mono text-emerald-700 text-sm">
                         {fundSurveySummary.carePlanCount.toLocaleString()}
                       </strong>
                     </div>
                     <div className="bg-white border border-sky-100 rounded-lg px-3 py-2">
-                      <span className="block text-[11px] text-stone-500">ยังไม่ได้รับ CP</span>
+                      <span className="block text-[11px] text-stone-500">ยังไม่ได้จัดทำ CP</span>
                       <strong className={`font-mono text-sm ${fundSurveySummary.gapCount > 0 ? 'text-rose-700' : 'text-stone-400'}`}>
                         {fundSurveySummary.gapCount.toLocaleString()}
                       </strong>
@@ -467,14 +461,13 @@ export function CarePlanFundDetailModal({
                   </div>
                   {fundSurveyRows.length > 0 && (
                     <div className="overflow-x-auto border border-sky-100 rounded-lg bg-white">
-                      <table className="w-full text-[11px] border-collapse min-w-[480px]">
+                      <table className="w-full text-[11px] border-collapse min-w-[420px]">
                         <thead>
                           <tr className="bg-sky-50/60 border-b border-sky-100 text-stone-600">
                             <th scope="col" className="text-left font-medium px-2.5 py-1.5">หน่วยสำรวจ</th>
-                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">อนุมัติ</th>
-                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ได้รับ CP</th>
                             <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ทั้งหมด</th>
-                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ขาด CP</th>
+                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ได้รับบริการCP</th>
+                            <th scope="col" className="text-right font-medium px-2 py-1.5 whitespace-nowrap">ยังไม่มีCP</th>
                             <th scope="col" className="text-right font-medium px-2.5 py-1.5 whitespace-nowrap">%</th>
                           </tr>
                         </thead>
@@ -485,14 +478,11 @@ export function CarePlanFundDetailModal({
                                 <span className="font-mono font-semibold mr-1">{sr.unitCode}</span>
                                 {sr.unitNameMatched ? sr.unitName : 'ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ'}
                               </td>
-                              <td className="px-2 py-1.5 text-right font-mono tabular-nums text-sky-800">
-                                {sr.approvedProject.toLocaleString()}
+                              <td className="px-2 py-1.5 text-right font-mono tabular-nums text-stone-900 font-medium">
+                                {sr.totalDependents.toLocaleString()}
                               </td>
                               <td className="px-2 py-1.5 text-right font-mono tabular-nums text-emerald-700">
                                 {sr.carePlanCount.toLocaleString()}
-                              </td>
-                              <td className="px-2 py-1.5 text-right font-mono tabular-nums text-stone-900 font-medium">
-                                {sr.totalDependents.toLocaleString()}
                               </td>
                               <td className={`px-2 py-1.5 text-right font-mono tabular-nums ${sr.gapCount > 0 ? 'text-rose-700 font-medium' : 'text-stone-400'}`}>
                                 {sr.gapCount > 0 ? sr.gapCount.toLocaleString() : '-'}

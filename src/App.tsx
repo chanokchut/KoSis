@@ -184,7 +184,7 @@ function AppContent() {
   const isVerifiedSignedIn = Boolean(user?.emailVerified);
   const isAdmin = Boolean(isVerifiedSignedIn && user?.email === ADMIN_EMAIL);
 
-  const hideChrome = isEmbed && (route.name === 'ltc-care-plan' || route.name === 'care-plan');
+  const hideChrome = route.name === 'ltc-care-plan' || (isEmbed && route.name === 'care-plan');
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-stone-900">
@@ -218,7 +218,7 @@ function AppContent() {
         )}
 
         {route.name === 'ltc-care-plan' && (
-          <LtcCarePlanView onNavigate={navigate} embed={isEmbed} />
+          <LtcCarePlanView onNavigate={navigate} embed={true} />
         )}
 
         {route.name === 'watchlist' && (
