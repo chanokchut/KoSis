@@ -30,7 +30,7 @@ function getExpiryGroup(iso?: string): ExpiryGroup {
   return 'apr2570_plus';
 }
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 20;
 
 function getStatusColor(category: CarePlanStatusCategory, statusText?: string): {
   bar: string;

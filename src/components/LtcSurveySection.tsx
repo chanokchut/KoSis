@@ -6,7 +6,7 @@ type SurveyViewMode = 'funds' | 'units';
 type GapFilter = '' | 'has_gap' | 'full';
 type SortMode = 'area' | 'gap_desc' | 'cov_asc' | 'dep_desc';
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 20;
 
 function escapeCsvCell(value: string): string {
   const s = String(value ?? '');

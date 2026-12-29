@@ -1224,7 +1224,7 @@ export function renderCarePlanStaticHtml(
     <script>
       (function () {
         document.documentElement.classList.add('js-on');
-        var PAGE = 50;
+        var PAGE = 20;
         var state = { tab: 'funds', q: '', prov: '', dist: '', cat: '', expg: '', aff: '', page: 1 };
         var fundRows = Array.prototype.slice.call(document.querySelectorAll('#fundsTable tbody tr'));
         var unitRows = Array.prototype.slice.call(document.querySelectorAll('#unitsTable tbody tr'));
