@@ -1309,7 +1309,7 @@ export function renderCarePlanStaticHtml(
           unitRows.forEach(function (r) {
             r.dataset.expg = expiryGroupFromIso(r.dataset.ee || '');
           });
-          Array.prototype.forEach.call(document.querySelectorAll('[data-expg]'), function (b) {
+          Array.prototype.forEach.call(document.querySelectorAll('button.expg-btn[data-expg]'), function (b) {
             var val = b.getAttribute('data-expg');
             if (val && expBtnMap[val]) {
               b.textContent = expBtnMap[val] + ' (' + counts[val] + ')';
@@ -1388,7 +1388,7 @@ export function renderCarePlanStaticHtml(
           Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (t) {
             t.classList.toggle('active', t.getAttribute('data-tab') === state.tab);
           });
-          Array.prototype.forEach.call(document.querySelectorAll('[data-expg]'), function (b) {
+          Array.prototype.forEach.call(document.querySelectorAll('button.expg-btn[data-expg]'), function (b) {
             var val = b.getAttribute('data-expg');
             if (val === '') b.classList.toggle('active-all', state.expg === '');
             else b.classList.toggle('active', state.expg === val);
@@ -1450,7 +1450,7 @@ export function renderCarePlanStaticHtml(
         distSelect.addEventListener('change', function () { state.dist = distSelect.value; state.page = 1; render(); renderMap(); });
         catSelect.addEventListener('change', function () { state.cat = catSelect.value; state.page = 1; render(); });
         affSelect.addEventListener('change', function () { state.aff = affSelect.value; state.page = 1; render(); });
-        Array.prototype.forEach.call(document.querySelectorAll('[data-expg]'), function (b) {
+        Array.prototype.forEach.call(document.querySelectorAll('button.expg-btn[data-expg]'), function (b) {
           b.addEventListener('click', function () {
             var val = b.getAttribute('data-expg');
             state.expg = val && state.expg === val ? '' : val;
