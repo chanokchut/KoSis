@@ -148,6 +148,7 @@ interface CarePlanDashboardViewProps {
   csvPrefix?: string;
   csvDateStamp?: string;
   headerExtra?: ReactNode;
+  headerControls?: ReactNode;
   afterKpiContent?: ReactNode;
   loadFundDetails?: () => Promise<CarePlanFundDetailsData>;
   surveyData?: LtcSurveyDataset | null;
@@ -164,6 +165,7 @@ export function CarePlanDashboardView({
   csvPrefix = 'care-plan-ltc',
   csvDateStamp,
   headerExtra,
+  headerControls,
   afterKpiContent,
   loadFundDetails,
   surveyData = null,
@@ -508,6 +510,7 @@ export function CarePlanDashboardView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {headerControls}
           {!embed && headerExtra}
           {!embed && (
             <a

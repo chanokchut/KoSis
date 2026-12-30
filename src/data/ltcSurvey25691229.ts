@@ -22,7 +22,7 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
     "coverageApprovedPct": 84.13,
     "cpExceedsApprovedRows": 25,
     "unmatchedFundsCount": 0,
-    "unmatchedUnitsCount": 72,
+    "unmatchedUnitsCount": 62,
     "missingLtcFundsCount": 6
   },
   "provinces": [
@@ -11117,7 +11117,6 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
   ],
   "unmatchedUnitCodes": [
     "02539",
-    "02591",
     "02614",
     "02616",
     "02691",
@@ -11125,9 +11124,7 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
     "02709",
     "02710",
     "02711",
-    "02716",
     "02717",
-    "02718",
     "02719",
     "02720",
     "02751",
@@ -11140,7 +11137,6 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
     "02949",
     "03047",
     "03088",
-    "03099",
     "03101",
     "03110",
     "03130",
@@ -11148,7 +11144,6 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
     "03178",
     "03234",
     "03930",
-    "03931",
     "03947",
     "03958",
     "03960",
@@ -11159,7 +11154,6 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
     "04023",
     "04026",
     "04058",
-    "04063",
     "04083",
     "10702",
     "10975",
@@ -11171,11 +11165,7 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
     "14699",
     "14829",
     "21481",
-    "23012",
-    "24641",
-    "24642",
     "27839",
-    "27841",
     "33427",
     "42717",
     "77479",
@@ -11533,14 +11523,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(องค์การบริหารส่วนตำบลเก่าย่าดี)",
       "subdistrict": "เก่าย่าดี",
       "unitCode": "04063",
-      "unitName": "รหัส 04063",
-      "affiliation": "",
+      "unitName": "รพ.สต.หนองสังข์",
+      "affiliation": "รัฐนอก สธ.(อปท.)",
       "approvedProject": 6,
       "carePlanCount": 6,
       "totalDependents": 7,
       "gapCount": 1,
       "coveragePct": 85.71,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "ชัยภูมิ",
@@ -11837,14 +11827,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(เทศบาลตำบลหนองสังข์)",
       "subdistrict": "หนองสังข์",
       "unitCode": "04063",
-      "unitName": "รหัส 04063",
-      "affiliation": "",
+      "unitName": "รพ.สต.หนองสังข์",
+      "affiliation": "รัฐนอก สธ.(อปท.)",
       "approvedProject": 273,
       "carePlanCount": 273,
       "totalDependents": 330,
       "gapCount": 57,
       "coveragePct": 82.73,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "ชัยภูมิ",
@@ -14461,14 +14451,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(องค์การบริหารส่วนตำบลกุดตุ้ม)",
       "subdistrict": "กุดตุ้ม",
       "unitCode": "04063",
-      "unitName": "รหัส 04063",
-      "affiliation": "",
+      "unitName": "รพ.สต.หนองสังข์",
+      "affiliation": "รัฐนอก สธ.(อปท.)",
       "approvedProject": 1,
       "carePlanCount": 1,
       "totalDependents": 1,
       "gapCount": 0,
       "coveragePct": 100,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "ชัยภูมิ",
@@ -14605,14 +14595,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(องค์การบริหารส่วนตำบลนาฝาย)",
       "subdistrict": "นาฝาย",
       "unitCode": "03931",
-      "unitName": "รหัส 03931",
-      "affiliation": "",
+      "unitName": "รพ.สต.นาฝาย",
+      "affiliation": "รัฐนอก สธ.(อปท.)",
       "approvedProject": 258,
       "carePlanCount": 258,
       "totalDependents": 260,
       "gapCount": 2,
       "coveragePct": 99.23,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "ชัยภูมิ",
@@ -15965,14 +15955,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(องค์การบริหารส่วนตำบลหนองมะนาว)",
       "subdistrict": "หนองมะนาว",
       "unitCode": "02591",
-      "unitName": "รหัส 02591",
-      "affiliation": "",
+      "unitName": "รพ.สต.หนองม่วง",
+      "affiliation": "รัฐนอก สธ.(อปท.)",
       "approvedProject": 0,
       "carePlanCount": 0,
       "totalDependents": 20,
       "gapCount": 20,
       "coveragePct": 0,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "นครราชสีมา",
@@ -17597,14 +17587,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(องค์การบริหารส่วนตำบลสำนักตะคร้อ)",
       "subdistrict": "สำนักตะคร้อ",
       "unitCode": "27841",
-      "unitName": "รหัส 27841",
-      "affiliation": "",
+      "unitName": "รพ.เทพารักษ์",
+      "affiliation": "รัฐในสธ.(สังกัด สป.)",
       "approvedProject": 7,
       "carePlanCount": 7,
       "totalDependents": 31,
       "gapCount": 24,
       "coveragePct": 22.58,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "นครราชสีมา",
@@ -19069,14 +19059,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(องค์การบริหารส่วนตำบลงิ้ว)",
       "subdistrict": "งิ้ว",
       "unitCode": "02716",
-      "unitName": "รหัส 02716",
-      "affiliation": "",
+      "unitName": "รพ.สต.งิ้ว",
+      "affiliation": "รัฐนอก สธ.(อปท.)",
       "approvedProject": 196,
       "carePlanCount": 196,
       "totalDependents": 205,
       "gapCount": 9,
       "coveragePct": 95.61,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "นครราชสีมา",
@@ -19277,14 +19267,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(องค์การบริหารส่วนตำบลภูหลวง)",
       "subdistrict": "ภูหลวง",
       "unitCode": "02718",
-      "unitName": "รหัส 02718",
-      "affiliation": "",
+      "unitName": "รพ.สต.เชียงสา",
+      "affiliation": "รัฐนอก สธ.(อปท.)",
       "approvedProject": 15,
       "carePlanCount": 15,
       "totalDependents": 27,
       "gapCount": 12,
       "coveragePct": 55.56,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "นครราชสีมา",
@@ -19357,14 +19347,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(องค์การบริหารส่วนตำบลสะแกราช)",
       "subdistrict": "สะแกราช",
       "unitCode": "02718",
-      "unitName": "รหัส 02718",
-      "affiliation": "",
+      "unitName": "รพ.สต.เชียงสา",
+      "affiliation": "รัฐนอก สธ.(อปท.)",
       "approvedProject": 193,
       "carePlanCount": 193,
       "totalDependents": 200,
       "gapCount": 7,
       "coveragePct": 96.5,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "นครราชสีมา",
@@ -19517,14 +19507,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(เทศบาลตำบลกลางดง)",
       "subdistrict": "กลางดง",
       "unitCode": "24641",
-      "unitName": "รหัส 24641",
-      "affiliation": "",
+      "unitName": "ศสช.เทศบาลเมืองปากช่อง 1",
+      "affiliation": "รัฐในสธ.(สังกัด สป.)",
       "approvedProject": 0,
       "carePlanCount": 0,
       "totalDependents": 1,
       "gapCount": 1,
       "coveragePct": 0,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "นครราชสีมา",
@@ -19821,14 +19811,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(เทศบาลเมืองปากช่อง)",
       "subdistrict": "ปากช่อง",
       "unitCode": "23012",
-      "unitName": "รหัส 23012",
-      "affiliation": "",
+      "unitName": "สถานีอนามัยหนองสาหร่าย",
+      "affiliation": "รัฐในสธ.(สังกัด สป.)",
       "approvedProject": 71,
       "carePlanCount": 71,
       "totalDependents": 73,
       "gapCount": 2,
       "coveragePct": 97.26,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "นครราชสีมา",
@@ -19837,14 +19827,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(เทศบาลเมืองปากช่อง)",
       "subdistrict": "ปากช่อง",
       "unitCode": "24641",
-      "unitName": "รหัส 24641",
-      "affiliation": "",
+      "unitName": "ศสช.เทศบาลเมืองปากช่อง 1",
+      "affiliation": "รัฐในสธ.(สังกัด สป.)",
       "approvedProject": 59,
       "carePlanCount": 59,
       "totalDependents": 74,
       "gapCount": 15,
       "coveragePct": 79.73,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "นครราชสีมา",
@@ -19853,14 +19843,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(เทศบาลเมืองปากช่อง)",
       "subdistrict": "ปากช่อง",
       "unitCode": "24642",
-      "unitName": "รหัส 24642",
-      "affiliation": "",
+      "unitName": "ศสช.เทศบาลเมืองปากช่อง 2",
+      "affiliation": "รัฐในสธ.(สังกัด สป.)",
       "approvedProject": 56,
       "carePlanCount": 56,
       "totalDependents": 56,
       "gapCount": 0,
       "coveragePct": 100,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "นครราชสีมา",
@@ -30541,14 +30531,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(องค์การบริหารส่วนตำบลกาเกาะ)",
       "subdistrict": "กาเกาะ",
       "unitCode": "03099",
-      "unitName": "รหัส 03099",
-      "affiliation": "",
+      "unitName": "รพ.สต.นอกเมือง",
+      "affiliation": "รัฐในสธ.(สังกัด สป.)",
       "approvedProject": 0,
       "carePlanCount": 0,
       "totalDependents": 1,
       "gapCount": 1,
       "coveragePct": 0,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "สุรินทร์",
@@ -30909,14 +30899,14 @@ export const LTC_SURVEY_25691229: LtcSurveyDataset = {
       "fundName": "กองทุนผู้สูงอายุที่มีภาวะพึ่งพิง(องค์การบริหารส่วนตำบลนอกเมือง)",
       "subdistrict": "นอกเมือง",
       "unitCode": "03099",
-      "unitName": "รหัส 03099",
-      "affiliation": "",
+      "unitName": "รพ.สต.นอกเมือง",
+      "affiliation": "รัฐในสธ.(สังกัด สป.)",
       "approvedProject": 213,
       "carePlanCount": 213,
       "totalDependents": 307,
       "gapCount": 94,
       "coveragePct": 69.38,
-      "unitNameMatched": false
+      "unitNameMatched": true
     },
     {
       "province": "สุรินทร์",

@@ -43,6 +43,19 @@ function statusShort(category: CarePlanStatusCategory, statusText?: string): str
   }
 }
 
+const FONT_SCALE_KEY = 'ltc-care-plan-font-scale';
+const FONT_SCALE_STEPS = [0.9, 1, 1.1, 1.2, 1.3, 1.4];
+
+function readSavedFontScale(): number {
+  try {
+    const raw = window.localStorage.getItem(FONT_SCALE_KEY);
+    const num = raw ? Number(raw) : 1;
+    return FONT_SCALE_STEPS.includes(num) ? num : 1;
+  } catch {
+    return 1;
+  }
+}
+
 export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewProps) {
   const [bundle, setBundle] = useState<{
     dataset: CarePlanDataset;
@@ -50,6 +63,21 @@ export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewPr
     survey: LtcSurveyDataset;
   } | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [fontScale, setFontScale] = useState<number>(() =>
+    typeof window !== 'undefined' ? readSavedFontScale() : 1,
+  );
+
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${Math.round(fontScale * 100)}%`;
+    try {
+      window.localStorage.setItem(FONT_SCALE_KEY, String(fontScale));
+    } catch {
+      // ignore storage errors in restricted contexts
+    }
+    return () => {
+      document.documentElement.style.fontSize = '';
+    };
+  }, [fontScale]);
 
   useEffect(() => {
     let cancelled = false;
@@ -207,6 +235,48 @@ export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewPr
     </section>
   );
 
+  const scaleIdx = Math.max(0, FONT_SCALE_STEPS.indexOf(fontScale));
+  const canDecreaseFont = scaleIdx > 0;
+  const canIncreaseFont = scaleIdx < FONT_SCALE_STEPS.length - 1;
+
+  const fontSizeControls = (
+    <div
+      role="group"
+      aria-label="ปรับขนาดตัวอักษร"
+      className="inline-flex items-center rounded-lg border border-stone-300 bg-white overflow-hidden h-[38px]"
+    >
+      <button
+        type="button"
+        onClick={() => canDecreaseFont && setFontScale(FONT_SCALE_STEPS[scaleIdx - 1])}
+        disabled={!canDecreaseFont}
+        title="ลดขนาดตัวอักษร"
+        aria-label="ลดขนาดตัวอักษร"
+        className="px-2.5 h-full text-sm font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+      >
+        ก−
+      </button>
+      <button
+        type="button"
+        onClick={() => setFontScale(1)}
+        title="รีเซ็ตขนาดตัวอักษรเป็น 100%"
+        aria-label={`ขนาดตัวอักษร ${Math.round(fontScale * 100)}% คลิกเพื่อรีเซ็ต`}
+        className="px-2.5 h-full text-xs font-mono font-semibold text-stone-600 border-x border-stone-200 hover:bg-stone-50 transition-colors cursor-pointer tabular-nums"
+      >
+        {Math.round(fontScale * 100)}%
+      </button>
+      <button
+        type="button"
+        onClick={() => canIncreaseFont && setFontScale(FONT_SCALE_STEPS[scaleIdx + 1])}
+        disabled={!canIncreaseFont}
+        title="เพิ่มขนาดตัวอักษร"
+        aria-label="เพิ่มขนาดตัวอักษร"
+        className="px-2.5 h-full text-sm font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+      >
+        ก+
+      </button>
+    </div>
+  );
+
   return (
     <CarePlanDashboardView
       onNavigate={onNavigate}
@@ -217,6 +287,7 @@ export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewPr
       csvPrefix="ltc-care-plan-region9"
       csvDateStamp={toBeDateStamp(meta.cutoffIso)}
       embed={embed}
+      headerControls={fontSizeControls}
       headerExtra={
         embed ? undefined : (
           <a

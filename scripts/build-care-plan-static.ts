@@ -832,7 +832,7 @@ export function renderCarePlanStaticHtml(
       </section>`
     : '';
 
-  return `<!doctype html>
+  const renderedHtml = `<!doctype html>
 <html lang="th">
   <head>
     <meta charset="UTF-8" />
@@ -872,7 +872,7 @@ export function renderCarePlanStaticHtml(
       .topnav a:hover, .topnav a.active { color: #1d4ed8; font-weight: 600; }
       .wrap { max-width: 1440px; margin: 0 auto; padding: 28px 24px 56px; display: grid; gap: 20px; }
       .hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 1px solid #e7e5e4; padding-bottom: 20px; }
-      h1 { font-size: clamp(22px, 3vw, 30px); margin: 6px 0 8px; line-height: 1.25; }
+      h1 { font-size: clamp(calc(22px * var(--fs-scale, 1)), calc(3vw * var(--fs-scale, 1)), calc(30px * var(--fs-scale, 1))); margin: 6px 0 8px; line-height: 1.25; }
       h2 { font-size: 16px; margin: 0 0 4px; }
       .kicker { font-size: 12px; color: #57534e; margin: 0; }
       .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 13px; font-weight: 600; border-radius: 8px; border: 1px solid #d6d3d1; background: #fff; color: #1c1917; cursor: pointer; text-decoration: none; white-space: nowrap; }
@@ -968,6 +968,11 @@ export function renderCarePlanStaticHtml(
       .unit-link { color: #1d4ed8; text-decoration: none; font-weight: 600; }
       .unit-link:hover { color: #1e3a8a; text-decoration: underline; }
       .btn-detail { border: 1px solid #d6d3d1; background: #f5f5f4; color: #1c1917; font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 6px; cursor: pointer; font-family: inherit; white-space: nowrap; }
+      .fs-ctrl { display: inline-flex; align-items: center; border: 1px solid #d6d3d1; border-radius: 8px; background: #fff; overflow: hidden; height: 36px; }
+      .fs-btn { border: 0; background: transparent; color: #44403c; font-family: inherit; font-weight: 600; font-size: 13px !important; padding: 0 10px; height: 100%; cursor: pointer; line-height: 1; white-space: nowrap; }
+      .fs-btn:hover:not(:disabled) { background: #f5f5f4; }
+      .fs-btn:disabled { opacity: .4; cursor: not-allowed; }
+      .fs-pct { border-left: 1px solid #e7e5e4; border-right: 1px solid #e7e5e4; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px !important; color: #57534e; font-variant-numeric: tabular-nums; }
       .btn-detail:hover { background: #e7e5e4; }
       .modal-backdrop { position: fixed; inset: 0; background: rgba(28,25,23,0.52); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100; }
       .modal-backdrop.open { display: flex; }
@@ -1052,8 +1057,16 @@ export function renderCarePlanStaticHtml(
             <span class="hero-sub">${esc(options.subtitleText || `ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${ds.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${ds.totals.units.toLocaleString()} หน่วยจัดบริการ)`)}</span>
           </p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          ${isLtcPage ? '' : `<a class="btn embed-hide" style="background:#dc2626;border-color:#dc2626;color:#fff" href="${esc(baseUrl ? `${baseUrl}/care-plan-watchlist/` : '../care-plan-watchlist/')}">บัญชีเร่งรัด (Watchlist)</a>`}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          ${
+            isLtcPage
+              ? `<div class="fs-ctrl" role="group" aria-label="ปรับขนาดตัวอักษร">
+            <button type="button" class="fs-btn" id="fsDec" title="ลดขนาดตัวอักษร" aria-label="ลดขนาดตัวอักษร">ก−</button>
+            <button type="button" class="fs-btn fs-pct" id="fsReset" title="รีเซ็ตขนาดตัวอักษรเป็น 100%" aria-label="รีเซ็ตขนาดตัวอักษร">100%</button>
+            <button type="button" class="fs-btn" id="fsInc" title="เพิ่มขนาดตัวอักษร" aria-label="เพิ่มขนาดตัวอักษร">ก+</button>
+          </div>`
+              : `<a class="btn embed-hide" style="background:#dc2626;border-color:#dc2626;color:#fff" href="${esc(baseUrl ? `${baseUrl}/care-plan-watchlist/` : '../care-plan-watchlist/')}">บัญชีเร่งรัด (Watchlist)</a>`
+          }
           <button type="button" class="btn btn-primary" id="btnExportCsv">ส่งออก CSV</button>
         </div>
       </section>
@@ -1261,6 +1274,38 @@ export function renderCarePlanStaticHtml(
     <script>
       (function () {
         document.documentElement.classList.add('js-on');
+        (function initFontScale() {
+          var decBtn = document.getElementById('fsDec');
+          var incBtn = document.getElementById('fsInc');
+          var resetBtn = document.getElementById('fsReset');
+          if (!decBtn || !incBtn || !resetBtn) return;
+          var steps = [0.9, 1, 1.1, 1.2, 1.3, 1.4];
+          var key = 'ltc-care-plan-font-scale';
+          var scale = 1;
+          try {
+            var saved = parseFloat(window.localStorage.getItem(key) || '1');
+            if (steps.indexOf(saved) !== -1) scale = saved;
+          } catch (e) {}
+          var apply = function (next) {
+            scale = next;
+            document.documentElement.style.setProperty('--fs-scale', String(scale));
+            var idx = steps.indexOf(scale);
+            resetBtn.textContent = Math.round(scale * 100) + '%';
+            decBtn.disabled = idx <= 0;
+            incBtn.disabled = idx >= steps.length - 1;
+            try { window.localStorage.setItem(key, String(scale)); } catch (e) {}
+          };
+          decBtn.addEventListener('click', function () {
+            var idx = steps.indexOf(scale);
+            if (idx > 0) apply(steps[idx - 1]);
+          });
+          incBtn.addEventListener('click', function () {
+            var idx = steps.indexOf(scale);
+            if (idx >= 0 && idx < steps.length - 1) apply(steps[idx + 1]);
+          });
+          resetBtn.addEventListener('click', function () { apply(1); });
+          apply(scale);
+        })();
         var PAGE = 20;
         var getTodayIso = function () {
           var now = new Date();
@@ -2064,4 +2109,11 @@ export function renderCarePlanStaticHtml(
   </body>
 </html>
 `;
+  if (isLtcPage) {
+    return renderedHtml.replace(
+      /font-size:\s*(\d+(?:\.\d+)?)px(?!\s*!important)/g,
+      'font-size:calc($1px * var(--fs-scale, 1))',
+    );
+  }
+  return renderedHtml;
 }
