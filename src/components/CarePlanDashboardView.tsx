@@ -21,13 +21,35 @@ import { CarePlanMap } from './CarePlanMap';
 import { CarePlanFundDetailModal } from './CarePlanFundDetailModal';
 
 type ActiveTab = 'funds' | 'units';
-type ExpiryGroup = '' | 'dec2569' | 'q1_2570' | 'apr2570_plus';
+type ExpiryGroup = '' | 'lt30' | 'lt90' | 'gt90';
 
-function getExpiryGroup(iso?: string): ExpiryGroup {
+function getTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getDaysUntil(endIso: string, todayIso: string): number {
+  return Math.floor(
+    (Date.parse(`${endIso}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) / 86400000,
+  );
+}
+
+function formatDaysTooltip(endIso: string, todayIso: string): string {
+  const days = getDaysUntil(endIso, todayIso);
+  if (days < 0) return `เลยกำหนดแล้ว ${Math.abs(days).toLocaleString()} วัน (${endIso})`;
+  if (days === 0) return `สิ้นสุดวันนี้ (${endIso})`;
+  return `เหลือ ${days.toLocaleString()} วัน (${endIso})`;
+}
+
+function getExpiryGroup(iso: string | undefined, todayIso: string): ExpiryGroup {
   if (!iso) return '';
-  if (iso <= '2026-12-31') return 'dec2569';
-  if (iso <= '2027-03-31') return 'q1_2570';
-  return 'apr2570_plus';
+  const days = getDaysUntil(iso, todayIso);
+  if (days < 30) return 'lt30';
+  if (days < 90) return 'lt90';
+  return 'gt90';
 }
 
 const PAGE_SIZE = 20;
@@ -226,26 +248,28 @@ export function CarePlanDashboardView({
     setPage(1);
   }, [tab, province, district, statusCategory, expiryGroup, affiliation, search]);
 
+  const refIso = useMemo(() => getTodayIso(), []);
+
   const fundExpiryMap = useMemo(() => {
     const map = new Map<string, ExpiryGroup>();
     if (!data) return map;
     for (const f of data.funds) {
-      map.set(f.fundCode, getExpiryGroup(f.earliestEndDate));
+      map.set(f.fundCode, getExpiryGroup(f.earliestEndDate, refIso));
     }
     return map;
-  }, [data]);
+  }, [data, refIso]);
 
   const expiryCounts = useMemo(() => {
-    const counts = { dec2569: 0, q1_2570: 0, apr2570_plus: 0 };
+    const counts = { lt30: 0, lt90: 0, gt90: 0 };
     if (!data) return counts;
     for (const f of data.funds) {
-      const g = getExpiryGroup(f.earliestEndDate);
-      if (g === 'dec2569') counts.dec2569++;
-      else if (g === 'q1_2570') counts.q1_2570++;
-      else if (g === 'apr2570_plus') counts.apr2570_plus++;
+      const g = getExpiryGroup(f.earliestEndDate, refIso);
+      if (g === 'lt30') counts.lt30++;
+      else if (g === 'lt90') counts.lt90++;
+      else if (g === 'gt90') counts.gt90++;
     }
     return counts;
-  }, [data]);
+  }, [data, refIso]);
 
   const districtOptions = useMemo(() => {
     if (!data) return [];
@@ -259,14 +283,19 @@ export function CarePlanDashboardView({
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'th'));
   }, [data, tab, province]);
 
+  const hasTrackingMetrics = useMemo(
+    () => Boolean(data?.funds.some((f) => f.activeCpTotal !== undefined || Boolean(f.earliestEndDate))),
+    [data],
+  );
+
   const filteredFunds = useMemo<CarePlanFundRow[]>(() => {
     if (!data) return [];
     const q = search.trim().toLowerCase();
-    return data.funds.filter((f) => {
+    const list = data.funds.filter((f) => {
       if (province && f.province !== province) return false;
       if (district && f.district !== district) return false;
       if (statusCategory && f.statusCategory !== statusCategory) return false;
-      if (expiryGroup && getExpiryGroup(f.earliestEndDate) !== expiryGroup) return false;
+      if (expiryGroup && getExpiryGroup(f.earliestEndDate, refIso) !== expiryGroup) return false;
       if (!q) return true;
       return (
         f.fundCode.toLowerCase().includes(q) ||
@@ -277,7 +306,20 @@ export function CarePlanDashboardView({
         f.status.toLowerCase().includes(q)
       );
     });
-  }, [data, province, district, statusCategory, expiryGroup, search]);
+    if (!hasTrackingMetrics) return list;
+    return [...list].sort((a, b) => {
+      const ae = a.earliestEndDate || '';
+      const be = b.earliestEndDate || '';
+      if (ae && be && ae !== be) return ae.localeCompare(be);
+      if (ae && !be) return -1;
+      if (!ae && be) return 1;
+      const pv = a.province.localeCompare(b.province, 'th');
+      if (pv !== 0) return pv;
+      const dt = a.district.localeCompare(b.district, 'th');
+      if (dt !== 0) return dt;
+      return a.fundCode.localeCompare(b.fundCode);
+    });
+  }, [data, province, district, statusCategory, expiryGroup, search, hasTrackingMetrics, refIso]);
 
   const filteredUnits = useMemo<CarePlanUnitRow[]>(() => {
     if (!data) return [];
@@ -328,15 +370,11 @@ export function CarePlanDashboardView({
     setStatusCategory((prev) => (prev === cat ? '' : cat));
   };
 
-  const hasTrackingMetrics = useMemo(
-    () => Boolean(data?.funds.some((f) => f.activeCpTotal !== undefined || Boolean(f.earliestEndDate))),
-    [data],
-  );
-
   const endDateColorClass = (iso?: string): string => {
     if (!iso) return 'text-stone-400';
-    if (iso <= '2026-12-31') return 'text-rose-700 font-medium';
-    if (iso <= '2027-03-31') return 'text-amber-700 font-medium';
+    const g = getExpiryGroup(iso, refIso);
+    if (g === 'lt30') return 'text-rose-700 font-medium';
+    if (g === 'lt90') return 'text-amber-700 font-medium';
     return 'text-emerald-700 font-medium';
   };
 
@@ -900,39 +938,41 @@ export function CarePlanDashboardView({
                 </button>
                 <button
                   type="button"
-                  aria-pressed={expiryGroup === 'dec2569'}
-                  onClick={() => setExpiryGroup((prev) => (prev === 'dec2569' ? '' : 'dec2569'))}
+                  aria-pressed={expiryGroup === 'lt30'}
+                  onClick={() => setExpiryGroup((prev) => (prev === 'lt30' ? '' : 'lt30'))}
                   className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
-                    expiryGroup === 'dec2569'
+                    expiryGroup === 'lt30'
                       ? 'bg-rose-600 border-rose-600 text-white'
                       : 'bg-rose-50/70 border-rose-200 text-rose-800 hover:bg-rose-100'
                   }`}
                 >
-                  สิ้นสุดภายใน ธ.ค. 2569 ({expiryCounts.dec2569})
+                  น้อยกว่า 30 วัน ({expiryCounts.lt30})
                 </button>
                 <button
                   type="button"
-                  aria-pressed={expiryGroup === 'q1_2570'}
-                  onClick={() => setExpiryGroup((prev) => (prev === 'q1_2570' ? '' : 'q1_2570'))}
+                  title="30–89 วัน"
+                  aria-pressed={expiryGroup === 'lt90'}
+                  onClick={() => setExpiryGroup((prev) => (prev === 'lt90' ? '' : 'lt90'))}
                   className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
-                    expiryGroup === 'q1_2570'
-                      ? 'bg-amber-600 border-amber-600 text-white'
+                    expiryGroup === 'lt90'
+                      ? 'bg-amber-500 border-amber-500 text-white'
                       : 'bg-amber-50/70 border-amber-200 text-amber-800 hover:bg-amber-100'
                   }`}
                 >
-                  ม.ค.–มี.ค. 2570 ({expiryCounts.q1_2570})
+                  น้อยกว่า 90 วัน ({expiryCounts.lt90})
                 </button>
                 <button
                   type="button"
-                  aria-pressed={expiryGroup === 'apr2570_plus'}
-                  onClick={() => setExpiryGroup((prev) => (prev === 'apr2570_plus' ? '' : 'apr2570_plus'))}
+                  title="90 วันขึ้นไป"
+                  aria-pressed={expiryGroup === 'gt90'}
+                  onClick={() => setExpiryGroup((prev) => (prev === 'gt90' ? '' : 'gt90'))}
                   className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
-                    expiryGroup === 'apr2570_plus'
+                    expiryGroup === 'gt90'
                       ? 'bg-emerald-600 border-emerald-600 text-white'
                       : 'bg-emerald-50/70 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
                   }`}
                 >
-                  เม.ย. 2570 เป็นต้นไป ({expiryCounts.apr2570_plus})
+                  มากกว่า 90 วัน ({expiryCounts.gt90})
                 </button>
               </div>
             )}
@@ -1028,7 +1068,11 @@ export function CarePlanDashboardView({
                                 </td>
                                 <td
                                   className={`px-4 py-2.5 text-xs font-mono tabular-nums whitespace-nowrap ${endDateColorClass(f.earliestEndDate)}`}
-                                  title={f.earliestEndDate || 'ไม่มีข้อตกลงปี 2569–2570 ที่ยังไม่สิ้นสุด'}
+                                  title={
+                                    f.earliestEndDate
+                                      ? formatDaysTooltip(f.earliestEndDate, refIso)
+                                      : 'ไม่มีข้อตกลงปี 2569–2570 ที่ยังไม่สิ้นสุด'
+                                  }
                                 >
                                   {formatThaiDateBE(f.earliestEndDate)}
                                 </td>

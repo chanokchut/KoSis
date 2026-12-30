@@ -443,35 +443,73 @@ export function renderCarePlanStaticHtml(
     .join('');
 
   const hasTracking = ds.funds.some((f) => f.activeCpTotal !== undefined || Boolean(f.earliestEndDate));
+  const TH_MONTH_IDX: Record<string, string> = {
+    'มกราคม': '01', 'กุมภาพันธ์': '02', 'มีนาคม': '03', 'เมษายน': '04',
+    'พฤษภาคม': '05', 'มิถุนายน': '06', 'กรกฎาคม': '07', 'สิงหาคม': '08',
+    'กันยายน': '09', 'ตุลาคม': '10', 'พฤศจิกายน': '11', 'ธันวาคม': '12',
+  };
+  const parseThaiAsOfIso = (asOf?: string): string => {
+    const m = (asOf || '').trim().match(/^(\d{1,2})\s+([^\s]+)\s+(\d{4})$/);
+    if (m && TH_MONTH_IDX[m[2]]) {
+      const adYear = Number(m[3]) - 543;
+      return `${adYear}-${TH_MONTH_IDX[m[2]]}-${m[1].padStart(2, '0')}`;
+    }
+    if (options.survey?.dateStamp && /^\d{8}$/.test(options.survey.dateStamp)) {
+      const s = options.survey.dateStamp;
+      return `${Number(s.slice(0, 4)) - 543}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+    }
+    return '2026-12-29';
+  };
+  const refIso = parseThaiAsOfIso(ds.asOf);
+  const diffDays = (endIso: string, baseIso: string): number =>
+    Math.floor((Date.parse(`${endIso}T00:00:00Z`) - Date.parse(`${baseIso}T00:00:00Z`)) / 86400000);
   const endDateCls = (iso?: string) => {
     if (!iso) return 'muted';
-    if (iso <= '2026-12-31') return 'st-rose fw';
-    if (iso <= '2027-03-31') return 'st-amber fw';
+    const d = diffDays(iso, refIso);
+    if (d < 30) return 'st-rose fw';
+    if (d < 90) return 'st-amber fw';
     return 'st-emerald fw';
   };
   const expiryGroupOf = (iso?: string): string => {
     if (!iso) return '';
-    if (iso <= '2026-12-31') return 'dec2569';
-    if (iso <= '2027-03-31') return 'q1_2570';
-    return 'apr2570_plus';
+    const d = diffDays(iso, refIso);
+    if (d < 30) return 'lt30';
+    if (d < 90) return 'lt90';
+    return 'gt90';
   };
   const fundExpiryMap = new Map<string, string>();
-  const expiryCounts = { dec2569: 0, q1_2570: 0, apr2570_plus: 0 };
+  const fundEndDateMap = new Map<string, string>();
+  const expiryCounts = { lt30: 0, lt90: 0, gt90: 0 };
   for (const f of ds.funds) {
+    fundEndDateMap.set(f.fundCode, f.earliestEndDate || '');
     const eg = expiryGroupOf(f.earliestEndDate);
     fundExpiryMap.set(f.fundCode, eg);
-    if (eg === 'dec2569') expiryCounts.dec2569++;
-    else if (eg === 'q1_2570') expiryCounts.q1_2570++;
-    else if (eg === 'apr2570_plus') expiryCounts.apr2570_plus++;
+    if (eg === 'lt30') expiryCounts.lt30++;
+    else if (eg === 'lt90') expiryCounts.lt90++;
+    else if (eg === 'gt90') expiryCounts.gt90++;
   }
-  const fundRowsHtml = ds.funds
+  const sortedFunds = hasTracking
+    ? [...ds.funds].sort((a, b) => {
+        const ae = a.earliestEndDate || '';
+        const be = b.earliestEndDate || '';
+        if (ae && be && ae !== be) return ae.localeCompare(be);
+        if (ae && !be) return -1;
+        if (!ae && be) return 1;
+        const pv = a.province.localeCompare(b.province, 'th');
+        if (pv !== 0) return pv;
+        const dt = a.district.localeCompare(b.district, 'th');
+        if (dt !== 0) return dt;
+        return a.fundCode.localeCompare(b.fundCode);
+      })
+    : ds.funds;
+  const fundRowsHtml = sortedFunds
     .map((f) => {
       const eg = fundExpiryMap.get(f.fundCode) || '';
       const tailCols = hasTracking
         ? `<td class="num mono">${(f.activeCp2569 ?? 0) > 0 ? (f.activeCp2569 ?? 0).toLocaleString() : '-'}</td>
         <td class="num mono st-sky">${(f.activeCp2570 ?? 0) > 0 ? (f.activeCp2570 ?? 0).toLocaleString() : '-'}</td>
         <td class="num mono fw">${(f.activeCpTotal ?? 0) > 0 ? (f.activeCpTotal ?? 0).toLocaleString() : '-'}</td>
-        <td class="small mono nowrap ${endDateCls(f.earliestEndDate)}" data-csv="${esc(formatThaiSlashDateBE(f.earliestEndDate) || f.earliestEndDate || '')}">${esc(formatThaiDateBE(f.earliestEndDate))}</td>`
+        <td class="small mono nowrap ${endDateCls(f.earliestEndDate)}" data-csv="${esc(formatThaiSlashDateBE(f.earliestEndDate) || f.earliestEndDate || '')}" title="${f.earliestEndDate ? `เหลือ ${diffDays(f.earliestEndDate, refIso).toLocaleString()} วัน (${esc(f.earliestEndDate)})` : 'ไม่มีข้อตกลงปี 2569–2570 ที่ยังไม่สิ้นสุด'}">${esc(formatThaiDateBE(f.earliestEndDate))}</td>`
         : `<td class="small">${esc(f.cp2569 || '-')}</td>
         <td class="small">${esc(f.cp2570 || '-')}</td>`;
       return `<tr data-prov="${esc(f.province)}" data-dist="${esc(f.district)}" data-cat="${esc(f.statusCategory)}" data-expg="${esc(eg)}" data-fc="${esc(f.fundCode)}" data-fn="${esc(f.fundName)}" data-sub="${esc(f.subdistrict)}" data-st="${esc(f.status)}" data-a69="${f.activeCp2569 ?? 0}" data-a70="${f.activeCp2570 ?? 0}" data-at="${f.activeCpTotal ?? 0}" data-ee="${esc(f.earliestEndDate || '')}"${hasFundModal ? ' class="fund-click-row"' : ''}>
@@ -487,7 +525,7 @@ export function renderCarePlanStaticHtml(
 
   const unitRowsHtml = ds.units
     .map(
-      (u) => `<tr data-prov="${esc(u.province)}" data-dist="${esc(u.district)}" data-sub="${esc(u.subdistrict)}" data-cat="${esc(u.statusCategory)}" data-aff="${esc(u.affiliation)}" data-expg="${esc(fundExpiryMap.get(u.fundCode) || '')}">
+      (u) => `<tr data-prov="${esc(u.province)}" data-dist="${esc(u.district)}" data-sub="${esc(u.subdistrict)}" data-cat="${esc(u.statusCategory)}" data-aff="${esc(u.affiliation)}" data-expg="${esc(fundExpiryMap.get(u.fundCode) || '')}" data-ee="${esc(fundEndDateMap.get(u.fundCode) || '')}">
         <td class="mono fw"><a class="unit-link" href="https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=${encodeURIComponent(u.unitCode)}" target="_blank" rel="noopener noreferrer" title="ดูข้อมูลหน่วยบริการ ${esc(u.unitCode)} ที่ระบบทะเบียนหน่วยบริการ สปสช.">${esc(u.unitCode)}</a></td>
         <td>${esc(u.unitName)}</td>
         <td class="small nowrap">${esc(u.affiliation)}</td>
@@ -895,7 +933,7 @@ export function renderCarePlanStaticHtml(
       .expg-btn.dec { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
       .expg-btn.dec.active { background: #e11d48; border-color: #e11d48; color: #fff; }
       .expg-btn.q1 { background: #fffbeb; border-color: #fde68a; color: #92400e; }
-      .expg-btn.q1.active { background: #d97706; border-color: #d97706; color: #fff; }
+      .expg-btn.q1.active { background: #f59e0b; border-color: #f59e0b; color: #fff; }
       .expg-btn.apr { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
       .expg-btn.apr.active { background: #059669; border-color: #059669; color: #fff; }
       .table-wrap { overflow-x: auto; }
@@ -1155,9 +1193,9 @@ export function renderCarePlanStaticHtml(
             ? `<div class="expg-bar" role="group" aria-label="กรองตามกลุ่มวันสิ้นสุดข้อตกลงเร็วที่สุด">
           <span class="muted fw" style="margin-right:4px">วันสิ้นสุดข้อตกลงเร็วที่สุด:</span>
           <button type="button" class="expg-btn active-all" data-expg="">ทั้งหมด</button>
-          <button type="button" class="expg-btn dec" data-expg="dec2569">สิ้นสุดภายใน ธ.ค. 2569 (${expiryCounts.dec2569})</button>
-          <button type="button" class="expg-btn q1" data-expg="q1_2570">ม.ค.–มี.ค. 2570 (${expiryCounts.q1_2570})</button>
-          <button type="button" class="expg-btn apr" data-expg="apr2570_plus">เม.ย. 2570 เป็นต้นไป (${expiryCounts.apr2570_plus})</button>
+          <button type="button" class="expg-btn dec" data-expg="lt30">น้อยกว่า 30 วัน (${expiryCounts.lt30})</button>
+          <button type="button" class="expg-btn q1" data-expg="lt90" title="30–89 วัน">น้อยกว่า 90 วัน (${expiryCounts.lt90})</button>
+          <button type="button" class="expg-btn apr" data-expg="gt90" title="90 วันขึ้นไป">มากกว่า 90 วัน (${expiryCounts.gt90})</button>
         </div>`
             : ''
         }
@@ -1224,9 +1262,60 @@ export function renderCarePlanStaticHtml(
       (function () {
         document.documentElement.classList.add('js-on');
         var PAGE = 20;
+        var getTodayIso = function () {
+          var now = new Date();
+          var y = now.getFullYear();
+          var m = String(now.getMonth() + 1).padStart(2, '0');
+          var d = String(now.getDate()).padStart(2, '0');
+          return y + '-' + m + '-' + d;
+        };
+        var TODAY_ISO = getTodayIso();
+        var diffDaysIso = function (endIso, baseIso) {
+          return Math.floor((Date.parse(endIso + 'T00:00:00Z') - Date.parse(baseIso + 'T00:00:00Z')) / 86400000);
+        };
+        var expiryGroupFromIso = function (iso) {
+          if (!iso) return '';
+          var d = diffDaysIso(iso, TODAY_ISO);
+          if (d < 30) return 'lt30';
+          if (d < 90) return 'lt90';
+          return 'gt90';
+        };
         var state = { tab: 'funds', q: '', prov: '', dist: '', cat: '', expg: '', aff: '', page: 1 };
         var fundRows = Array.prototype.slice.call(document.querySelectorAll('#fundsTable tbody tr'));
         var unitRows = Array.prototype.slice.call(document.querySelectorAll('#unitsTable tbody tr'));
+        (function applyDynamicExpiry() {
+          var counts = { lt30: 0, lt90: 0, gt90: 0 };
+          var expBtnMap = { lt30: 'น้อยกว่า 30 วัน', lt90: 'น้อยกว่า 90 วัน', gt90: 'มากกว่า 90 วัน' };
+          fundRows.forEach(function (r) {
+            var ee = r.dataset.ee || '';
+            var g = expiryGroupFromIso(ee);
+            r.dataset.expg = g;
+            if (g) counts[g]++;
+            var eeCell = r.children[7];
+            if (eeCell && eeCell.hasAttribute('data-csv')) {
+              eeCell.classList.remove('st-rose', 'st-amber', 'st-emerald', 'fw', 'muted');
+              if (!ee) {
+                eeCell.classList.add('muted');
+                eeCell.title = 'ไม่มีข้อตกลงปี 2569–2570 ที่ยังไม่สิ้นสุด';
+              } else {
+                var d = diffDaysIso(ee, TODAY_ISO);
+                eeCell.classList.add(g === 'lt30' ? 'st-rose' : (g === 'lt90' ? 'st-amber' : 'st-emerald'), 'fw');
+                eeCell.title = d < 0
+                  ? 'เลยกำหนดแล้ว ' + Math.abs(d).toLocaleString() + ' วัน (' + ee + ')'
+                  : (d === 0 ? 'สิ้นสุดวันนี้ (' + ee + ')' : 'เหลือ ' + d.toLocaleString() + ' วัน (' + ee + ')');
+              }
+            }
+          });
+          unitRows.forEach(function (r) {
+            r.dataset.expg = expiryGroupFromIso(r.dataset.ee || '');
+          });
+          Array.prototype.forEach.call(document.querySelectorAll('[data-expg]'), function (b) {
+            var val = b.getAttribute('data-expg');
+            if (val && expBtnMap[val]) {
+              b.textContent = expBtnMap[val] + ' (' + counts[val] + ')';
+            }
+          });
+        })();
         var fundTexts = fundRows.map(function (r) { return (r.textContent + ' ' + (r.dataset.sub || '')).toLowerCase(); });
         var unitTexts = unitRows.map(function (r) { return (r.textContent + ' ' + (r.dataset.sub || '')).toLowerCase(); });
 
@@ -1547,6 +1636,7 @@ export function renderCarePlanStaticHtml(
         var DETAILS_URL = ${JSON.stringify(detailsUrl)};
         var WL_BASE = ${JSON.stringify(watchlistBaseHref)};
         var AS_OF_TH = ${JSON.stringify(ds.asOf)};
+        var REF_ISO = ${JSON.stringify(refIso)};
         var TH_MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
         var fundDetailsCache = null;
         var currentModalFund = null;
@@ -1628,7 +1718,7 @@ export function renderCarePlanStaticHtml(
           });
           var yrs = Object.keys(yrMap).map(Number).sort(function (a, b) { return b - a; });
           var yrRange = yrs.length === 0 ? '-' : (yrs.length === 1 ? 'ปี ' + (yrs[0] + 543) : 'ปี ' + (yrs[yrs.length - 1] + 543) + '–' + (yrs[0] + 543) + ' (' + yrs.length + ' ปี)');
-          var eeCls = !f.ee ? 'muted' : (f.ee <= '2026-12-31' ? 'st-rose' : (f.ee <= '2027-03-31' ? 'st-amber' : 'st-emerald'));
+          var eeCls = !f.ee ? 'muted' : (function (d) { return d < 30 ? 'st-rose' : (d < 90 ? 'st-amber' : 'st-emerald'); })(diffDaysIso(f.ee, TODAY_ISO));
           fmCsv.style.display = recs.length > 0 ? 'inline-flex' : 'none';
           var html = '<div class="modal-kpi">' +
             '<div class="mkpi"><div class="muted">รวม Care Plan ทุกปี</div><div class="mkpi-val mono">' + totalCases.toLocaleString() + '</div><div class="muted">' + escHtml(yrRange) + '</div></div>' +
@@ -1685,9 +1775,10 @@ export function renderCarePlanStaticHtml(
               var u = uMap[r[1]];
               var anom = r[6] === 1;
               var ed = r[3] || '';
-              var edCls = anom ? 'st-amber fw' : (!ed ? 'muted' : (ed < cutoff ? 'muted' : (ed <= '2026-12-31' ? 'st-rose fw' : (ed <= '2027-03-31' ? 'st-amber fw' : 'st-emerald fw'))));
+              var edDays = ed ? diffDaysIso(ed, TODAY_ISO) : 0;
+              var edCls = anom ? 'st-amber fw' : (!ed ? 'muted' : (ed < cutoff ? 'muted' : (edDays < 30 ? 'st-rose fw' : (edDays < 90 ? 'st-amber fw' : 'st-emerald fw'))));
               var stPill = r[4] === 'APPROVE' ? '<span class="pill pill-em">APPROVE</span>' : (r[4] === 'AGREEMENT' ? '<span class="pill pill-sky">AGREEMENT</span>' : '<span class="pill pill-amb">' + escHtml(r[4]) + '</span>');
-              var trk = anom ? '<span class="pill pill-amb">วันที่ผิดปกติ</span>' : (r[4] === 'WAIT' ? '<span class="pill pill-amb">รอพิจารณา</span>' : (ed >= cutoff ? (ed <= '2026-12-31' ? '<span class="pill pill-rose">ใกล้สิ้นสุด</span>' : (ed <= '2027-03-31' ? '<span class="pill pill-amb">สิ้นสุด ม.ค.–มี.ค. 70</span>' : '<span class="pill pill-em">ยังไม่สิ้นสุด</span>')) : '<span class="muted">สิ้นสุดแล้ว</span>'));
+              var trk = anom ? '<span class="pill pill-amb">วันที่ผิดปกติ</span>' : (r[4] === 'WAIT' ? '<span class="pill pill-amb">รอพิจารณา</span>' : (ed >= cutoff ? (edDays < 0 ? '<span class="pill pill-rose">เลยกำหนด ' + Math.abs(edDays) + ' วัน</span>' : (edDays < 30 ? '<span class="pill pill-rose">น้อยกว่า 30 วัน (' + edDays + ' วัน)</span>' : (edDays < 90 ? '<span class="pill pill-amb">น้อยกว่า 90 วัน (' + edDays + ' วัน)</span>' : '<span class="pill pill-em">มากกว่า 90 วัน (' + edDays + ' วัน)</span>'))) : '<span class="muted">สิ้นสุดแล้ว</span>'));
               return '<tr><td class="mono fw nowrap">' + (r[0] + 543) + '</td><td><a class="unit-link mono" href="https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=' + encodeURIComponent(r[1]) + '" target="_blank" rel="noopener noreferrer" title="ดูข้อมูลหน่วยบริการ ' + escHtml(r[1]) + ' ที่ระบบทะเบียนหน่วยบริการ สปสช.">' + escHtml(r[1]) + '</a> ' + escHtml(u ? u[0] : 'ไม่พบชื่อในไฟล์เดิม (รหัส ' + r[1] + ')') + (u && u[1] ? '<span class="sub">' + escHtml(u[1]) + '</span>' : '') + '</td><td class="mono nowrap">' + escHtml(fmtThDate(r[2])) + '</td><td class="mono nowrap ' + edCls + '">' + escHtml(fmtThDate(ed)) + '</td><td class="nowrap">' + stPill + '</td><td class="num mono fw">' + r[5].toLocaleString() + '</td><td class="nowrap">' + trk + '</td></tr>';
             }).join('') +
             '</tbody><tfoot><tr style="background:#fafaf9"><td colspan="5" class="num fw">รวม' + (currentModalYear === 'all' ? 'ทุกปี' : 'ปี ' + (currentModalYear + 543)) + '</td><td class="num mono fw">' + sumShown.toLocaleString() + '</td><td class="muted">ราย</td></tr></tfoot></table></div></div>';

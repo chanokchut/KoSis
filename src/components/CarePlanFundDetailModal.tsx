@@ -59,12 +59,27 @@ function getAgreementStatusMeta(status: string): { label: string; cls: string } 
   }
 }
 
-function getEndDateClass(iso?: string, isAnomaly?: boolean, cutoffIso = '2026-12-27'): string {
+function getTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function diffDaysIso(endIso: string, refIso: string): number {
+  return Math.floor(
+    (Date.parse(`${endIso}T00:00:00Z`) - Date.parse(`${refIso}T00:00:00Z`)) / 86400000,
+  );
+}
+
+function getEndDateClass(iso?: string, isAnomaly?: boolean, cutoffIso = '2026-12-29'): string {
   if (isAnomaly) return 'text-amber-700 font-medium';
   if (!iso) return 'text-stone-400';
   if (iso < cutoffIso) return 'text-stone-500';
-  if (iso <= '2026-12-31') return 'text-rose-700 font-medium';
-  if (iso <= '2027-03-31') return 'text-amber-700 font-medium';
+  const days = diffDaysIso(iso, getTodayIso());
+  if (days < 30) return 'text-rose-700 font-medium';
+  if (days < 90) return 'text-amber-700 font-medium';
   return 'text-emerald-700 font-medium';
 }
 
@@ -295,23 +310,31 @@ export function CarePlanFundDetailModal({
       );
     }
     if (r.endDate && r.endDate >= cutoffIso) {
-      if (r.endDate <= '2026-12-31') {
+      const days = diffDaysIso(r.endDate, getTodayIso());
+      if (days < 0) {
         return (
           <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded border bg-rose-50 text-rose-800 border-rose-200 whitespace-nowrap">
-            ใกล้สิ้นสุด (ธ.ค. 69)
+            เลยกำหนด {Math.abs(days)} วัน
           </span>
         );
       }
-      if (r.endDate <= '2027-03-31') {
+      if (days < 30) {
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded border bg-rose-50 text-rose-800 border-rose-200 whitespace-nowrap">
+            น้อยกว่า 30 วัน ({days} วัน)
+          </span>
+        );
+      }
+      if (days < 90) {
         return (
           <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded border bg-amber-50 text-amber-800 border-amber-200 whitespace-nowrap">
-            สิ้นสุด ม.ค.–มี.ค. 70
+            น้อยกว่า 90 วัน ({days} วัน)
           </span>
         );
       }
       return (
         <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded border bg-emerald-50 text-emerald-800 border-emerald-200 whitespace-nowrap">
-          ยังไม่สิ้นสุด
+          มากกว่า 90 วัน ({days} วัน)
         </span>
       );
     }
