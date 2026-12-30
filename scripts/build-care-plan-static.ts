@@ -812,9 +812,6 @@ export function renderCarePlanStaticHtml(
           </div>
         </details>`
       : '';
-  const surveyUnmatchedCount = survey
-    ? new Set(survey.rows.filter((r) => !r.unitNameMatched).map((r) => r.unitCode)).size
-    : 0;
   const surveySectionHtml = survey
     ? `<section id="dependent-survey" aria-label="ข้อมูลผู้มีภาวะพึ่งพิงที่หน่วยสำรวจ" style="display:grid;gap:14px;padding-top:8px">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1px solid #e7e5e4;padding-bottom:12px">
@@ -824,7 +821,6 @@ export function renderCarePlanStaticHtml(
             <p class="muted" style="margin:0">${survey.totals.funds.toLocaleString()} กองทุน · ${survey.totals.units.toLocaleString()} หน่วยสำรวจ · ${survey.totals.rows.toLocaleString()} รายการคู่กองทุน–หน่วย${survey.totals.missingLtcFundsCount > 0 ? ` · ไม่พบในไฟล์สำรวจ ${survey.totals.missingLtcFundsCount} กองทุน` : ''}</p>
           </div>
           <div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-            ${surveyUnmatchedCount > 0 ? `<button type="button" class="btn" id="svBtnUnmatchedCsv" style="font-size:12px;background:#fffbeb;border-color:#fcd34d;color:#92400e" title="ส่งออกเฉพาะหน่วยบริการที่ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ">ส่งออกหน่วยยังไม่พบชื่อ (${surveyUnmatchedCount.toLocaleString()})</button>` : ''}
             <button type="button" class="btn" id="svBtnCsv" style="font-size:12px">ส่งออก CSV (รายกองทุน)</button>
           </div>
         </div>
@@ -1131,7 +1127,7 @@ export function renderCarePlanStaticHtml(
         .grp-sep { display: none; }
       }
       @media print {
-        @page { size: A4 landscape; margin: 10mm; }
+        @page { size: A4 portrait; margin: 10mm; }
         :root { --fs-scale: 1 !important; }
         body { background: #fff !important; }
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -2388,7 +2384,6 @@ export function renderCarePlanStaticHtml(
             var svTabFunds = document.getElementById('svTabFunds');
             var svTabUnits = document.getElementById('svTabUnits');
             var svBtnCsv = document.getElementById('svBtnCsv');
-            var svBtnUnmatchedCsv = document.getElementById('svBtnUnmatchedCsv');
             var svBtnAllProv = document.getElementById('svBtnAllProv');
             var svMatchCount = document.getElementById('svMatchCount');
             var svThead = document.getElementById('svThead');
@@ -2539,22 +2534,6 @@ export function renderCarePlanStaticHtml(
                   });
                 });
               }
-            }
-            if (svBtnUnmatchedCsv) {
-              svBtnUnmatchedCsv.addEventListener('click', function () {
-                var q = function (v) { var s = String(v == null ? '' : v); return (s.indexOf(',') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\\n') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-                var list = SURVEY_DATA.rows.filter(function (r) { return r[4] !== 1; }).sort(function (a, b) { return (b[8] - a[8]) || ((b[8] - b[7]) - (a[8] - a[7])); });
-                var lines = [['รหัสหน่วยบริการ','รหัสกองทุน','ชื่อกองทุน','จังหวัด','อำเภอ','ทั้งหมด','ได้รับบริการตาม CP','ยังไม่ได้จัดทำ CP','ลิงก์ reghosp'].map(q).join(',')];
-                list.forEach(function (r) {
-                  lines.push(['="' + r[3] + '"', r[2], getFundName(r[2]), r[0], r[1], r[8], r[7], r[8] - r[7], 'https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=' + encodeURIComponent(r[3])].map(q).join(','));
-                });
-                var blob = new Blob(['\\uFEFF' + lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
-                var a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = 'ltc-unmatched-units-' + SURVEY_DATA.dateStamp + '.csv';
-                a.click();
-                URL.revokeObjectURL(a.href);
-              });
             }
             svTabFunds.addEventListener('click', function () { svState.mode = 'funds'; svState.page = 1; renderSv(); });
             svTabUnits.addEventListener('click', function () { svState.mode = 'units'; svState.page = 1; renderSv(); });

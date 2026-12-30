@@ -180,15 +180,6 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
     return list;
   }, [survey.rows, province, district, gapFilter, sortMode, sortDir, search]);
 
-  const unmatchedRows = useMemo(
-    () => [...survey.rows.filter((r) => !r.unitNameMatched)].sort((a, b) => b.totalDependents - a.totalDependents || b.gapCount - a.gapCount),
-    [survey.rows],
-  );
-  const unmatchedUniqueCount = useMemo(
-    () => new Set(unmatchedRows.map((r) => r.unitCode)).size,
-    [unmatchedRows],
-  );
-
   const activeRowsCount = viewMode === 'units' ? filteredUnits.length : filteredFunds.length;
   const totalPages = Math.max(1, Math.ceil(activeRowsCount / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -277,34 +268,6 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
     }
   };
 
-  const handleExportUnmatchedCsv = () => {
-    triggerCsvDownload(
-      `ltc-unmatched-units-${survey.dateStamp}.csv`,
-      [
-        'รหัสหน่วยบริการ',
-        'รหัสกองทุน',
-        'ชื่อกองทุน',
-        'จังหวัด',
-        'อำเภอ',
-        'ทั้งหมด',
-        'ได้รับบริการตาม CP',
-        'ยังไม่ได้จัดทำ CP',
-        'ลิงก์ reghosp',
-      ],
-      unmatchedRows.map((r) => [
-        `="${r.unitCode}"`,
-        r.fundCode,
-        r.fundName,
-        r.province,
-        r.district,
-        String(r.totalDependents),
-        String(r.carePlanCount),
-        String(r.gapCount),
-        `https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=${encodeURIComponent(r.unitCode)}`,
-      ]),
-    );
-  };
-
   return (
     <section
       id="dependent-survey"
@@ -329,17 +292,6 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
-          {unmatchedRows.length > 0 && (
-            <button
-              type="button"
-              onClick={handleExportUnmatchedCsv}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              title="ส่งออกเฉพาะหน่วยบริการที่ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ"
-            >
-              <Download className="w-3.5 h-3.5" />
-              ส่งออกหน่วยยังไม่พบชื่อ ({unmatchedUniqueCount.toLocaleString()})
-            </button>
-          )}
           <button
             type="button"
             onClick={handleExportCsv}
