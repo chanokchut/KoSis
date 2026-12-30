@@ -502,30 +502,113 @@ export function renderCarePlanStaticHtml(
         return a.fundCode.localeCompare(b.fundCode);
       })
     : ds.funds;
-  const fundRowsHtml = sortedFunds
-    .map((f) => {
-      const eg = fundExpiryMap.get(f.fundCode) || '';
-      const tailCols = hasTracking
-        ? `<td class="num mono">${(f.activeCp2569 ?? 0) > 0 ? (f.activeCp2569 ?? 0).toLocaleString() : '-'}</td>
+  const cpDataJson = isLtcPage
+    ? (() => {
+        const provs: string[] = [];
+        const dists: string[] = [];
+        const subs: string[] = [];
+        const affs: string[] = [];
+        const cats: string[] = [];
+        const sts: string[] = [];
+        const idx = (arr: string[], map: Map<string, number>, val: string): number => {
+          const k = val || '';
+          const found = map.get(k);
+          if (found !== undefined) return found;
+          const n = arr.length;
+          arr.push(k);
+          map.set(k, n);
+          return n;
+        };
+        const pM = new Map<string, number>();
+        const dM = new Map<string, number>();
+        const sM = new Map<string, number>();
+        const aM = new Map<string, number>();
+        const cM = new Map<string, number>();
+        const stM = new Map<string, number>();
+        const fundIdxMap = new Map<string, number>();
+        const fArr = sortedFunds.map((f, i) => {
+          fundIdxMap.set(f.fundCode, i);
+          return [
+            f.fundCode,
+            f.fundName,
+            idx(provs, pM, f.province),
+            idx(dists, dM, f.district),
+            idx(subs, sM, f.subdistrict),
+            idx(cats, cM, f.statusCategory),
+            idx(sts, stM, f.status),
+            hasTracking ? (f.activeCp2569 ?? 0) : (f.cp2569 || ''),
+            hasTracking ? (f.activeCp2570 ?? 0) : (f.cp2570 || ''),
+            hasTracking ? (f.activeCpTotal ?? 0) : 0,
+            hasTracking ? (f.earliestEndDate || '') : '',
+          ];
+        });
+        const uArr = ds.units.map((u) => [
+          u.unitCode,
+          u.unitName,
+          idx(affs, aM, u.affiliation),
+          fundIdxMap.get(u.fundCode) ?? -1,
+          idx(provs, pM, u.province),
+          idx(dists, dM, u.district),
+          idx(subs, sM, u.subdistrict),
+          idx(cats, cM, u.statusCategory),
+          idx(sts, stM, u.status),
+          u.fundCode,
+          u.fundName || '',
+        ]);
+        // Omit trailing duplicate area/status slots when unit references a matching fund
+        const uCompact = uArr.map((u) => {
+          const fi = u[3] as number;
+          if (fi >= 0) {
+            const rf = fArr[fi];
+            if (rf[2] === u[4] && rf[3] === u[5] && rf[4] === u[6] && rf[5] === u[7] && rf[6] === u[8] && rf[0] === u[9]) {
+              return [u[0], u[1], u[2], fi];
+            }
+          }
+          return u;
+        });
+        return JSON.stringify({
+          ht: hasTracking ? 1 : 0,
+          hm: hasFundModal ? 1 : 0,
+          p: provs,
+          d: dists,
+          s: subs,
+          a: affs,
+          c: cats,
+          st: sts,
+          f: fArr,
+          u: uCompact,
+        }).replace(/</g, '\\u003c');
+      })()
+    : 'null';
+
+  const fundRowsHtml = isLtcPage
+    ? ''
+    : sortedFunds
+        .map((f) => {
+          const eg = fundExpiryMap.get(f.fundCode) || '';
+          const tailCols = hasTracking
+            ? `<td class="num mono">${(f.activeCp2569 ?? 0) > 0 ? (f.activeCp2569 ?? 0).toLocaleString() : '-'}</td>
         <td class="num mono st-sky">${(f.activeCp2570 ?? 0) > 0 ? (f.activeCp2570 ?? 0).toLocaleString() : '-'}</td>
         <td class="num mono fw">${(f.activeCpTotal ?? 0) > 0 ? (f.activeCpTotal ?? 0).toLocaleString() : '-'}</td>
         <td class="small mono nowrap ${endDateCls(f.earliestEndDate)}" data-csv="${esc(formatThaiSlashDateBE(f.earliestEndDate) || f.earliestEndDate || '')}" title="${f.earliestEndDate ? `เหลือ ${diffDays(f.earliestEndDate, refIso).toLocaleString()} วัน (${esc(f.earliestEndDate)})` : 'ไม่มีข้อตกลงปี 2569–2570 ที่ยังไม่สิ้นสุด'}">${esc(formatThaiDateBE(f.earliestEndDate))}</td>`
-        : `<td class="small">${esc(f.cp2569 || '-')}</td>
+            : `<td class="small">${esc(f.cp2569 || '-')}</td>
         <td class="small">${esc(f.cp2570 || '-')}</td>`;
-      return `<tr data-prov="${esc(f.province)}" data-dist="${esc(f.district)}" data-cat="${esc(f.statusCategory)}" data-expg="${esc(eg)}" data-fc="${esc(f.fundCode)}" data-fn="${esc(f.fundName)}" data-sub="${esc(f.subdistrict)}" data-st="${esc(f.status)}" data-a69="${f.activeCp2569 ?? 0}" data-a70="${f.activeCp2570 ?? 0}" data-at="${f.activeCpTotal ?? 0}" data-ee="${esc(f.earliestEndDate || '')}"${hasFundModal ? ' class="fund-click-row"' : ''}>
+          return `<tr data-prov="${esc(f.province)}" data-dist="${esc(f.district)}" data-cat="${esc(f.statusCategory)}" data-expg="${esc(eg)}" data-fc="${esc(f.fundCode)}" data-fn="${esc(f.fundName)}" data-sub="${esc(f.subdistrict)}" data-st="${esc(f.status)}" data-a69="${f.activeCp2569 ?? 0}" data-a70="${f.activeCp2570 ?? 0}" data-at="${f.activeCpTotal ?? 0}" data-ee="${esc(f.earliestEndDate || '')}"${hasFundModal ? ' class="fund-click-row"' : ''}>
         <td class="mono fw">${hasFundModal ? `<button type="button" class="link-btn mono fw" data-open-fund="${esc(f.fundCode)}">${esc(f.fundCode)}</button>` : esc(f.fundCode)}</td>
         <td>${esc(f.fundName)}</td>
         <td class="nowrap" data-csv="${esc(f.province)} · ${esc(f.district)} · ${esc(f.subdistrict)}">${esc(f.province)} · ${esc(f.district)}</td>
         <td class="${statusClass(f.statusCategory)} fw">${esc(shortLabel(f.statusCategory, f.status))}</td>
         ${tailCols}
-        ${hasFundModal ? `<td class="num"><button type="button" class="btn-detail" data-open-fund="${esc(f.fundCode)}">รายละเอียด</button></td>` : ''}
+        ${hasFundModal ? `<td class="num no-print"><button type="button" class="btn-detail" data-open-fund="${esc(f.fundCode)}">รายละเอียด</button></td>` : ''}
       </tr>`;
-    })
-    .join('\n');
+        })
+        .join('\n');
 
-  const unitRowsHtml = ds.units
-    .map(
-      (u) => `<tr data-prov="${esc(u.province)}" data-dist="${esc(u.district)}" data-sub="${esc(u.subdistrict)}" data-cat="${esc(u.statusCategory)}" data-aff="${esc(u.affiliation)}" data-expg="${esc(fundExpiryMap.get(u.fundCode) || '')}" data-ee="${esc(fundEndDateMap.get(u.fundCode) || '')}">
+  const unitRowsHtml = isLtcPage
+    ? ''
+    : ds.units
+        .map(
+          (u) => `<tr data-prov="${esc(u.province)}" data-dist="${esc(u.district)}" data-sub="${esc(u.subdistrict)}" data-cat="${esc(u.statusCategory)}" data-aff="${esc(u.affiliation)}" data-expg="${esc(fundExpiryMap.get(u.fundCode) || '')}" data-ee="${esc(fundEndDateMap.get(u.fundCode) || '')}">
         <td class="mono fw"><a class="unit-link" href="https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=${encodeURIComponent(u.unitCode)}" target="_blank" rel="noopener noreferrer" title="ดูข้อมูลหน่วยบริการ ${esc(u.unitCode)} ที่ระบบทะเบียนหน่วยบริการ สปสช.">${esc(u.unitCode)}</a></td>
         <td>${esc(u.unitName)}</td>
         <td class="small nowrap">${esc(u.affiliation)}</td>
@@ -534,8 +617,8 @@ export function renderCarePlanStaticHtml(
         <td class="nowrap" data-csv="${esc(u.province)} · ${esc(u.district)} · ${esc(u.subdistrict)}">${esc(u.province)} · ${esc(u.district)}</td>
         <td class="${statusClass(u.statusCategory)} fw">${esc(shortLabel(u.statusCategory, u.status))}</td>
       </tr>`,
-    )
-    .join('\n');
+        )
+        .join('\n');
 
   const pStatMap = new Map<string, MapAreaStat>();
   const dStatMap = new Map<string, MapAreaStat>();
@@ -646,7 +729,7 @@ export function renderCarePlanStaticHtml(
   const provinceLabelsHtml = REGION9_PROVINCES.map((prov) => {
     const st = pStatMap.get(prov.name);
     const covLabel = st && st.surveyDependents > 0 ? `${st.coveragePct.toFixed(1)}% (${st.surveyCp.toLocaleString()}/${st.surveyDependents.toLocaleString()})` : '';
-    return `<g transform="translate(${prov.labelX},${prov.labelY})"><text text-anchor="middle" font-size="14" font-weight="600" fill="#0c0a09" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${esc(prov.name)}</text><text class="map-prov-sub mono" y="17" text-anchor="middle" font-size="12" fill="#1c1917" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-active="${st ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})` : ''}" data-inact="${st ? `ขาด ${st.inactiveTotal} / ${st.totalFunds}` : ''}" data-cov="${esc(covLabel)}" style="display:none">${st ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})` : ''}</text></g>`;
+    return `<g transform="translate(${prov.labelX},${prov.labelY})"><text text-anchor="middle" font-size="14" font-weight="600" fill="#0c0a09" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${esc(prov.name)}</text><text class="map-prov-sub mono" y="17" text-anchor="middle" font-size="12" fill="#1c1917" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-prov="${esc(prov.name)}" data-active="${st ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})` : ''}" data-inact="${st ? `ขาด ${st.inactiveTotal} / ${st.totalFunds}` : ''}" data-cov="${esc(covLabel)}" data-exp30="" style="display:none">${st ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})` : ''}</text></g>`;
   }).join('');
 
   const mapStatsJson = JSON.stringify({
@@ -729,15 +812,21 @@ export function renderCarePlanStaticHtml(
           </div>
         </details>`
       : '';
+  const surveyUnmatchedCount = survey
+    ? new Set(survey.rows.filter((r) => !r.unitNameMatched).map((r) => r.unitCode)).size
+    : 0;
   const surveySectionHtml = survey
     ? `<section id="dependent-survey" aria-label="ข้อมูลผู้มีภาวะพึ่งพิงที่หน่วยสำรวจ" style="display:grid;gap:14px;padding-top:8px">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1px solid #e7e5e4;padding-bottom:12px">
-          <div>
+          <div style="min-width:0">
             <p class="kicker">ฐานข้อมูลผู้มีภาวะพึ่งพิง (หน่วยจัดบริการสำรวจ) · ข้อมูล ณ ${esc(survey.asOf)}</p>
             <h2 style="font-size:20px;margin:2px 0 4px">ผู้มีภาวะพึ่งพิงที่หน่วยสำรวจ (เขต 9)</h2>
             <p class="muted" style="margin:0">${survey.totals.funds.toLocaleString()} กองทุน · ${survey.totals.units.toLocaleString()} หน่วยสำรวจ · ${survey.totals.rows.toLocaleString()} รายการคู่กองทุน–หน่วย${survey.totals.missingLtcFundsCount > 0 ? ` · ไม่พบในไฟล์สำรวจ ${survey.totals.missingLtcFundsCount} กองทุน` : ''}</p>
           </div>
-          <button type="button" class="btn" id="svBtnCsv" style="font-size:12px">ส่งออก CSV (รายกองทุน)</button>
+          <div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            ${surveyUnmatchedCount > 0 ? `<button type="button" class="btn" id="svBtnUnmatchedCsv" style="font-size:12px;background:#fffbeb;border-color:#fcd34d;color:#92400e" title="ส่งออกเฉพาะหน่วยบริการที่ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ">ส่งออกหน่วยยังไม่พบชื่อ (${surveyUnmatchedCount.toLocaleString()})</button>` : ''}
+            <button type="button" class="btn" id="svBtnCsv" style="font-size:12px">ส่งออก CSV (รายกองทุน)</button>
+          </div>
         </div>
         <div class="kpi-grid kpi-grid-3">
           <div class="card sv-kpi-blue">
@@ -796,14 +885,14 @@ export function renderCarePlanStaticHtml(
           <div class="sv-prov-grid">${surveyProvCardsHtml}</div>
         </div>
         <div class="card" style="padding:0;overflow:hidden">
-          <div style="padding:16px 20px 12px;border-bottom:1px solid #e7e5e4;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+          <div class="no-print" style="padding:16px 20px 12px;border-bottom:1px solid #e7e5e4;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
             <div class="tabs" role="tablist" aria-label="เลือกมุมมองข้อมูลผู้มีภาวะพึ่งพิง">
               <button type="button" class="tab active" id="svTabFunds" role="tab" aria-selected="true">รวมรายกองทุน (${survey.totals.funds.toLocaleString()})</button>
               <button type="button" class="tab" id="svTabUnits" role="tab" aria-selected="false">รายหน่วยสำรวจ (${survey.totals.rows.toLocaleString()})</button>
             </div>
             <span class="muted" id="svMatchCount">พบ <strong class="mono">${survey.totals.funds.toLocaleString()}</strong> รายการ</span>
           </div>
-          <div class="filters" style="grid-template-columns:2fr 1fr 1fr 1fr 1fr auto">
+          <div class="filters no-print" style="grid-template-columns:2fr 1fr 1fr 1fr 1fr auto">
             <input type="search" id="svQ" placeholder="ค้นหารหัส/ชื่อกองทุน, รหัส/ชื่อหน่วย, อำเภอ..." aria-label="ค้นหาผู้มีภาวะพึ่งพิง" />
             <select id="svProv" aria-label="กรองจังหวัด">${survey.provinces.map((p) => `<option value="${esc(p.province)}">${esc(p.province)}</option>`).join('')}</select>
             <select id="svDist" aria-label="กรองอำเภอ"><option value="">ทุกอำเภอ</option></select>
@@ -816,6 +905,7 @@ export function renderCarePlanStaticHtml(
               <option value="gap_desc">ขาดมากสุดก่อน</option>
               <option value="cov_asc">ครอบคลุมต่ำสุดก่อน</option>
               <option value="dep_desc">ผู้พึ่งพิงมากสุดก่อน</option>
+              <option value="cp_desc">ได้รับ CP มากสุดก่อน</option>
               <option value="area">ตามจังหวัด/อำเภอ</option>
             </select>
             <button type="button" class="btn" id="svReset" style="font-size:12px">ล้าง</button>
@@ -826,7 +916,7 @@ export function renderCarePlanStaticHtml(
               <tbody id="svTbody"></tbody>
             </table>
           </div>
-          <div class="pager" id="svPager"></div>
+          <div class="pager no-print" id="svPager"></div>
         </div>
         ${surveyMissingHtml}
       </section>`
@@ -924,6 +1014,11 @@ export function renderCarePlanStaticHtml(
       .tab.active-emerald { background: #047857; color: #fff; font-weight: 600; }
       .tab.active-rose { background: #be123c; color: #fff; font-weight: 600; }
       .tab.active-sky { background: #0369a1; color: #fff; font-weight: 600; }
+      .tab.active-amber { background: #d97706; color: #fff; font-weight: 600; }
+      .sort-th { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+      .sort-th:hover { color: #0c0a09; }
+      .sort-ind { font-size: 10px; color: #a8a29e; }
+      .sort-ind.on { color: #1d4ed8; }
       .grp-sep { width: 1px; height: 24px; background: #e7e5e4; display: inline-block; }
       .filters { display: grid; grid-template-columns: 2fr 1fr 1fr 1.2fr 1fr auto; gap: 10px; padding: 14px 20px; background: #fafaf9; border-bottom: 1px solid #e7e5e4; }
       .filters input, .filters select { width: 100%; padding: 8px 10px; font-size: 13px; border: 1px solid #d6d3d1; border-radius: 7px; background: #fff; font-family: inherit; color: #1c1917; }
@@ -1026,8 +1121,27 @@ export function renderCarePlanStaticHtml(
         .filters { grid-template-columns: 1fr 1fr !important; }
       }
       @media (max-width: 560px) {
-        .kpi-grid, .filters, .modal-kpi, .sv-prov-grid { grid-template-columns: 1fr !important; }
-        .wrap, .topbar-in, footer { padding-left: 14px; padding-right: 14px; }
+        .kpi-grid, .kpi-grid-3, .filters, .modal-kpi, .modal-kpi-3, .sv-prov-grid { grid-template-columns: 1fr !important; }
+        .wrap, .topbar-in, footer { padding-left: 12px; padding-right: 12px; }
+        .card { padding: 14px; }
+        .tabbar, .expg-bar, .filters, .pager { padding-left: 12px; padding-right: 12px; }
+        .hero > div { min-width: 0; max-width: 100%; }
+        .tab { white-space: normal; text-align: center; }
+        .btn { white-space: normal; }
+        .grp-sep { display: none; }
+      }
+      @media print {
+        @page { size: A4 landscape; margin: 10mm; }
+        :root { --fs-scale: 1 !important; }
+        body { background: #fff !important; }
+        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        .topbar, footer, .no-print, .fs-ctrl, .filters, .expg-bar, .pager, .tabs, .grp-sep, .modal-backdrop, .btn, #btnClearMap, #btnAllProv, #svBtnAllProv { display: none !important; }
+        .wrap { max-width: none !important; padding: 0 !important; gap: 12px !important; }
+        .card, .explorer, .map-box, .sv-prov-btn { break-inside: avoid; box-shadow: none !important; }
+        .table-wrap { overflow: visible !important; }
+        thead { display: table-header-group; }
+        tr { break-inside: avoid; }
+        .hidden-by-js { display: table-row !important; }
       }
     </style>
   </head>
@@ -1050,21 +1164,22 @@ export function renderCarePlanStaticHtml(
 
     <main class="wrap">
       <section class="hero">
-        <div>
+        <div style="min-width:0">
           <p class="kicker">สปสช. เขต 9 นครราชสีมา · ข้อมูล ณ ${esc(ds.asOf)}</p>
           <h1>${esc(ds.title)}</h1>
           <p class="muted" style="font-size:14px;margin:0;white-space:normal">
             <span class="hero-sub">${esc(options.subtitleText || `ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${ds.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${ds.totals.units.toLocaleString()} หน่วยจัดบริการ)`)}</span>
           </p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           ${
             isLtcPage
               ? `<div class="fs-ctrl" role="group" aria-label="ปรับขนาดตัวอักษร">
             <button type="button" class="fs-btn" id="fsDec" title="ลดขนาดตัวอักษร" aria-label="ลดขนาดตัวอักษร">ก−</button>
             <button type="button" class="fs-btn fs-pct" id="fsReset" title="รีเซ็ตขนาดตัวอักษรเป็น 100%" aria-label="รีเซ็ตขนาดตัวอักษร">100%</button>
             <button type="button" class="fs-btn" id="fsInc" title="เพิ่มขนาดตัวอักษร" aria-label="เพิ่มขนาดตัวอักษร">ก+</button>
-          </div>`
+          </div>
+          <button type="button" class="btn" id="btnPrint" title="พิมพ์หรือบันทึกเป็น PDF">พิมพ์ / PDF</button>`
               : `<a class="btn embed-hide" style="background:#dc2626;border-color:#dc2626;color:#fff" href="${esc(baseUrl ? `${baseUrl}/care-plan-watchlist/` : '../care-plan-watchlist/')}">บัญชีเร่งรัด (Watchlist)</a>`
           }
           <button type="button" class="btn btn-primary" id="btnExportCsv">ส่งออก CSV</button>
@@ -1115,7 +1230,7 @@ export function renderCarePlanStaticHtml(
             <h2>แผนที่สถานะ Care Plan รายพื้นที่ (เขต 9 นครราชสีมา)</h2>
             <p class="muted" style="margin:2px 0 0">ขอบเขตจริง 4 จังหวัด 88 อำเภอ · ชี้เมาส์เพื่อดูรายละเอียด หรือคลิกพื้นที่เพื่อกรองตารางด้านล่าง</p>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+          <div class="no-print" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
             <div class="tabs" role="group" aria-label="เลือกระดับแผนที่">
               <button type="button" class="tab active-blue" data-map-level="district">ระดับอำเภอ (88)</button>
               <button type="button" class="tab" data-map-level="province">ระดับจังหวัด (4)</button>
@@ -1124,6 +1239,7 @@ export function renderCarePlanStaticHtml(
             <div class="tabs" role="group" aria-label="เลือกตัวชี้วัดสีแผนที่">
               <button type="button" class="tab active-emerald" data-map-metric="active">% อนุมัติปี 69–70</button>
               <button type="button" class="tab" data-map-metric="inactive">จำนวนขาดดำเนินการ</button>
+              ${hasTracking ? '<button type="button" class="tab" data-map-metric="expiring_30">สิ้นสุดใน 30 วัน</button>' : ''}
               ${survey ? '<button type="button" class="tab" data-map-metric="coverage">% ความครอบคลุม</button>' : ''}
             </div>
             <button type="button" class="btn" id="btnClearMap" style="display:none;padding:5px 10px;font-size:12px">ล้างพื้นที่</button>
@@ -1185,7 +1301,7 @@ export function renderCarePlanStaticHtml(
       </section>
 
       <section class="explorer">
-        <div class="tabbar">
+        <div class="tabbar no-print">
           <div class="tabs" role="tablist">
             <button type="button" class="tab active" data-tab="funds">รายกองทุน LTC (${ds.totals.funds.toLocaleString()})</button>
             <button type="button" class="tab" data-tab="units">หน่วยจัดบริการ (${ds.totals.units.toLocaleString()})</button>
@@ -1193,7 +1309,7 @@ export function renderCarePlanStaticHtml(
           <span class="muted mono" id="matchCount">แสดงทั้งหมด ${ds.totals.funds.toLocaleString()} กองทุน</span>
         </div>
 
-        <div class="filters" id="filterBar">
+        <div class="filters no-print" id="filterBar">
           <input type="search" id="qInput" placeholder="ค้นหารหัสกองทุน (J0971), รหัสหน่วย (03968), ชื่อ, ตำบล..." aria-label="ค้นหา" />
           <select id="provSelect" aria-label="จังหวัด"><option value="">ทุกจังหวัด</option>${provinceOptions}</select>
           <select id="distSelect" aria-label="อำเภอ"><option value="">ทุกอำเภอ</option></select>
@@ -1203,7 +1319,7 @@ export function renderCarePlanStaticHtml(
         </div>
         ${
           hasTracking
-            ? `<div class="expg-bar" role="group" aria-label="กรองตามกลุ่มวันสิ้นสุดข้อตกลงเร็วที่สุด">
+            ? `<div class="expg-bar no-print" role="group" aria-label="กรองตามกลุ่มวันสิ้นสุดข้อตกลงเร็วที่สุด">
           <span class="muted fw" style="margin-right:4px">วันสิ้นสุดข้อตกลงเร็วที่สุด:</span>
           <button type="button" class="expg-btn active-all" data-expg="">ทั้งหมด</button>
           <button type="button" class="expg-btn dec" data-expg="lt30">น้อยกว่า 30 วัน (${expiryCounts.lt30})</button>
@@ -1216,11 +1332,11 @@ export function renderCarePlanStaticHtml(
         <div id="panelFunds">
           <div class="table-wrap">
             <table id="fundsTable" aria-label="รายชื่อกองทุน LTC เขต 9">
-              <thead><tr><th scope="col">รหัสกองทุน</th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ</th><th scope="col">สรุปการดำเนินการ</th>${hasTracking ? '<th scope="col" class="num">CP 2569 (อนุมัติ)</th><th scope="col" class="num">CP 2570 (อนุมัติ)</th><th scope="col" class="num">รวม CP</th><th scope="col">สิ้นสุดข้อตกลงเร็วที่สุด</th>' : '<th scope="col">CP ปี 2569</th><th scope="col">CP ปี 2570</th>'}${hasFundModal ? '<th scope="col" class="num">ดูข้อมูล</th>' : ''}</tr></thead>
+              <thead><tr><th scope="col" aria-sort="none"><button type="button" class="sort-th" data-fsort="fundCode">รหัสกองทุน<span class="sort-ind" data-fsort-ind="fundCode">↕</span></button></th><th scope="col">ชื่อกองทุน</th><th scope="col">จังหวัด / อำเภอ</th><th scope="col">สรุปการดำเนินการ</th>${hasTracking ? '<th scope="col" class="num" aria-sort="none"><button type="button" class="sort-th" data-fsort="cp69">CP 2569 (อนุมัติ)<span class="sort-ind" data-fsort-ind="cp69">↕</span></button></th><th scope="col" class="num" aria-sort="none"><button type="button" class="sort-th" data-fsort="cp70">CP 2570 (อนุมัติ)<span class="sort-ind" data-fsort-ind="cp70">↕</span></button></th><th scope="col" class="num" aria-sort="none"><button type="button" class="sort-th" data-fsort="cpTotal">รวม CP<span class="sort-ind" data-fsort-ind="cpTotal">↕</span></button></th><th scope="col" aria-sort="ascending"><button type="button" class="sort-th" data-fsort="endDate">สิ้นสุดข้อตกลงเร็วที่สุด<span class="sort-ind on" data-fsort-ind="endDate">▲</span></button></th>' : '<th scope="col">CP ปี 2569</th><th scope="col">CP ปี 2570</th>'}${hasFundModal ? '<th scope="col" class="num no-print">ดูข้อมูล</th>' : ''}</tr></thead>
               <tbody>${fundRowsHtml}</tbody>
             </table>
           </div>
-          <div class="pager" id="pagerFunds"></div>
+          <div class="pager no-print" id="pagerFunds"></div>
         </div>
 
         <div id="panelUnits">
@@ -1230,7 +1346,7 @@ export function renderCarePlanStaticHtml(
               <tbody>${unitRowsHtml}</tbody>
             </table>
           </div>
-          <div class="pager" id="pagerUnits"></div>
+          <div class="pager no-print" id="pagerUnits"></div>
         </div>
       </section>
       ${surveySectionHtml}
@@ -1306,7 +1422,47 @@ export function renderCarePlanStaticHtml(
           resetBtn.addEventListener('click', function () { apply(1); });
           apply(scale);
         })();
+        var btnPrint = document.getElementById('btnPrint');
+        if (btnPrint) btnPrint.addEventListener('click', function () { window.print(); });
         var PAGE = 20;
+        var CP_DATA = ${cpDataJson};
+        var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+        function escHtmlBase(s) {
+          return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+        function fmtThBe(iso) {
+          if (!iso) return '-';
+          var p = String(iso).split('-');
+          if (p.length !== 3) return iso;
+          return parseInt(p[2], 10) + ' ' + (TH_M[parseInt(p[1], 10) - 1] || p[1]) + ' ' + (parseInt(p[0], 10) + 543);
+        }
+        function fmtSlashBe(iso) {
+          if (!iso) return '';
+          var p = String(iso).split('-');
+          if (p.length !== 3) return iso;
+          return p[2] + '/' + p[1] + '/' + (parseInt(p[0], 10) + 543);
+        }
+        function shortCatLabel(cat, st) {
+          if (cat === 'approved_2570') return 'อนุมัติ CP ปี 2570';
+          if (cat === 'approved_2569') return 'อนุมัติ CP ปี 2569';
+          if (cat === 'ending_2569') {
+            var s = String(st || '');
+            if (s.indexOf('ปี 2569') !== -1 && s.indexOf('ปี 2568') === -1) return 'อนุมัติ CP ปี 2569 (สิ้นสุด ธ.ค. 69)';
+            if (s.indexOf('ปี 2568') !== -1 && s.indexOf('ธ.ค.') !== -1) return 'อนุมัติ CP ปี 2568 (สิ้นสุด ธ.ค. 69)';
+            return 'จะสิ้นสุดข้อตกลง ธ.ค. 2569';
+          }
+          if (cat === 'inactive_continuous') return 'ขาดดำเนินการต่อเนื่อง';
+          if (cat === 'inactive_2568_2570') return 'ขาดดำเนินการ 2568–2570';
+          return 'อื่น ๆ';
+        }
+        function catCls(cat) {
+          if (cat === 'approved_2570') return 'st-sky';
+          if (cat === 'approved_2569') return 'st-emerald';
+          if (cat === 'ending_2569') return 'st-amber';
+          if (cat === 'inactive_continuous') return 'st-orange';
+          if (cat === 'inactive_2568_2570') return 'st-rose';
+          return 'st-stone';
+        }
         var getTodayIso = function () {
           var now = new Date();
           var y = now.getFullYear();
@@ -1325,35 +1481,105 @@ export function renderCarePlanStaticHtml(
           if (d < 90) return 'lt90';
           return 'gt90';
         };
-        var state = { tab: 'funds', q: '', prov: '', dist: '', cat: '', expg: '', aff: '', page: 1 };
-        var fundRows = Array.prototype.slice.call(document.querySelectorAll('#fundsTable tbody tr'));
-        var unitRows = Array.prototype.slice.call(document.querySelectorAll('#unitsTable tbody tr'));
+        var state = { tab: 'funds', q: '', prov: '', dist: '', cat: '', expg: '', aff: '', page: 1, sortKey: 'endDate', sortDir: 'asc' };
+        var fundRows = CP_DATA ? [] : Array.prototype.slice.call(document.querySelectorAll('#fundsTable tbody tr'));
+        var unitRows = CP_DATA ? [] : Array.prototype.slice.call(document.querySelectorAll('#unitsTable tbody tr'));
+        var fundsTbody = document.querySelector('#fundsTable tbody');
+        var unitsTbody = document.querySelector('#unitsTable tbody');
+        var jsonFunds = [];
+        var jsonUnits = [];
+        if (CP_DATA) {
+          var HT = CP_DATA.ht === 1;
+          var fundByCode = {};
+          for (var fi = 0; fi < CP_DATA.f.length; fi++) {
+            var rf = CP_DATA.f[fi];
+            var fObj = {
+              fc: rf[0],
+              fn: rf[1],
+              prov: CP_DATA.p[rf[2]] || '',
+              dist: CP_DATA.d[rf[3]] || '',
+              sub: CP_DATA.s[rf[4]] || '',
+              cat: CP_DATA.c[rf[5]] || '',
+              st: CP_DATA.st[rf[6]] || '',
+              a69: HT ? Number(rf[7] || 0) : 0,
+              a70: HT ? Number(rf[8] || 0) : 0,
+              at: HT ? Number(rf[9] || 0) : 0,
+              cp69: HT ? '' : String(rf[7] || ''),
+              cp70: HT ? '' : String(rf[8] || ''),
+              ee: HT ? String(rf[10] || '') : '',
+              expg: ''
+            };
+            fObj.expg = expiryGroupFromIso(fObj.ee);
+            fObj.hay = (fObj.fc + ' ' + fObj.fn + ' ' + fObj.prov + ' ' + fObj.dist + ' ' + fObj.sub + ' ' + shortCatLabel(fObj.cat, fObj.st) + ' ' + fObj.st).toLowerCase();
+            jsonFunds.push(fObj);
+            fundByCode[fObj.fc] = fObj;
+          }
+          for (var ui = 0; ui < CP_DATA.u.length; ui++) {
+            var ru = CP_DATA.u[ui];
+            var fRef = ru[3] >= 0 ? jsonFunds[ru[3]] : null;
+            var uProv = ru.length > 4 ? (CP_DATA.p[ru[4]] || '') : (fRef ? fRef.prov : '');
+            var uDist = ru.length > 4 ? (CP_DATA.d[ru[5]] || '') : (fRef ? fRef.dist : '');
+            var uSub = ru.length > 4 ? (CP_DATA.s[ru[6]] || '') : (fRef ? fRef.sub : '');
+            var uCat = ru.length > 4 ? (CP_DATA.c[ru[7]] || '') : (fRef ? fRef.cat : '');
+            var uSt = ru.length > 4 ? (CP_DATA.st[ru[8]] || '') : (fRef ? fRef.st : '');
+            var uFc = ru.length > 4 ? ru[9] : (fRef ? fRef.fc : '');
+            var uFn = ru.length > 4 ? ru[10] : (fRef ? fRef.fn : '');
+            var uObj = {
+              uc: ru[0],
+              un: ru[1],
+              aff: CP_DATA.a[ru[2]] || '',
+              fc: uFc,
+              fn: uFn,
+              prov: uProv,
+              dist: uDist,
+              sub: uSub,
+              cat: uCat,
+              st: uSt,
+              ee: fRef ? fRef.ee : (fundByCode[uFc] ? fundByCode[uFc].ee : ''),
+              expg: ''
+            };
+            uObj.expg = expiryGroupFromIso(uObj.ee);
+            uObj.hay = (uObj.uc + ' ' + uObj.un + ' ' + uObj.aff + ' ' + uObj.fc + ' ' + uObj.fn + ' ' + uObj.prov + ' ' + uObj.dist + ' ' + uObj.sub + ' ' + shortCatLabel(uObj.cat, uObj.st)).toLowerCase();
+            jsonUnits.push(uObj);
+          }
+        }
         (function applyDynamicExpiry() {
           var counts = { lt30: 0, lt90: 0, gt90: 0 };
           var expBtnMap = { lt30: 'น้อยกว่า 30 วัน', lt90: 'น้อยกว่า 90 วัน', gt90: 'มากกว่า 90 วัน' };
-          fundRows.forEach(function (r) {
-            var ee = r.dataset.ee || '';
-            var g = expiryGroupFromIso(ee);
-            r.dataset.expg = g;
-            if (g) counts[g]++;
-            var eeCell = r.children[7];
-            if (eeCell && eeCell.hasAttribute('data-csv')) {
-              eeCell.classList.remove('st-rose', 'st-amber', 'st-emerald', 'fw', 'muted');
-              if (!ee) {
-                eeCell.classList.add('muted');
-                eeCell.title = 'ไม่มีข้อตกลงปี 2569–2570 ที่ยังไม่สิ้นสุด';
-              } else {
-                var d = diffDaysIso(ee, TODAY_ISO);
-                eeCell.classList.add(g === 'lt30' ? 'st-rose' : (g === 'lt90' ? 'st-amber' : 'st-emerald'), 'fw');
-                eeCell.title = d < 0
-                  ? 'เลยกำหนดแล้ว ' + Math.abs(d).toLocaleString() + ' วัน (' + ee + ')'
-                  : (d === 0 ? 'สิ้นสุดวันนี้ (' + ee + ')' : 'เหลือ ' + d.toLocaleString() + ' วัน (' + ee + ')');
-              }
+          if (CP_DATA) {
+            for (var i = 0; i < jsonFunds.length; i++) {
+              var g = expiryGroupFromIso(jsonFunds[i].ee);
+              jsonFunds[i].expg = g;
+              if (g) counts[g]++;
             }
-          });
-          unitRows.forEach(function (r) {
-            r.dataset.expg = expiryGroupFromIso(r.dataset.ee || '');
-          });
+            for (var j = 0; j < jsonUnits.length; j++) {
+              jsonUnits[j].expg = expiryGroupFromIso(jsonUnits[j].ee);
+            }
+          } else {
+            fundRows.forEach(function (r) {
+              var ee = r.dataset.ee || '';
+              var g = expiryGroupFromIso(ee);
+              r.dataset.expg = g;
+              if (g) counts[g]++;
+              var eeCell = r.children[7];
+              if (eeCell && eeCell.hasAttribute('data-csv')) {
+                eeCell.classList.remove('st-rose', 'st-amber', 'st-emerald', 'fw', 'muted');
+                if (!ee) {
+                  eeCell.classList.add('muted');
+                  eeCell.title = 'ไม่มีข้อตกลงปี 2569–2570 ที่ยังไม่สิ้นสุด';
+                } else {
+                  var d = diffDaysIso(ee, TODAY_ISO);
+                  eeCell.classList.add(g === 'lt30' ? 'st-rose' : (g === 'lt90' ? 'st-amber' : 'st-emerald'), 'fw');
+                  eeCell.title = d < 0
+                    ? 'เลยกำหนดแล้ว ' + Math.abs(d).toLocaleString() + ' วัน (' + ee + ')'
+                    : (d === 0 ? 'สิ้นสุดวันนี้ (' + ee + ')' : 'เหลือ ' + d.toLocaleString() + ' วัน (' + ee + ')');
+                }
+              }
+            });
+            unitRows.forEach(function (r) {
+              r.dataset.expg = expiryGroupFromIso(r.dataset.ee || '');
+            });
+          }
           Array.prototype.forEach.call(document.querySelectorAll('button.expg-btn[data-expg]'), function (b) {
             var val = b.getAttribute('data-expg');
             if (val && expBtnMap[val]) {
@@ -1361,8 +1587,8 @@ export function renderCarePlanStaticHtml(
             }
           });
         })();
-        var fundTexts = fundRows.map(function (r) { return (r.textContent + ' ' + (r.dataset.sub || '')).toLowerCase(); });
-        var unitTexts = unitRows.map(function (r) { return (r.textContent + ' ' + (r.dataset.sub || '')).toLowerCase(); });
+        var fundTexts = CP_DATA ? [] : fundRows.map(function (r) { return (r.textContent + ' ' + (r.dataset.sub || '')).toLowerCase(); });
+        var unitTexts = CP_DATA ? [] : unitRows.map(function (r) { return (r.textContent + ' ' + (r.dataset.sub || '')).toLowerCase(); });
 
         var qInput = document.getElementById('qInput');
         var provSelect = document.getElementById('provSelect');
@@ -1379,13 +1605,22 @@ export function renderCarePlanStaticHtml(
         var pagerUnits = document.getElementById('pagerUnits');
 
         function populateDistricts() {
-          var rows = state.tab === 'units' ? unitRows : fundRows;
           var set = {};
-          rows.forEach(function (r) {
-            if (!state.prov || r.dataset.prov === state.prov) {
-              if (r.dataset.dist) set[r.dataset.dist] = true;
+          if (CP_DATA) {
+            var src = state.tab === 'units' ? jsonUnits : jsonFunds;
+            for (var i = 0; i < src.length; i++) {
+              if (!state.prov || src[i].prov === state.prov) {
+                if (src[i].dist) set[src[i].dist] = true;
+              }
             }
-          });
+          } else {
+            var rows = state.tab === 'units' ? unitRows : fundRows;
+            rows.forEach(function (r) {
+              if (!state.prov || r.dataset.prov === state.prov) {
+                if (r.dataset.dist) set[r.dataset.dist] = true;
+              }
+            });
+          }
           var opts = Object.keys(set).sort(function (a, b) { return a.localeCompare(b, 'th'); });
           var cur = state.dist;
           distSelect.innerHTML = '<option value="">ทุกอำเภอ</option>' + opts.map(function (d) {
@@ -1411,22 +1646,141 @@ export function renderCarePlanStaticHtml(
           });
         }
 
+        function sortFundsList(list, isJson) {
+          var key = state.sortKey || 'endDate';
+          var mul = state.sortDir === 'desc' ? -1 : 1;
+          var get = function (item, k) { return isJson ? item[k] : (item.dataset[k] || ''); };
+          return list.slice().sort(function (a, b) {
+            if (key === 'fundCode') {
+              return String(get(a, 'fc')).localeCompare(String(get(b, 'fc'))) * mul;
+            }
+            if (key === 'cp69') {
+              var d69 = Number(get(a, 'a69') || 0) - Number(get(b, 'a69') || 0);
+              if (d69 !== 0) return d69 * mul;
+            } else if (key === 'cp70') {
+              var d70 = Number(get(a, 'a70') || 0) - Number(get(b, 'a70') || 0);
+              if (d70 !== 0) return d70 * mul;
+            } else if (key === 'cpTotal') {
+              var dt = Number(get(a, 'at') || 0) - Number(get(b, 'at') || 0);
+              if (dt !== 0) return dt * mul;
+            } else {
+              var ae = String(get(a, 'ee') || '');
+              var be = String(get(b, 'ee') || '');
+              if (ae && be && ae !== be) return ae.localeCompare(be) * mul;
+              if (ae && !be) return -1;
+              if (!ae && be) return 1;
+            }
+            var pv = String(get(a, 'prov')).localeCompare(String(get(b, 'prov')), 'th');
+            if (pv !== 0) return pv;
+            var di = String(get(a, 'dist')).localeCompare(String(get(b, 'dist')), 'th');
+            if (di !== 0) return di;
+            return String(get(a, 'fc')).localeCompare(String(get(b, 'fc')));
+          });
+        }
+
         function getFiltered(isUnits) {
-          var rows = isUnits ? unitRows : fundRows;
-          var texts = isUnits ? unitTexts : fundTexts;
           var q = state.q.trim().toLowerCase();
           var matched = [];
-          for (var i = 0; i < rows.length; i++) {
-            var r = rows[i];
+          if (CP_DATA) {
+            var src = isUnits ? jsonUnits : jsonFunds;
+            for (var i = 0; i < src.length; i++) {
+              var it = src[i];
+              if (state.prov && it.prov !== state.prov) continue;
+              if (state.dist && it.dist !== state.dist) continue;
+              if (state.cat && it.cat !== state.cat) continue;
+              if (state.expg && it.expg !== state.expg) continue;
+              if (isUnits && state.aff && it.aff !== state.aff) continue;
+              if (q && it.hay.indexOf(q) === -1) continue;
+              matched.push(it);
+            }
+            if (!isUnits) matched = sortFundsList(matched, true);
+            return matched;
+          }
+          var rows = isUnits ? unitRows : fundRows;
+          var texts = isUnits ? unitTexts : fundTexts;
+          for (var j = 0; j < rows.length; j++) {
+            var r = rows[j];
             if (state.prov && r.dataset.prov !== state.prov) continue;
             if (state.dist && r.dataset.dist !== state.dist) continue;
             if (state.cat && r.dataset.cat !== state.cat) continue;
             if (state.expg && r.dataset.expg !== state.expg) continue;
             if (isUnits && state.aff && r.dataset.aff !== state.aff) continue;
-            if (q && texts[i].indexOf(q) === -1) continue;
+            if (q && texts[j].indexOf(q) === -1) continue;
             matched.push(r);
           }
+          if (!isUnits) matched = sortFundsList(matched, false);
           return matched;
+        }
+
+        function updateFundSortHeaders() {
+          Array.prototype.forEach.call(document.querySelectorAll('[data-fsort-ind]'), function (ind) {
+            var k = ind.getAttribute('data-fsort-ind');
+            var th = ind.closest('th');
+            if (k === state.sortKey) {
+              ind.textContent = state.sortDir === 'asc' ? '▲' : '▼';
+              ind.classList.add('on');
+              if (th) th.setAttribute('aria-sort', state.sortDir === 'asc' ? 'ascending' : 'descending');
+            } else {
+              ind.textContent = '↕';
+              ind.classList.remove('on');
+              if (th) th.setAttribute('aria-sort', 'none');
+            }
+          });
+        }
+
+        function renderJsonRows(isUnits, slice) {
+          var ht = CP_DATA.ht === 1;
+          var hm = CP_DATA.hm === 1;
+          if (!isUnits) {
+            if (slice.length === 0) {
+              fundsTbody.innerHTML = '<tr><td colspan="' + ((ht ? 8 : 6) + (hm ? 1 : 0)) + '" style="text-align:center;padding:28px" class="muted">ไม่พบข้อมูลที่ตรงกับเงื่อนไขการค้นหา</td></tr>';
+              return;
+            }
+            fundsTbody.innerHTML = slice.map(function (f) {
+              var tail = '';
+              if (ht) {
+                var eeTitle = 'ไม่มีข้อตกลงปี 2569–2570 ที่ยังไม่สิ้นสุด';
+                var eeCls = 'muted';
+                if (f.ee) {
+                  var d = diffDaysIso(f.ee, TODAY_ISO);
+                  eeCls = (f.expg === 'lt30' ? 'st-rose' : (f.expg === 'lt90' ? 'st-amber' : 'st-emerald')) + ' fw';
+                  eeTitle = d < 0
+                    ? 'เลยกำหนดแล้ว ' + Math.abs(d).toLocaleString() + ' วัน (' + f.ee + ')'
+                    : (d === 0 ? 'สิ้นสุดวันนี้ (' + f.ee + ')' : 'เหลือ ' + d.toLocaleString() + ' วัน (' + f.ee + ')');
+                }
+                tail = '<td class="num mono">' + (f.a69 > 0 ? f.a69.toLocaleString() : '-') + '</td>' +
+                  '<td class="num mono st-sky">' + (f.a70 > 0 ? f.a70.toLocaleString() : '-') + '</td>' +
+                  '<td class="num mono fw">' + (f.at > 0 ? f.at.toLocaleString() : '-') + '</td>' +
+                  '<td class="small mono nowrap ' + eeCls + '" title="' + escHtmlBase(eeTitle) + '">' + escHtmlBase(fmtThBe(f.ee)) + '</td>';
+              } else {
+                tail = '<td class="small">' + escHtmlBase(f.cp69 || '-') + '</td><td class="small">' + escHtmlBase(f.cp70 || '-') + '</td>';
+              }
+              var codeCell = hm ? '<button type="button" class="link-btn mono fw" data-open-fund="' + escHtmlBase(f.fc) + '">' + escHtmlBase(f.fc) + '</button>' : escHtmlBase(f.fc);
+              var actCell = hm ? '<td class="num no-print"><button type="button" class="btn-detail" data-open-fund="' + escHtmlBase(f.fc) + '">รายละเอียด</button></td>' : '';
+              return '<tr data-fc="' + escHtmlBase(f.fc) + '"' + (hm ? ' class="fund-click-row"' : '') + '>' +
+                '<td class="mono fw">' + codeCell + '</td>' +
+                '<td>' + escHtmlBase(f.fn) + '</td>' +
+                '<td class="nowrap">' + escHtmlBase(f.prov + ' · ' + f.dist) + '</td>' +
+                '<td class="' + catCls(f.cat) + ' fw">' + escHtmlBase(shortCatLabel(f.cat, f.st)) + '</td>' +
+                tail + actCell + '</tr>';
+            }).join('');
+          } else {
+            if (slice.length === 0) {
+              unitsTbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:28px" class="muted">ไม่พบหน่วยจัดบริการที่ตรงกับเงื่อนไขการค้นหา</td></tr>';
+              return;
+            }
+            unitsTbody.innerHTML = slice.map(function (u) {
+              var fcCell = hm ? '<button type="button" class="link-btn mono" data-open-fund="' + escHtmlBase(u.fc) + '">' + escHtmlBase(u.fc) + '</button>' : escHtmlBase(u.fc);
+              return '<tr>' +
+                '<td class="mono fw"><a class="unit-link" href="https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=' + encodeURIComponent(u.uc) + '" target="_blank" rel="noopener noreferrer" title="ดูข้อมูลหน่วยบริการ ' + escHtmlBase(u.uc) + ' ที่ระบบทะเบียนหน่วยบริการ สปสช.">' + escHtmlBase(u.uc) + '</a></td>' +
+                '<td>' + escHtmlBase(u.un) + '</td>' +
+                '<td class="small nowrap">' + escHtmlBase(u.aff) + '</td>' +
+                '<td class="mono">' + fcCell + '</td>' +
+                '<td>' + escHtmlBase(u.fn || '-') + '</td>' +
+                '<td class="nowrap">' + escHtmlBase(u.prov + ' · ' + u.dist) + '</td>' +
+                '<td class="' + catCls(u.cat) + ' fw">' + escHtmlBase(shortCatLabel(u.cat, u.st)) + '</td></tr>';
+            }).join('');
+          }
         }
 
         function render() {
@@ -1449,22 +1803,46 @@ export function renderCarePlanStaticHtml(
           filterBar.style.display = 'grid';
           panelFunds.style.display = state.tab === 'funds' ? 'block' : 'none';
           panelUnits.style.display = state.tab === 'units' ? 'block' : 'none';
+          updateFundSortHeaders();
 
           var isUnits = state.tab === 'units';
-          var allRows = isUnits ? unitRows : fundRows;
           var matched = getFiltered(isUnits);
           var totalPages = Math.max(1, Math.ceil(matched.length / PAGE));
           if (state.page > totalPages) state.page = totalPages;
           var start = (state.page - 1) * PAGE;
           var end = start + PAGE;
-          var visible = new Set(matched.slice(start, end));
-          for (var i = 0; i < allRows.length; i++) {
-            allRows[i].style.display = visible.has(allRows[i]) ? '' : 'none';
+          var slice = matched.slice(start, end);
+          if (CP_DATA) {
+            renderJsonRows(isUnits, slice);
+          } else {
+            var allRows = isUnits ? unitRows : fundRows;
+            var visible = new Set(slice);
+            for (var i = 0; i < allRows.length; i++) {
+              allRows[i].style.display = visible.has(allRows[i]) ? '' : 'none';
+            }
+            if (!isUnits && fundsTbody) {
+              var frag = document.createDocumentFragment();
+              for (var k = 0; k < slice.length; k++) frag.appendChild(slice[k]);
+              fundsTbody.appendChild(frag);
+            }
           }
           matchCount.textContent = 'พบ ' + matched.length.toLocaleString() + ' รายการ';
           renderPager(isUnits ? pagerUnits : pagerFunds, matched.length, state.page, totalPages);
         }
 
+        Array.prototype.forEach.call(document.querySelectorAll('[data-fsort]'), function (btn) {
+          btn.addEventListener('click', function () {
+            var k = btn.getAttribute('data-fsort');
+            if (state.sortKey === k) {
+              state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+              state.sortKey = k;
+              state.sortDir = (k === 'endDate' || k === 'fundCode') ? 'asc' : 'desc';
+            }
+            state.page = 1;
+            render();
+          });
+        });
         Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function (t) {
           t.addEventListener('click', function () { state.tab = t.getAttribute('data-tab'); state.page = 1; populateDistricts(); render(); });
         });
@@ -1514,19 +1892,33 @@ export function renderCarePlanStaticHtml(
           var headers = isUnits
             ? ['รหัสหน่วยจัดบริการ', 'ชื่อหน่วยบริการ', 'สังกัด', 'รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ']
             : ${hasTracking ? `['รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ', 'CP 2569 (ยังไม่สิ้นสุด)', 'CP 2570 (ยังไม่สิ้นสุด)', 'รวม CP ที่อนุมัติ', 'วันที่สิ้นสุดข้อตกลงเร็วที่สุด']` : `['รหัสกองทุน', 'ชื่อกองทุน', 'พื้นที่', 'สถานะ', 'CP ปี2569', 'CP ปี2570']`};
-          var csvCell = function (v) { var s = String(v || '').trim(); return (s.indexOf(',') !== -1 || s.indexOf('"') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+          var csvCell = function (v) { var s = String(v == null ? '' : v).trim(); return (s.indexOf(',') !== -1 || s.indexOf('"') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s; };
           var lines = [headers.map(csvCell).join(',')];
-          matched.forEach(function (r) {
-            var cells = [];
-            for (var c = 0; c < r.children.length; c++) {
-              if (!isUnits && ${hasFundModal ? 'true' : 'false'} && c === r.children.length - 1) continue;
-              var td = r.children[c];
-              var txt = (td.getAttribute('data-csv') || td.textContent).trim();
-              if (isUnits && c === 0) cells.push('="' + txt.replace(/"/g, '""') + '"');
-              else cells.push(csvCell(txt));
-            }
-            lines.push(cells.join(','));
-          });
+          if (CP_DATA) {
+            var ht = CP_DATA.ht === 1;
+            matched.forEach(function (it) {
+              var area = it.prov + ' · ' + it.dist + ' · ' + it.sub;
+              if (isUnits) {
+                lines.push(['="' + String(it.uc).replace(/"/g, '""') + '"', csvCell(it.un), csvCell(it.aff), csvCell(it.fc), csvCell(it.fn), csvCell(area), csvCell(shortCatLabel(it.cat, it.st))].join(','));
+              } else if (ht) {
+                lines.push([csvCell(it.fc), csvCell(it.fn), csvCell(area), csvCell(shortCatLabel(it.cat, it.st)), it.a69, it.a70, it.at, csvCell(fmtSlashBe(it.ee))].join(','));
+              } else {
+                lines.push([csvCell(it.fc), csvCell(it.fn), csvCell(area), csvCell(shortCatLabel(it.cat, it.st)), csvCell(it.cp69), csvCell(it.cp70)].join(','));
+              }
+            });
+          } else {
+            matched.forEach(function (r) {
+              var cells = [];
+              for (var c = 0; c < r.children.length; c++) {
+                if (!isUnits && ${hasFundModal ? 'true' : 'false'} && c === r.children.length - 1) continue;
+                var td = r.children[c];
+                var txt = (td.getAttribute('data-csv') || td.textContent).trim();
+                if (isUnits && c === 0) cells.push('="' + txt.replace(/"/g, '""') + '"');
+                else cells.push(csvCell(txt));
+              }
+              lines.push(cells.join(','));
+            });
+          }
           var blob = new Blob(['\\uFEFF' + lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
           var a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
@@ -1536,6 +1928,35 @@ export function renderCarePlanStaticHtml(
         });
 
         var MAP_DATA = ${mapStatsJson};
+        function normD(s) { return String(s || '').replace('อำเภอ', '').replace('กิ่งอำเภอ', '').replace(/\\s+/g, '').trim(); }
+        function mapFillExp30(cnt, total) {
+          if (total <= 0) return '#e7e5e4';
+          if (cnt === 0) return '#d1fae5';
+          if (cnt === 1) return '#fde68a';
+          if (cnt <= 3) return '#fdba74';
+          if (cnt <= 6) return '#f87171';
+          return '#dc2626';
+        }
+        (function hydrateExp30() {
+          Object.keys(MAP_DATA.provinces).forEach(function (k) { MAP_DATA.provinces[k].exp30 = 0; });
+          Object.keys(MAP_DATA.districts).forEach(function (k) { MAP_DATA.districts[k].exp30 = 0; });
+          var src = CP_DATA ? jsonFunds : fundRows;
+          for (var i = 0; i < src.length; i++) {
+            var it = src[i];
+            var expg = CP_DATA ? it.expg : (it.dataset.expg || '');
+            if (expg !== 'lt30') continue;
+            var pv = CP_DATA ? it.prov : (it.dataset.prov || '');
+            var dt = CP_DATA ? it.dist : (it.dataset.dist || '');
+            if (MAP_DATA.provinces[pv]) MAP_DATA.provinces[pv].exp30++;
+            var dk = pv + '::' + normD(dt);
+            if (MAP_DATA.districts[dk]) MAP_DATA.districts[dk].exp30++;
+          }
+          Array.prototype.forEach.call(document.querySelectorAll('.map-prov-sub'), function (el) {
+            var pv = el.getAttribute('data-prov');
+            var ps = MAP_DATA.provinces[pv];
+            el.setAttribute('data-exp30', ps ? ('สิ้นสุด ≤30 วัน: ' + ps.exp30) : '');
+          });
+        })();
         var mapLevel = 'district';
         var mapMetric = 'active';
         var mapHoveredKey = null;
@@ -1548,8 +1969,6 @@ export function renderCarePlanStaticHtml(
         var hotTitle = document.getElementById('hotTitle');
         var hotSub = document.getElementById('hotSub');
         var btnClearMap = document.getElementById('btnClearMap');
-
-        function normD(s) { return String(s || '').replace('อำเภอ', '').replace('กิ่งอำเภอ', '').replace(/\\s+/g, '').trim(); }
 
         function renderMapInspector() {
           var st = null;
@@ -1570,7 +1989,7 @@ export function renderCarePlanStaticHtml(
             '<dl class="map-dl"><div><dt>กองทุนทั้งหมด</dt><dd class="mono">' + st.totalFunds.toLocaleString() + '</dd></div>' +
             '<div><dt>หน่วยจัดบริการ</dt><dd class="mono">' + st.totalUnits.toLocaleString() + '</dd></div>' +
             '<div><dt class="st-emerald">อนุมัติปี 69–70</dt><dd class="mono st-emerald">' + st.activeFunds + ' (' + st.activeRatePct.toFixed(1) + '%)</dd></div>' +
-            '<div><dt class="st-amber">จะสิ้นสุด ธ.ค. 69</dt><dd class="mono st-amber">' + st.ending2569 + '</dd></div>' +
+            '<div><dt class="st-amber">สิ้นสุดใน 30 วัน</dt><dd class="mono st-amber">' + (st.exp30 || 0).toLocaleString() + '</dd></div>' +
             '<div style="grid-column:1 / -1;border-top:1px solid #e7e5e4;padding-top:8px"><dt class="st-rose">ขาดการดำเนินการรวม</dt><dd class="mono st-rose">' + st.inactiveTotal + ' <span class="muted" style="font-weight:400">(ต่อเนื่อง ' + st.inactiveContinuous + ' · 68–70: ' + st.inactive2568_2570 + ')</span></dd></div>' +
             (MAP_DATA.hasSurvey && st.surveyDependents > 0
               ? '<div style="grid-column:1 / -1;border-top:1px solid #bae6fd;padding-top:8px"><dt class="st-sky fw">ความครอบคลุม Care Plan</dt><dd class="mono st-sky">' + st.coveragePct.toFixed(1) + '% <span class="muted" style="font-weight:400">(ได้รับ ' + st.surveyCp.toLocaleString() + ' / ' + st.surveyDependents.toLocaleString() + ' · ขาด <strong class="st-rose">' + st.surveyGap.toLocaleString() + '</strong>)</span></dd></div>'
@@ -1583,9 +2002,11 @@ export function renderCarePlanStaticHtml(
             b.classList.toggle('active-blue', b.getAttribute('data-map-level') === mapLevel);
           });
           Array.prototype.forEach.call(document.querySelectorAll('[data-map-metric]'), function (b) {
-            var isAct = b.getAttribute('data-map-metric') === mapMetric;
+            var m = b.getAttribute('data-map-metric');
+            var isAct = m === mapMetric;
             b.classList.toggle('active-emerald', isAct && mapMetric === 'active');
             b.classList.toggle('active-rose', isAct && mapMetric === 'inactive');
+            b.classList.toggle('active-amber', isAct && mapMetric === 'expiring_30');
             b.classList.toggle('active-sky', isAct && mapMetric === 'coverage');
           });
           layerD.style.display = mapLevel === 'district' ? '' : 'none';
@@ -1593,13 +2014,31 @@ export function renderCarePlanStaticHtml(
           btnClearMap.style.display = (state.prov || state.dist) ? 'inline-flex' : 'none';
 
           Array.prototype.forEach.call(document.querySelectorAll('.map-dist'), function (el) {
-            el.setAttribute('fill', mapMetric === 'active' ? el.getAttribute('data-fa') : (mapMetric === 'coverage' ? el.getAttribute('data-fc') : el.getAttribute('data-fi')));
+            var key = el.getAttribute('data-key');
+            var dst = MAP_DATA.districts[key];
+            var fill = mapMetric === 'active'
+              ? el.getAttribute('data-fa')
+              : (mapMetric === 'coverage'
+                ? el.getAttribute('data-fc')
+                : (mapMetric === 'expiring_30'
+                  ? mapFillExp30(dst ? (dst.exp30 || 0) : 0, dst ? dst.totalFunds : 0)
+                  : el.getAttribute('data-fi')));
+            el.setAttribute('fill', fill);
             var isSel = state.prov === el.getAttribute('data-prov') && normD(state.dist) === normD(el.getAttribute('data-dist'));
             el.classList.toggle('selected', isSel);
             el.classList.toggle('dimmed', Boolean(state.prov) && state.prov !== el.getAttribute('data-prov'));
           });
           Array.prototype.forEach.call(document.querySelectorAll('.map-prov'), function (el) {
-            el.setAttribute('fill', mapMetric === 'active' ? el.getAttribute('data-fa') : (mapMetric === 'coverage' ? el.getAttribute('data-fc') : el.getAttribute('data-fi')));
+            var key = el.getAttribute('data-key');
+            var pst = MAP_DATA.provinces[key];
+            var fill = mapMetric === 'active'
+              ? el.getAttribute('data-fa')
+              : (mapMetric === 'coverage'
+                ? el.getAttribute('data-fc')
+                : (mapMetric === 'expiring_30'
+                  ? mapFillExp30(pst ? (pst.exp30 || 0) : 0, pst ? pst.totalFunds : 0)
+                  : el.getAttribute('data-fi')));
+            el.setAttribute('fill', fill);
             el.classList.toggle('selected', state.prov === el.getAttribute('data-prov') && !state.dist);
           });
           Array.prototype.forEach.call(document.querySelectorAll('.map-prov-outline'), function (el) {
@@ -1609,24 +2048,35 @@ export function renderCarePlanStaticHtml(
           });
           Array.prototype.forEach.call(document.querySelectorAll('.map-prov-sub'), function (el) {
             el.style.display = mapLevel === 'province' ? '' : 'none';
-            el.textContent = mapMetric === 'active' ? el.getAttribute('data-active') : (mapMetric === 'coverage' ? el.getAttribute('data-cov') : el.getAttribute('data-inact'));
+            el.textContent = mapMetric === 'active'
+              ? el.getAttribute('data-active')
+              : (mapMetric === 'coverage'
+                ? el.getAttribute('data-cov')
+                : (mapMetric === 'expiring_30' ? el.getAttribute('data-exp30') : el.getAttribute('data-inact')));
           });
 
           var legend = mapMetric === 'active'
             ? { label: 'ร้อยละกองทุนอนุมัติปี 2569–2570:', items: [['#f87171','< 40%'],['#fcd34d','40–59%'],['#6ee7b7','60–74%'],['#10b981','75–89%'],['#047857','90–100%']] }
             : (mapMetric === 'coverage'
                 ? { label: 'ความครอบคลุม Care Plan:', items: [['#f87171','< 50%'],['#fcd34d','50–69%'],['#7dd3fc','70–79%'],['#0ea5e9','80–89%'],['#0369a1','90–100%']] }
-                : { label: 'จำนวนกองทุนขาดดำเนินการ:', items: [['#a7f3d0','0 แห่ง'],['#fde68a','1–2'],['#fbbf24','3–5'],['#f97316','6–9'],['#dc2626','10+']] });
+                : (mapMetric === 'expiring_30'
+                    ? { label: 'กองทุนสิ้นสุดข้อตกลงใน 30 วัน:', items: [['#d1fae5','0 แห่ง'],['#fde68a','1'],['#fdba74','2–3'],['#f87171','4–6'],['#dc2626','7+']] }
+                    : { label: 'จำนวนกองทุนขาดดำเนินการ:', items: [['#a7f3d0','0 แห่ง'],['#fde68a','1–2'],['#fbbf24','3–5'],['#f97316','6–9'],['#dc2626','10+']] }));
           mapLegend.innerHTML = '<strong>' + legend.label + '</strong><span style="display:flex;flex-wrap:wrap;gap:10px">' + legend.items.map(function (it) {
             return '<span><span class="swatch" style="background:' + it[0] + ';border:1px solid rgba(0,0,0,0.1)"></span>' + it[1] + '</span>';
           }).join('') + '</span>';
 
           hotTitle.textContent = state.prov ? '10 อำเภอควรติดตาม (จ.' + state.prov + ')' : '10 อำเภอควรติดตามให้เกิดการดูแลต่อเนื่อง';
-          hotSub.textContent = mapMetric === 'inactive' ? 'เรียงตามจำนวนกองทุนขาดดำเนินการมากที่สุด' : (mapMetric === 'coverage' ? 'เรียงตามความครอบคลุม Care Plan ต่ำที่สุด' : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด');
+          hotSub.textContent = mapMetric === 'inactive'
+            ? 'เรียงตามจำนวนกองทุนขาดดำเนินการมากที่สุด'
+            : (mapMetric === 'coverage'
+              ? 'เรียงตามความครอบคลุม Care Plan ต่ำที่สุด'
+              : (mapMetric === 'expiring_30' ? 'เรียงตามกองทุนที่จะสิ้นสุดข้อตกลงใน 30 วันมากที่สุด' : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด'));
           var dList = Object.keys(MAP_DATA.districts).map(function (k) { return { key: k, v: MAP_DATA.districts[k] }; })
             .filter(function (x) { return !state.prov || x.v.province === state.prov; });
           dList.sort(function (a, b) {
             if (mapMetric === 'inactive') return (b.v.inactiveTotal - a.v.inactiveTotal) || (a.v.activeRatePct - b.v.activeRatePct);
+            if (mapMetric === 'expiring_30') return ((b.v.exp30 || 0) - (a.v.exp30 || 0)) || (a.v.activeRatePct - b.v.activeRatePct);
             if (mapMetric === 'coverage') return (a.v.coveragePct - b.v.coveragePct) || (b.v.surveyGap - a.v.surveyGap);
             return (a.v.activeRatePct - b.v.activeRatePct) || (b.v.inactiveTotal - a.v.inactiveTotal);
           });
@@ -1634,7 +2084,9 @@ export function renderCarePlanStaticHtml(
             var sel = state.prov === x.v.province && normD(state.dist) === normD(x.v.district);
             var metricHtml = mapMetric === 'coverage'
               ? '<span class="st-sky fw">' + x.v.coveragePct.toFixed(1) + '%</span> · <span class="st-rose">ขาด ' + x.v.surveyGap.toLocaleString() + '</span>'
-              : '<span class="st-rose fw">ขาด ' + x.v.inactiveTotal + '</span> / ' + x.v.activeRatePct.toFixed(0) + '%';
+              : (mapMetric === 'expiring_30'
+                ? '<span class="st-amber fw">' + (x.v.exp30 || 0) + ' กองทุน</span>'
+                : '<span class="st-rose fw">ขาด ' + x.v.inactiveTotal + '</span> / ' + x.v.activeRatePct.toFixed(0) + '%');
             return '<li><button type="button" class="hot-btn' + (sel ? ' selected' : '') + '" data-hp="' + x.v.province + '" data-hd="' + x.v.district + '"><span><strong>อ.' + x.v.district + '</strong> <span class="muted">' + x.v.province + '</span></span><span class="mono" style="font-size:12px">' + metricHtml + '</span></button></li>';
           }).join('');
           Array.prototype.forEach.call(hotList.querySelectorAll('.hot-btn'), function (b) {
@@ -1695,21 +2147,39 @@ export function renderCarePlanStaticHtml(
         var fmWl = document.getElementById('fmWl');
         var fmCsv = document.getElementById('fmCsv');
         var fundMetaMap = {};
-        fundRows.forEach(function (tr) {
-          fundMetaMap[tr.dataset.fc] = {
-            fundCode: tr.dataset.fc,
-            fundName: tr.dataset.fn,
-            province: tr.dataset.prov,
-            district: tr.dataset.dist,
-            subdistrict: tr.dataset.sub,
-            cat: tr.dataset.cat,
-            status: tr.dataset.st,
-            a69: Number(tr.dataset.a69 || 0),
-            a70: Number(tr.dataset.a70 || 0),
-            at: Number(tr.dataset.at || 0),
-            ee: tr.dataset.ee || ''
-          };
-        });
+        if (CP_DATA) {
+          jsonFunds.forEach(function (f) {
+            fundMetaMap[f.fc] = {
+              fundCode: f.fc,
+              fundName: f.fn,
+              province: f.prov,
+              district: f.dist,
+              subdistrict: f.sub,
+              cat: f.cat,
+              status: f.st,
+              a69: f.a69,
+              a70: f.a70,
+              at: f.at,
+              ee: f.ee
+            };
+          });
+        } else {
+          fundRows.forEach(function (tr) {
+            fundMetaMap[tr.dataset.fc] = {
+              fundCode: tr.dataset.fc,
+              fundName: tr.dataset.fn,
+              province: tr.dataset.prov,
+              district: tr.dataset.dist,
+              subdistrict: tr.dataset.sub,
+              cat: tr.dataset.cat,
+              status: tr.dataset.st,
+              a69: Number(tr.dataset.a69 || 0),
+              a70: Number(tr.dataset.a70 || 0),
+              at: Number(tr.dataset.at || 0),
+              ee: tr.dataset.ee || ''
+            };
+          });
+        }
         function fmtThDate(iso) {
           if (!iso) return '-';
           var p = iso.split('-');
@@ -1908,7 +2378,7 @@ export function renderCarePlanStaticHtml(
             SURVEY_ROWS_BY_FUND[r[2]].push(r);
           });
           (function initSurvey() {
-            var svState = { mode: 'funds', q: '', prov: '', dist: '', gap: '', sort: 'gap_desc', page: 1 };
+            var svState = { mode: 'funds', q: '', prov: '', dist: '', gap: '', sort: 'gap_desc', sortDir: 'desc', page: 1 };
             var svQ = document.getElementById('svQ');
             var svProv = document.getElementById('svProv');
             var svDist = document.getElementById('svDist');
@@ -1918,6 +2388,7 @@ export function renderCarePlanStaticHtml(
             var svTabFunds = document.getElementById('svTabFunds');
             var svTabUnits = document.getElementById('svTabUnits');
             var svBtnCsv = document.getElementById('svBtnCsv');
+            var svBtnUnmatchedCsv = document.getElementById('svBtnUnmatchedCsv');
             var svBtnAllProv = document.getElementById('svBtnAllProv');
             var svMatchCount = document.getElementById('svMatchCount');
             var svThead = document.getElementById('svThead');
@@ -1933,6 +2404,29 @@ export function renderCarePlanStaticHtml(
               return tr ? (tr.dataset.fn || fc) : fc;
             }
             function covClass(pct) { return pct >= 95 ? 'st-emerald' : (pct >= 85 ? 'st-orange' : 'st-rose'); }
+            function svSortBtn(label, key, modeName) {
+              var active = svState.sort === modeName;
+              var arrow = active ? (svState.sortDir === 'asc' ? '▲' : '▼') : '↕';
+              return '<th class="num" aria-sort="' + (active ? (svState.sortDir === 'asc' ? 'ascending' : 'descending') : 'none') + '"><button type="button" class="sort-th" data-svsort="' + key + '">' + label + '<span class="sort-ind' + (active ? ' on' : '') + '">' + arrow + '</span></button></th>';
+            }
+            function bindSvSort() {
+              Array.prototype.forEach.call(svThead.querySelectorAll('[data-svsort]'), function (btn) {
+                btn.addEventListener('click', function () {
+                  var k = btn.getAttribute('data-svsort');
+                  var modeMap = { dep: 'dep_desc', cp: 'cp_desc', gap: 'gap_desc', cov: 'cov_asc' };
+                  var target = modeMap[k];
+                  if (svState.sort === target) {
+                    svState.sortDir = svState.sortDir === 'asc' ? 'desc' : 'asc';
+                  } else {
+                    svState.sort = target;
+                    svState.sortDir = k === 'cov' ? 'asc' : 'desc';
+                    if (svSort) svSort.value = target;
+                  }
+                  svState.page = 1;
+                  renderSv();
+                });
+              });
+            }
             function fillSvDist() {
               var set = {};
               SURVEY_DATA.rows.forEach(function (r) { if (!svState.prov || r[0] === svState.prov) set[r[1]] = true; });
@@ -1961,20 +2455,23 @@ export function renderCarePlanStaticHtml(
                 }
                 out.push(item);
               }
+              var mul = svState.sortDir === 'asc' ? 1 : -1;
               if (svState.sort === 'gap_desc') {
                 out.sort(function (a, b) {
                   var ad = isUnits ? a[8] : a[7], ac = isUnits ? a[7] : a[6];
                   var bd = isUnits ? b[8] : b[7], bc = isUnits ? b[7] : b[6];
-                  return (bd - bc) - (ad - ac) || ((ad > 0 ? ac / ad : 0) - (bd > 0 ? bc / bd : 0));
+                  return ((ad - ac) - (bd - bc)) * mul || ((ad > 0 ? ac / ad : 0) - (bd > 0 ? bc / bd : 0));
                 });
               } else if (svState.sort === 'cov_asc') {
                 out.sort(function (a, b) {
                   var ad = isUnits ? a[8] : a[7], ac = isUnits ? a[7] : a[6];
                   var bd = isUnits ? b[8] : b[7], bc = isUnits ? b[7] : b[6];
-                  return ((ad > 0 ? ac / ad : 0) - (bd > 0 ? bc / bd : 0)) || ((bd - bc) - (ad - ac));
+                  return ((ad > 0 ? ac / ad : 0) - (bd > 0 ? bc / bd : 0)) * mul || ((bd - bc) - (ad - ac));
                 });
               } else if (svState.sort === 'dep_desc') {
-                out.sort(function (a, b) { return (isUnits ? b[8] - a[8] : b[7] - a[7]); });
+                out.sort(function (a, b) { return ((isUnits ? a[8] - b[8] : a[7] - b[7])) * mul; });
+              } else if (svState.sort === 'cp_desc') {
+                out.sort(function (a, b) { return ((isUnits ? a[7] - b[7] : a[6] - b[6])) * mul; });
               }
               return out;
             }
@@ -1995,7 +2492,8 @@ export function renderCarePlanStaticHtml(
               var slice = list.slice(start, start + PAGE);
               svMatchCount.innerHTML = 'พบ <strong class="mono">' + total.toLocaleString() + '</strong> รายการ';
               if (isUnits) {
-                svThead.innerHTML = '<tr><th>หน่วยสำรวจ</th><th>กองทุน</th><th>จังหวัด / อำเภอ</th><th class="num">ทั้งหมด</th><th class="num">ได้รับบริการตาม CP</th><th class="num">ยังไม่ได้จัดทำ CP</th><th class="num">% ครอบคลุม</th></tr>';
+                svThead.innerHTML = '<tr><th>หน่วยสำรวจ</th><th>กองทุน</th><th>จังหวัด / อำเภอ</th>' + svSortBtn('ทั้งหมด', 'dep', 'dep_desc') + svSortBtn('ได้รับบริการตาม CP', 'cp', 'cp_desc') + svSortBtn('ยังไม่ได้จัดทำ CP', 'gap', 'gap_desc') + svSortBtn('% ครอบคลุม', 'cov', 'cov_asc') + '</tr>';
+                bindSvSort();
                 svTbody.innerHTML = slice.length === 0 ? '<tr><td colspan="7" style="text-align:center;padding:28px" class="muted">ไม่พบข้อมูลที่ตรงกับตัวกรอง</td></tr>' : slice.map(function (r) {
                   var gap = r[8] - r[7];
                   var pct = r[8] > 0 ? (r[7] / r[8]) * 100 : 0;
@@ -2009,7 +2507,8 @@ export function renderCarePlanStaticHtml(
                     '<td class="num mono fw ' + covClass(pct) + '">' + pct.toFixed(1) + '%</td></tr>';
                 }).join('');
               } else {
-                svThead.innerHTML = '<tr><th>รหัส</th><th>ชื่อกองทุน</th><th>จังหวัด / อำเภอ</th><th class="num">หน่วย</th><th class="num">ทั้งหมด</th><th class="num">ได้รับบริการตาม CP</th><th class="num">ยังไม่ได้จัดทำ CP</th><th class="num">% ครอบคลุม</th></tr>';
+                svThead.innerHTML = '<tr><th>รหัส</th><th>ชื่อกองทุน</th><th>จังหวัด / อำเภอ</th><th class="num">หน่วย</th>' + svSortBtn('ทั้งหมด', 'dep', 'dep_desc') + svSortBtn('ได้รับบริการตาม CP', 'cp', 'cp_desc') + svSortBtn('ยังไม่ได้จัดทำ CP', 'gap', 'gap_desc') + svSortBtn('% ครอบคลุม', 'cov', 'cov_asc') + '</tr>';
+                bindSvSort();
                 svTbody.innerHTML = slice.length === 0 ? '<tr><td colspan="8" style="text-align:center;padding:28px" class="muted">ไม่พบข้อมูลที่ตรงกับตัวกรอง</td></tr>' : slice.map(function (f) {
                   var gap = f[7] - f[6];
                   var pct = f[7] > 0 ? (f[6] / f[7]) * 100 : 0;
@@ -2041,13 +2540,29 @@ export function renderCarePlanStaticHtml(
                 });
               }
             }
+            if (svBtnUnmatchedCsv) {
+              svBtnUnmatchedCsv.addEventListener('click', function () {
+                var q = function (v) { var s = String(v == null ? '' : v); return (s.indexOf(',') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\\n') !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+                var list = SURVEY_DATA.rows.filter(function (r) { return r[4] !== 1; }).sort(function (a, b) { return (b[8] - a[8]) || ((b[8] - b[7]) - (a[8] - a[7])); });
+                var lines = [['รหัสหน่วยบริการ','รหัสกองทุน','ชื่อกองทุน','จังหวัด','อำเภอ','ทั้งหมด','ได้รับบริการตาม CP','ยังไม่ได้จัดทำ CP','ลิงก์ reghosp'].map(q).join(',')];
+                list.forEach(function (r) {
+                  lines.push(['="' + r[3] + '"', r[2], getFundName(r[2]), r[0], r[1], r[8], r[7], r[8] - r[7], 'https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=' + encodeURIComponent(r[3])].map(q).join(','));
+                });
+                var blob = new Blob(['\\uFEFF' + lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
+                var a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'ltc-unmatched-units-' + SURVEY_DATA.dateStamp + '.csv';
+                a.click();
+                URL.revokeObjectURL(a.href);
+              });
+            }
             svTabFunds.addEventListener('click', function () { svState.mode = 'funds'; svState.page = 1; renderSv(); });
             svTabUnits.addEventListener('click', function () { svState.mode = 'units'; svState.page = 1; renderSv(); });
             svQ.addEventListener('input', function () { svState.q = svQ.value; svState.page = 1; renderSv(); });
             svProv.addEventListener('change', function () { svState.prov = svProv.value; svState.dist = ''; svState.page = 1; fillSvDist(); renderSv(); });
             svDist.addEventListener('change', function () { svState.dist = svDist.value; svState.page = 1; renderSv(); });
             svGap.addEventListener('change', function () { svState.gap = svGap.value; svState.page = 1; renderSv(); });
-            svSort.addEventListener('change', function () { svState.sort = svSort.value; svState.page = 1; renderSv(); });
+            svSort.addEventListener('change', function () { svState.sort = svSort.value; svState.sortDir = svSort.value === 'cov_asc' ? 'asc' : 'desc'; svState.page = 1; renderSv(); });
             svReset.addEventListener('click', function () { svState.q = ''; svState.prov = ''; svState.dist = ''; svState.gap = ''; svQ.value = ''; svProv.value = ''; svGap.value = ''; svState.page = 1; fillSvDist(); renderSv(); });
             svBtnAllProv.addEventListener('click', function () { svState.prov = ''; svState.dist = ''; svProv.value = ''; svState.page = 1; fillSvDist(); renderSv(); });
             svProvBtns.forEach(function (b) {

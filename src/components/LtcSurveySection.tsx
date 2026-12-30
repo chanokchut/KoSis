@@ -4,7 +4,9 @@ import type { LtcSurveyDataset, LtcSurveyFundSummary, LtcSurveyRow } from '../ty
 
 type SurveyViewMode = 'funds' | 'units';
 type GapFilter = '' | 'has_gap' | 'full';
-type SortMode = 'area' | 'gap_desc' | 'cov_asc' | 'dep_desc';
+type SortMode = 'area' | 'gap_desc' | 'cov_asc' | 'dep_desc' | 'cp_desc';
+type SurveySortKey = 'dep' | 'cp' | 'gap' | 'cov';
+type SortDir = 'asc' | 'desc';
 
 const PAGE_SIZE = 20;
 
@@ -56,8 +58,52 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
   const [district, setDistrict] = useState('');
   const [gapFilter, setGapFilter] = useState<GapFilter>('');
   const [sortMode, setSortMode] = useState<SortMode>('gap_desc');
+  const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+
+  const toggleSurveySort = (key: SurveySortKey) => {
+    const modeMap: Record<SurveySortKey, SortMode> = {
+      dep: 'dep_desc',
+      cp: 'cp_desc',
+      gap: 'gap_desc',
+      cov: 'cov_asc',
+    };
+    const defaultDir: Record<SurveySortKey, SortDir> = {
+      dep: 'desc',
+      cp: 'desc',
+      gap: 'desc',
+      cov: 'asc',
+    };
+    const targetMode = modeMap[key];
+    if (sortMode === targetMode) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortMode(targetMode);
+      setSortDir(defaultDir[key]);
+    }
+    setPage(1);
+  };
+
+  const surveySortKeyFromMode = (m: SortMode): SurveySortKey | null => {
+    if (m === 'dep_desc') return 'dep';
+    if (m === 'cp_desc') return 'cp';
+    if (m === 'gap_desc') return 'gap';
+    if (m === 'cov_asc') return 'cov';
+    return null;
+  };
+
+  const surveySortIndicator = (key: SurveySortKey) => {
+    if (surveySortKeyFromMode(sortMode) !== key) {
+      return <span className="ml-1 text-stone-300" aria-hidden="true">↕</span>;
+    }
+    return <span className="ml-1 text-blue-700" aria-hidden="true">{sortDir === 'asc' ? '▲' : '▼'}</span>;
+  };
+
+  const surveyAriaSort = (key: SurveySortKey): 'ascending' | 'descending' | 'none' => {
+    if (surveySortKeyFromMode(sortMode) !== key) return 'none';
+    return sortDir === 'asc' ? 'ascending' : 'descending';
+  };
 
   const districts = useMemo(() => {
     const set = new Set<string>();
@@ -84,17 +130,21 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
         f.subdistrict.toLowerCase().includes(q)
       );
     });
+    const mul = sortDir === 'asc' ? 1 : -1;
     if (sortMode === 'gap_desc') {
-      return [...list].sort((a, b) => b.gapCount - a.gapCount || a.coveragePct - b.coveragePct);
+      return [...list].sort((a, b) => (a.gapCount - b.gapCount) * mul || a.coveragePct - b.coveragePct);
     }
     if (sortMode === 'cov_asc') {
-      return [...list].sort((a, b) => a.coveragePct - b.coveragePct || b.gapCount - a.gapCount);
+      return [...list].sort((a, b) => (a.coveragePct - b.coveragePct) * mul || b.gapCount - a.gapCount);
     }
     if (sortMode === 'dep_desc') {
-      return [...list].sort((a, b) => b.totalDependents - a.totalDependents);
+      return [...list].sort((a, b) => (a.totalDependents - b.totalDependents) * mul);
+    }
+    if (sortMode === 'cp_desc') {
+      return [...list].sort((a, b) => (a.carePlanCount - b.carePlanCount) * mul);
     }
     return list;
-  }, [survey.fundSummaries, province, district, gapFilter, sortMode, search]);
+  }, [survey.fundSummaries, province, district, gapFilter, sortMode, sortDir, search]);
 
   const filteredUnits = useMemo<LtcSurveyRow[]>(() => {
     const q = search.trim().toLowerCase();
@@ -114,17 +164,30 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
         r.subdistrict.toLowerCase().includes(q)
       );
     });
+    const mul = sortDir === 'asc' ? 1 : -1;
     if (sortMode === 'gap_desc') {
-      return [...list].sort((a, b) => b.gapCount - a.gapCount || a.coveragePct - b.coveragePct);
+      return [...list].sort((a, b) => (a.gapCount - b.gapCount) * mul || a.coveragePct - b.coveragePct);
     }
     if (sortMode === 'cov_asc') {
-      return [...list].sort((a, b) => a.coveragePct - b.coveragePct || b.gapCount - a.gapCount);
+      return [...list].sort((a, b) => (a.coveragePct - b.coveragePct) * mul || b.gapCount - a.gapCount);
     }
     if (sortMode === 'dep_desc') {
-      return [...list].sort((a, b) => b.totalDependents - a.totalDependents);
+      return [...list].sort((a, b) => (a.totalDependents - b.totalDependents) * mul);
+    }
+    if (sortMode === 'cp_desc') {
+      return [...list].sort((a, b) => (a.carePlanCount - b.carePlanCount) * mul);
     }
     return list;
-  }, [survey.rows, province, district, gapFilter, sortMode, search]);
+  }, [survey.rows, province, district, gapFilter, sortMode, sortDir, search]);
+
+  const unmatchedRows = useMemo(
+    () => [...survey.rows.filter((r) => !r.unitNameMatched)].sort((a, b) => b.totalDependents - a.totalDependents || b.gapCount - a.gapCount),
+    [survey.rows],
+  );
+  const unmatchedUniqueCount = useMemo(
+    () => new Set(unmatchedRows.map((r) => r.unitCode)).size,
+    [unmatchedRows],
+  );
 
   const activeRowsCount = viewMode === 'units' ? filteredUnits.length : filteredFunds.length;
   const totalPages = Math.max(1, Math.ceil(activeRowsCount / PAGE_SIZE));
@@ -214,6 +277,34 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
     }
   };
 
+  const handleExportUnmatchedCsv = () => {
+    triggerCsvDownload(
+      `ltc-unmatched-units-${survey.dateStamp}.csv`,
+      [
+        'รหัสหน่วยบริการ',
+        'รหัสกองทุน',
+        'ชื่อกองทุน',
+        'จังหวัด',
+        'อำเภอ',
+        'ทั้งหมด',
+        'ได้รับบริการตาม CP',
+        'ยังไม่ได้จัดทำ CP',
+        'ลิงก์ reghosp',
+      ],
+      unmatchedRows.map((r) => [
+        `="${r.unitCode}"`,
+        r.fundCode,
+        r.fundName,
+        r.province,
+        r.district,
+        String(r.totalDependents),
+        String(r.carePlanCount),
+        String(r.gapCount),
+        `https://reghosp.nhso.go.th/hospital_search/information/detail.xhtml?hcode=${encodeURIComponent(r.unitCode)}`,
+      ]),
+    );
+  };
+
   return (
     <section
       id="dependent-survey"
@@ -222,7 +313,7 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-stone-200 pb-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-medium text-stone-500">
             ฐานข้อมูลผู้มีภาวะพึ่งพิง (หน่วยจัดบริการสำรวจ) · ข้อมูล ณ {survey.asOf}
           </p>
@@ -237,14 +328,27 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
               : ''}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
-        >
-          <Download className="w-3.5 h-3.5" />
-          ส่งออก CSV ({viewMode === 'units' ? 'รายหน่วย' : 'รายกองทุน'})
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
+          {unmatchedRows.length > 0 && (
+            <button
+              type="button"
+              onClick={handleExportUnmatchedCsv}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              title="ส่งออกเฉพาะหน่วยบริการที่ยังไม่พบชื่อในฐานข้อมูลหน่วยบริการ"
+            >
+              <Download className="w-3.5 h-3.5" />
+              ส่งออกหน่วยยังไม่พบชื่อ ({unmatchedUniqueCount.toLocaleString()})
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            ส่งออก CSV ({viewMode === 'units' ? 'รายหน่วย' : 'รายกองทุน'})
+          </button>
+        </div>
       </div>
 
       {/* KPI Strip */}
@@ -422,11 +526,11 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
 
       {/* Interactive Table */}
       <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
-        <div className="px-4 sm:px-6 pt-4 pb-3 border-b border-stone-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 pt-4 pb-3 border-b border-stone-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 print:hidden">
           <div
             role="tablist"
             aria-label="เลือกมุมมองข้อมูลผู้มีภาวะพึ่งพิง"
-            className="inline-flex items-center gap-1 p-1 bg-stone-100 rounded-lg self-start"
+            className="inline-flex flex-wrap items-center gap-1 p-1 bg-stone-100 rounded-lg self-start max-w-full"
           >
             <button
               type="button"
@@ -464,7 +568,7 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
         </div>
 
         {/* Filters */}
-        <div className="px-4 sm:px-6 py-3.5 bg-stone-50/70 border-b border-stone-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+        <div className="px-4 sm:px-6 py-3.5 bg-stone-50/70 border-b border-stone-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 print:hidden">
           <div className="lg:col-span-4 relative">
             <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -534,7 +638,9 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
             <select
               value={sortMode}
               onChange={(e) => {
-                setSortMode(e.target.value as SortMode);
+                const next = e.target.value as SortMode;
+                setSortMode(next);
+                setSortDir(next === 'cov_asc' ? 'asc' : 'desc');
                 setPage(1);
               }}
               aria-label="เรียงลำดับ"
@@ -543,6 +649,7 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
               <option value="gap_desc">ขาดมากสุดก่อน</option>
               <option value="cov_asc">ครอบคลุมต่ำสุดก่อน</option>
               <option value="dep_desc">ผู้พึ่งพิงมากสุดก่อน</option>
+              <option value="cp_desc">ได้รับ CP มากสุดก่อน</option>
               <option value="area">ตามจังหวัด/อำเภอ</option>
             </select>
             {hasFilters && (
@@ -568,10 +675,26 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                   <th scope="col" className="text-left font-semibold px-4 py-2.5">ชื่อกองทุน</th>
                   <th scope="col" className="text-left font-semibold px-4 py-2.5 whitespace-nowrap">จังหวัด / อำเภอ</th>
                   <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">หน่วย</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ทั้งหมด</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ได้รับบริการตาม CP</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ยังไม่ได้จัดทำ CP</th>
-                  <th scope="col" className="text-right font-semibold px-4 py-2.5 whitespace-nowrap">% ครอบคลุม</th>
+                  <th scope="col" aria-sort={surveyAriaSort('dep')} className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">
+                    <button type="button" onClick={() => toggleSurveySort('dep')} className="inline-flex items-center justify-end hover:text-stone-900 cursor-pointer">
+                      ทั้งหมด{surveySortIndicator('dep')}
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort={surveyAriaSort('cp')} className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">
+                    <button type="button" onClick={() => toggleSurveySort('cp')} className="inline-flex items-center justify-end hover:text-stone-900 cursor-pointer">
+                      ได้รับบริการตาม CP{surveySortIndicator('cp')}
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort={surveyAriaSort('gap')} className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">
+                    <button type="button" onClick={() => toggleSurveySort('gap')} className="inline-flex items-center justify-end hover:text-stone-900 cursor-pointer">
+                      ยังไม่ได้จัดทำ CP{surveySortIndicator('gap')}
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort={surveyAriaSort('cov')} className="text-right font-semibold px-4 py-2.5 whitespace-nowrap">
+                    <button type="button" onClick={() => toggleSurveySort('cov')} className="inline-flex items-center justify-end hover:text-stone-900 cursor-pointer">
+                      % ครอบคลุม{surveySortIndicator('cov')}
+                    </button>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -629,10 +752,26 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
                   <th scope="col" className="text-left font-semibold px-4 py-2.5 whitespace-nowrap">หน่วยสำรวจ</th>
                   <th scope="col" className="text-left font-semibold px-4 py-2.5 whitespace-nowrap">กองทุน</th>
                   <th scope="col" className="text-left font-semibold px-4 py-2.5 whitespace-nowrap">จังหวัด / อำเภอ</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ทั้งหมด</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ได้รับบริการตาม CP</th>
-                  <th scope="col" className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">ยังไม่ได้จัดทำ CP</th>
-                  <th scope="col" className="text-right font-semibold px-4 py-2.5 whitespace-nowrap">% ครอบคลุม</th>
+                  <th scope="col" aria-sort={surveyAriaSort('dep')} className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">
+                    <button type="button" onClick={() => toggleSurveySort('dep')} className="inline-flex items-center justify-end hover:text-stone-900 cursor-pointer">
+                      ทั้งหมด{surveySortIndicator('dep')}
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort={surveyAriaSort('cp')} className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">
+                    <button type="button" onClick={() => toggleSurveySort('cp')} className="inline-flex items-center justify-end hover:text-stone-900 cursor-pointer">
+                      ได้รับบริการตาม CP{surveySortIndicator('cp')}
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort={surveyAriaSort('gap')} className="text-right font-semibold px-3 py-2.5 whitespace-nowrap">
+                    <button type="button" onClick={() => toggleSurveySort('gap')} className="inline-flex items-center justify-end hover:text-stone-900 cursor-pointer">
+                      ยังไม่ได้จัดทำ CP{surveySortIndicator('gap')}
+                    </button>
+                  </th>
+                  <th scope="col" aria-sort={surveyAriaSort('cov')} className="text-right font-semibold px-4 py-2.5 whitespace-nowrap">
+                    <button type="button" onClick={() => toggleSurveySort('cov')} className="inline-flex items-center justify-end hover:text-stone-900 cursor-pointer">
+                      % ครอบคลุม{surveySortIndicator('cov')}
+                    </button>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -705,7 +844,7 @@ export function LtcSurveySection({ survey, onOpenFund }: LtcSurveySectionProps) 
 
         {/* Pagination */}
         {activeRowsCount > PAGE_SIZE && (
-          <div className="px-4 sm:px-6 py-3 border-t border-stone-200 flex items-center justify-between gap-4 text-xs text-stone-600">
+          <div className="px-4 sm:px-6 py-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-600 print:hidden">
             <span className="tabular-nums">
               แสดง {startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, activeRowsCount)} จาก {activeRowsCount.toLocaleString()} รายการ
             </span>

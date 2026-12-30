@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, Printer } from 'lucide-react';
 import type { CarePlanDataset, CarePlanStatusCategory } from '../types/carePlan';
 import type { LtcSurveyDataset } from '../types/ltcSurvey';
 import type { LtcCarePlanComparisonMeta } from '../data/ltcCarePlanCurrent';
@@ -240,39 +240,50 @@ export function LtcCarePlanView({ onNavigate, embed = false }: LtcCarePlanViewPr
   const canIncreaseFont = scaleIdx < FONT_SCALE_STEPS.length - 1;
 
   const fontSizeControls = (
-    <div
-      role="group"
-      aria-label="ปรับขนาดตัวอักษร"
-      className="inline-flex items-center rounded-lg border border-stone-300 bg-white overflow-hidden h-[38px]"
-    >
+    <div className="flex flex-wrap items-center gap-2 print:hidden">
+      <div
+        role="group"
+        aria-label="ปรับขนาดตัวอักษร"
+        className="inline-flex items-center rounded-lg border border-stone-300 bg-white overflow-hidden min-h-[38px]"
+      >
+        <button
+          type="button"
+          onClick={() => canDecreaseFont && setFontScale(FONT_SCALE_STEPS[scaleIdx - 1])}
+          disabled={!canDecreaseFont}
+          title="ลดขนาดตัวอักษร"
+          aria-label="ลดขนาดตัวอักษร"
+          className="px-2.5 py-1.5 text-sm font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        >
+          ก−
+        </button>
+        <button
+          type="button"
+          onClick={() => setFontScale(1)}
+          title="รีเซ็ตขนาดตัวอักษรเป็น 100%"
+          aria-label={`ขนาดตัวอักษร ${Math.round(fontScale * 100)}% คลิกเพื่อรีเซ็ต`}
+          className="px-2.5 py-1.5 text-xs font-mono font-semibold text-stone-600 border-x border-stone-200 hover:bg-stone-50 transition-colors cursor-pointer tabular-nums"
+        >
+          {Math.round(fontScale * 100)}%
+        </button>
+        <button
+          type="button"
+          onClick={() => canIncreaseFont && setFontScale(FONT_SCALE_STEPS[scaleIdx + 1])}
+          disabled={!canIncreaseFont}
+          title="เพิ่มขนาดตัวอักษร"
+          aria-label="เพิ่มขนาดตัวอักษร"
+          className="px-2.5 py-1.5 text-sm font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        >
+          ก+
+        </button>
+      </div>
       <button
         type="button"
-        onClick={() => canDecreaseFont && setFontScale(FONT_SCALE_STEPS[scaleIdx - 1])}
-        disabled={!canDecreaseFont}
-        title="ลดขนาดตัวอักษร"
-        aria-label="ลดขนาดตัวอักษร"
-        className="px-2.5 h-full text-sm font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        onClick={() => window.print()}
+        title="พิมพ์หรือบันทึกเป็น PDF"
+        className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-stone-700 bg-white border border-stone-300 rounded-lg hover:bg-stone-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
       >
-        ก−
-      </button>
-      <button
-        type="button"
-        onClick={() => setFontScale(1)}
-        title="รีเซ็ตขนาดตัวอักษรเป็น 100%"
-        aria-label={`ขนาดตัวอักษร ${Math.round(fontScale * 100)}% คลิกเพื่อรีเซ็ต`}
-        className="px-2.5 h-full text-xs font-mono font-semibold text-stone-600 border-x border-stone-200 hover:bg-stone-50 transition-colors cursor-pointer tabular-nums"
-      >
-        {Math.round(fontScale * 100)}%
-      </button>
-      <button
-        type="button"
-        onClick={() => canIncreaseFont && setFontScale(FONT_SCALE_STEPS[scaleIdx + 1])}
-        disabled={!canIncreaseFont}
-        title="เพิ่มขนาดตัวอักษร"
-        aria-label="เพิ่มขนาดตัวอักษร"
-        className="px-2.5 h-full text-sm font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-      >
-        ก+
+        <Printer className="w-4 h-4 shrink-0" />
+        พิมพ์ / PDF
       </button>
     </div>
   );

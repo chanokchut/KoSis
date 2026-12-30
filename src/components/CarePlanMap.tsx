@@ -8,7 +8,19 @@ import type { CarePlanDataset } from '../types/carePlan';
 import type { LtcSurveyDataset } from '../types/ltcSurvey';
 
 export type MapLevel = 'district' | 'province';
-export type MapMetric = 'active_rate' | 'inactive_count' | 'coverage';
+export type MapMetric = 'active_rate' | 'inactive_count' | 'expiring_30' | 'coverage';
+
+function getTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function diffDaysFromToday(endIso: string | undefined, todayIso: string): number | null {
+  if (!endIso) return null;
+  return Math.floor(
+    (Date.parse(`${endIso}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) / 86400000,
+  );
+}
 
 interface AreaStats {
   key: string;
@@ -18,6 +30,7 @@ interface AreaStats {
   totalUnits: number;
   activeFunds: number;
   ending2569: number;
+  expiringLt30: number;
   inactiveContinuous: number;
   inactive2568_2570: number;
   inactiveTotal: number;
@@ -42,6 +55,14 @@ function getFillColor(stats: AreaStats | undefined, metric: MapMetric): string {
     if (r >= 60) return '#6EE7B7';
     if (r >= 40) return '#FCD34D';
     return '#F87171';
+  }
+  if (metric === 'expiring_30') {
+    const n = stats.expiringLt30;
+    if (n === 0) return '#D1FAE5';
+    if (n === 1) return '#FDE68A';
+    if (n <= 3) return '#FDBA74';
+    if (n <= 5) return '#F87171';
+    return '#DC2626';
   }
   if (metric === 'coverage') {
     if (stats.surveyDependents <= 0) return '#E7E5E4';
@@ -83,11 +104,19 @@ export function CarePlanMap({
   const [metric, setMetric] = useState<MapMetric>('active_rate');
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
+  const hasExpiryTracking = useMemo(
+    () => dataset.funds.some((f) => Boolean(f.earliestEndDate)),
+    [dataset],
+  );
+
   const { provinceStats, districtStats } = useMemo(() => {
+    const todayIso = getTodayIso();
     const pMap = new Map<string, AreaStats>();
     const dMap = new Map<string, AreaStats>();
 
     for (const f of dataset.funds) {
+      const daysLeft = diffDaysFromToday(f.earliestEndDate, todayIso);
+      const isLt30 = daysLeft !== null && daysLeft < 30;
       let ps = pMap.get(f.province);
       if (!ps) {
         ps = {
@@ -97,6 +126,7 @@ export function CarePlanMap({
           totalUnits: 0,
           activeFunds: 0,
           ending2569: 0,
+          expiringLt30: 0,
           inactiveContinuous: 0,
           inactive2568_2570: 0,
           inactiveTotal: 0,
@@ -110,6 +140,7 @@ export function CarePlanMap({
         pMap.set(f.province, ps);
       }
       ps.totalFunds++;
+      if (isLt30) ps.expiringLt30++;
       if (f.statusCategory === 'approved_2569' || f.statusCategory === 'approved_2570') ps.activeFunds++;
       else if (f.statusCategory === 'ending_2569') ps.ending2569++;
       else if (f.statusCategory === 'inactive_continuous') {
@@ -131,6 +162,7 @@ export function CarePlanMap({
           totalUnits: 0,
           activeFunds: 0,
           ending2569: 0,
+          expiringLt30: 0,
           inactiveContinuous: 0,
           inactive2568_2570: 0,
           inactiveTotal: 0,
@@ -144,6 +176,7 @@ export function CarePlanMap({
         dMap.set(dKey, ds);
       }
       ds.totalFunds++;
+      if (isLt30) ds.expiringLt30++;
       if (f.statusCategory === 'approved_2569' || f.statusCategory === 'approved_2570') ds.activeFunds++;
       else if (f.statusCategory === 'ending_2569') ds.ending2569++;
       else if (f.statusCategory === 'inactive_continuous') {
@@ -219,6 +252,11 @@ export function CarePlanMap({
         .sort((a, b) => b.inactiveTotal - a.inactiveTotal || a.activeRatePct - b.activeRatePct)
         .slice(0, 10);
     }
+    if (metric === 'expiring_30') {
+      return list
+        .sort((a, b) => b.expiringLt30 - a.expiringLt30 || b.inactiveTotal - a.inactiveTotal)
+        .slice(0, 10);
+    }
     if (metric === 'coverage') {
       return list
         .sort((a, b) => a.coveragePct - b.coveragePct || b.surveyGap - a.surveyGap)
@@ -238,21 +276,29 @@ export function CarePlanMap({
           { color: '#10B981', label: '75–89%' },
           { color: '#047857', label: '90–100%' },
         ]
-      : metric === 'coverage'
+      : metric === 'expiring_30'
         ? [
-            { color: '#F87171', label: '< 50%' },
-            { color: '#FCD34D', label: '50–69%' },
-            { color: '#7DD3FC', label: '70–79%' },
-            { color: '#0EA5E9', label: '80–89%' },
-            { color: '#0369A1', label: '90–100%' },
+            { color: '#D1FAE5', label: '0 กองทุน' },
+            { color: '#FDE68A', label: '1 กองทุน' },
+            { color: '#FDBA74', label: '2–3 กองทุน' },
+            { color: '#F87171', label: '4–5 กองทุน' },
+            { color: '#DC2626', label: '6+ กองทุน' },
           ]
-        : [
-            { color: '#A7F3D0', label: '0 แห่ง' },
-            { color: '#FDE68A', label: '1–2 แห่ง' },
-            { color: '#FBBF24', label: '3–5 แห่ง' },
-            { color: '#F97316', label: '6–9 แห่ง' },
-            { color: '#DC2626', label: '10+ แห่ง' },
-          ];
+        : metric === 'coverage'
+          ? [
+              { color: '#F87171', label: '< 50%' },
+              { color: '#FCD34D', label: '50–69%' },
+              { color: '#7DD3FC', label: '70–79%' },
+              { color: '#0EA5E9', label: '80–89%' },
+              { color: '#0369A1', label: '90–100%' },
+            ]
+          : [
+              { color: '#A7F3D0', label: '0 แห่ง' },
+              { color: '#FDE68A', label: '1–2 แห่ง' },
+              { color: '#FBBF24', label: '3–5 แห่ง' },
+              { color: '#F97316', label: '6–9 แห่ง' },
+              { color: '#DC2626', label: '10+ แห่ง' },
+            ];
 
   const hasSelection = Boolean(selectedProvince || selectedDistrict);
 
@@ -313,7 +359,7 @@ export function CarePlanMap({
           <div
             role="group"
             aria-label="เลือกตัวชี้วัดสีแผนที่"
-            className="inline-flex items-center gap-1 p-1 bg-stone-100 border border-stone-200 rounded-lg"
+            className="flex flex-wrap items-center gap-1 p-1 bg-stone-100 border border-stone-200 rounded-lg"
           >
             <button
               type="button"
@@ -337,6 +383,19 @@ export function CarePlanMap({
             >
               จำนวนขาดดำเนินการ
             </button>
+            {hasExpiryTracking && (
+              <button
+                type="button"
+                onClick={() => setMetric('expiring_30')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  metric === 'expiring_30'
+                    ? 'bg-orange-600 text-white shadow-xs'
+                    : 'text-stone-600 hover:text-orange-800 hover:bg-white/80'
+                }`}
+              >
+                สิ้นสุดใน 30 วัน
+              </button>
+            )}
             {survey && (
               <button
                 type="button"
@@ -476,9 +535,11 @@ export function CarePlanMap({
                         >
                           {metric === 'active_rate'
                             ? `${st.activeRatePct.toFixed(1)}% (${st.totalFunds})`
-                            : metric === 'coverage'
-                              ? `${st.coveragePct.toFixed(1)}% (${st.surveyCp.toLocaleString()}/${st.surveyDependents.toLocaleString()})`
-                              : `ขาด ${st.inactiveTotal} / ${st.totalFunds}`}
+                            : metric === 'expiring_30'
+                              ? `<30 วัน: ${st.expiringLt30} กองทุน`
+                              : metric === 'coverage'
+                                ? `${st.coveragePct.toFixed(1)}% (${st.surveyCp.toLocaleString()}/${st.surveyDependents.toLocaleString()})`
+                                : `ขาด ${st.inactiveTotal} / ${st.totalFunds}`}
                         </text>
                       )}
                     </g>
@@ -493,9 +554,11 @@ export function CarePlanMap({
             <span className="font-medium text-stone-700">
               {metric === 'active_rate'
                 ? 'ร้อยละกองทุนอนุมัติ CP ปี 2569–2570:'
-                : metric === 'coverage'
-                  ? 'ความครอบคลุม Care Plan (เทียบผู้มีภาวะพึ่งพิงที่สำรวจ):'
-                  : 'จำนวนกองทุนขาดดำเนินการ (ต่อเนื่อง/68–70):'}
+                : metric === 'expiring_30'
+                  ? 'กองทุนที่สิ้นสุดข้อตกลงน้อยกว่า 30 วัน (เทียบวันนี้):'
+                  : metric === 'coverage'
+                    ? 'ความครอบคลุม Care Plan (เทียบผู้มีภาวะพึ่งพิงที่สำรวจ):'
+                    : 'จำนวนกองทุนขาดดำเนินการ (ต่อเนื่อง/68–70):'}
             </span>
             <div className="flex flex-wrap items-center gap-3">
               {legendItems.map((item) => (
@@ -551,6 +614,14 @@ export function CarePlanMap({
                       {activeStats.ending2569}
                     </dd>
                   </div>
+                  {hasExpiryTracking && (
+                    <div className="col-span-2 pt-1 border-t border-orange-200 flex items-baseline justify-between">
+                      <dt className="text-xs text-orange-800">สิ้นสุดข้อตกลง &lt; 30 วัน</dt>
+                      <dd className="font-mono tabular-nums font-bold text-orange-800">
+                        {activeStats.expiringLt30} กองทุน
+                      </dd>
+                    </div>
+                  )}
                   <div className="col-span-2 pt-1 border-t border-stone-200 flex items-baseline justify-between">
                     <dt className="text-xs text-rose-800">ขาดการดำเนินการรวม</dt>
                     <dd className="font-mono tabular-nums font-bold text-rose-800">
@@ -594,9 +665,11 @@ export function CarePlanMap({
             <p className="text-xs text-stone-500 mt-0.5 mb-2.5">
               {metric === 'inactive_count'
                 ? 'เรียงตามจำนวนกองทุนขาดดำเนินการมากที่สุด'
-                : metric === 'coverage'
-                  ? 'เรียงตามความครอบคลุม Care Plan ต่ำที่สุด'
-                  : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด'}
+                : metric === 'expiring_30'
+                  ? 'เรียงตามจำนวนกองทุนใกล้สิ้นสุดใน 30 วันมากที่สุด'
+                  : metric === 'coverage'
+                    ? 'เรียงตามความครอบคลุม Care Plan ต่ำที่สุด'
+                    : 'เรียงตามร้อยละการอนุมัติต่ำที่สุด'}
             </p>
             <ul className="divide-y divide-stone-100 flex-1">
               {spotlightDistricts.map((d) => {
@@ -625,6 +698,12 @@ export function CarePlanMap({
                           <span className="text-sky-800 font-semibold">{d.coveragePct.toFixed(1)}%</span>
                           <span className="text-stone-400 mx-1">·</span>
                           <span className="text-rose-700">ขาด {d.surveyGap.toLocaleString()}</span>
+                        </span>
+                      ) : metric === 'expiring_30' ? (
+                        <span className="font-mono tabular-nums text-xs whitespace-nowrap shrink-0">
+                          <span className="text-orange-700 font-semibold">&lt;30 วัน {d.expiringLt30}</span>
+                          <span className="text-stone-400 mx-1">/</span>
+                          <span className="text-stone-700">{d.totalFunds}</span>
                         </span>
                       ) : (
                         <span className="font-mono tabular-nums text-xs whitespace-nowrap shrink-0">

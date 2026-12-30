@@ -180,3 +180,56 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    font-size: 11px !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  header.sticky,
+  footer,
+  .print-hide {
+    display: none !important;
+  }
+
+  main,
+  .max-w-\[1440px\] {
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  section,
+  article,
+  .rounded-xl {
+    break-inside: avoid;
+    box-shadow: none !important;
+  }
+
+  table {
+    font-size: 10px !important;
+    min-width: 0 !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+}
+

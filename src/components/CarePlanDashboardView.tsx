@@ -22,6 +22,8 @@ import { CarePlanFundDetailModal } from './CarePlanFundDetailModal';
 
 type ActiveTab = 'funds' | 'units';
 type ExpiryGroup = '' | 'lt30' | 'lt90' | 'gt90';
+type FundSortKey = 'endDate' | 'fundCode' | 'cp69' | 'cp70' | 'cpTotal';
+type SortDir = 'asc' | 'desc';
 
 function getTodayIso(): string {
   const now = new Date();
@@ -183,6 +185,7 @@ export function CarePlanDashboardView({
   const [expiryGroup, setExpiryGroup] = useState<ExpiryGroup>('');
   const [affiliation, setAffiliation] = useState('');
   const [search, setSearch] = useState('');
+  const [fundSort, setFundSort] = useState<{ key: FundSortKey; dir: SortDir }>({ key: 'endDate', dir: 'asc' });
   const [page, setPage] = useState(1);
 
   const [selectedFund, setSelectedFund] = useState<CarePlanFundRow | null>(null);
@@ -248,7 +251,7 @@ export function CarePlanDashboardView({
 
   useEffect(() => {
     setPage(1);
-  }, [tab, province, district, statusCategory, expiryGroup, affiliation, search]);
+  }, [tab, province, district, statusCategory, expiryGroup, affiliation, search, fundSort]);
 
   const refIso = useMemo(() => getTodayIso(), []);
 
@@ -308,20 +311,55 @@ export function CarePlanDashboardView({
         f.status.toLowerCase().includes(q)
       );
     });
-    if (!hasTrackingMetrics) return list;
+    if (!hasTrackingMetrics && fundSort.key !== 'fundCode') return list;
+    const mul = fundSort.dir === 'asc' ? 1 : -1;
     return [...list].sort((a, b) => {
-      const ae = a.earliestEndDate || '';
-      const be = b.earliestEndDate || '';
-      if (ae && be && ae !== be) return ae.localeCompare(be);
-      if (ae && !be) return -1;
-      if (!ae && be) return 1;
+      if (fundSort.key === 'fundCode') {
+        return a.fundCode.localeCompare(b.fundCode) * mul;
+      }
+      if (fundSort.key === 'cp69') {
+        const diff = (a.activeCp2569 ?? 0) - (b.activeCp2569 ?? 0);
+        if (diff !== 0) return diff * mul;
+      } else if (fundSort.key === 'cp70') {
+        const diff = (a.activeCp2570 ?? 0) - (b.activeCp2570 ?? 0);
+        if (diff !== 0) return diff * mul;
+      } else if (fundSort.key === 'cpTotal') {
+        const diff = (a.activeCpTotal ?? 0) - (b.activeCpTotal ?? 0);
+        if (diff !== 0) return diff * mul;
+      } else {
+        const ae = a.earliestEndDate || '';
+        const be = b.earliestEndDate || '';
+        if (ae && be && ae !== be) return ae.localeCompare(be) * mul;
+        if (ae && !be) return -1;
+        if (!ae && be) return 1;
+      }
       const pv = a.province.localeCompare(b.province, 'th');
       if (pv !== 0) return pv;
       const dt = a.district.localeCompare(b.district, 'th');
       if (dt !== 0) return dt;
       return a.fundCode.localeCompare(b.fundCode);
     });
-  }, [data, province, district, statusCategory, expiryGroup, search, hasTrackingMetrics, refIso]);
+  }, [data, province, district, statusCategory, expiryGroup, search, hasTrackingMetrics, refIso, fundSort]);
+
+  const toggleFundSort = (key: FundSortKey) => {
+    setFundSort((prev) => {
+      if (prev.key === key) {
+        return { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
+      }
+      const defaultDir: SortDir = key === 'endDate' || key === 'fundCode' ? 'asc' : 'desc';
+      return { key, dir: defaultDir };
+    });
+  };
+
+  const sortIndicator = (key: FundSortKey) => {
+    if (fundSort.key !== key) return <span className="ml-1 text-stone-300" aria-hidden="true">↕</span>;
+    return <span className="ml-1 text-blue-700" aria-hidden="true">{fundSort.dir === 'asc' ? '▲' : '▼'}</span>;
+  };
+
+  const ariaSortAttr = (key: FundSortKey): 'ascending' | 'descending' | 'none' => {
+    if (fundSort.key !== key) return 'none';
+    return fundSort.dir === 'asc' ? 'ascending' : 'descending';
+  };
 
   const filteredUnits = useMemo<CarePlanUnitRow[]>(() => {
     if (!data) return [];
@@ -495,7 +533,7 @@ export function CarePlanDashboardView({
     <div className={`w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 ${embed ? 'py-4' : 'py-8'} space-y-6`}>
       {/* Header */}
       <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-stone-200 pb-6">
-        <div className="space-y-2">
+        <div className="space-y-2 min-w-0">
           <p className="text-xs text-stone-500">
             สปสช. เขต 9 นครราชสีมา
             <span className="mx-2" aria-hidden="true">·</span>
@@ -504,12 +542,12 @@ export function CarePlanDashboardView({
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">
             {pageTitle || 'การดำเนินการ Care Plan กองทุน LTC เขต 9'}
           </h1>
-          <p className="text-sm text-stone-600 lg:whitespace-nowrap">
+          <p className="text-sm text-stone-600">
             {subtitle || `ติดตามสถานะการจัดทำ Care Plan รายจังหวัด รายกองทุน (${data.totals.funds.toLocaleString()} กองทุน) และหน่วยจัดบริการ (${data.totals.units.toLocaleString()} หน่วยจัดบริการ)`}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
           {headerControls}
           {!embed && headerExtra}
           {!embed && (
@@ -539,8 +577,8 @@ export function CarePlanDashboardView({
       </header>
 
       {/* KPI Strip */}
-      <section aria-label="สรุปตัวชี้วัดหลัก" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-stone-200 rounded-xl p-5">
+      <section aria-label="สรุปตัวชี้วัดหลัก" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white border border-stone-200 rounded-xl p-4 sm:p-5 min-w-0">
           <p className="text-xs text-stone-500">กองทุน LTC ทั้งหมด</p>
           <p className="text-3xl font-bold text-stone-900 mt-1 tabular-nums font-mono">
             {data.totals.funds.toLocaleString()}
@@ -550,7 +588,7 @@ export function CarePlanDashboardView({
           </p>
         </div>
 
-        <div className="bg-white border border-stone-200 rounded-xl p-5">
+        <div className="bg-white border border-stone-200 rounded-xl p-4 sm:p-5 min-w-0">
           <p className="text-xs text-emerald-800 font-medium">อนุมัติ Care Plan ปี 2569–2570</p>
           <p className="text-3xl font-bold text-stone-900 mt-1 tabular-nums font-mono">
             {data.totals.activeFunds.toLocaleString()}
@@ -560,7 +598,7 @@ export function CarePlanDashboardView({
           </p>
         </div>
 
-        <div className="bg-white border border-stone-200 rounded-xl p-5">
+        <div className="bg-white border border-stone-200 rounded-xl p-4 sm:p-5 min-w-0">
           <p className="text-xs text-amber-800 font-medium">จะสิ้นสุดข้อตกลง ธ.ค. 2569</p>
           <p className="text-3xl font-bold text-stone-900 mt-1 tabular-nums font-mono">
             {data.totals.ending2569.toLocaleString()}
@@ -573,7 +611,7 @@ export function CarePlanDashboardView({
           </p>
         </div>
 
-        <div className="bg-white border border-stone-200 rounded-xl p-5">
+        <div className="bg-white border border-stone-200 rounded-xl p-4 sm:p-5 min-w-0">
           <p className="text-xs text-rose-800 font-medium">ขาดการดำเนินการ (ต่อเนื่อง/68–70)</p>
           <p className="text-3xl font-bold text-stone-900 mt-1 tabular-nums font-mono">
             {data.totals.inactiveTotal.toLocaleString()}
@@ -781,11 +819,11 @@ export function CarePlanDashboardView({
       {/* Main Interactive Explorer */}
       <section className="bg-white border border-stone-200 rounded-xl overflow-hidden">
         {/* Segmented Tab Bar */}
-        <div className="px-4 sm:px-6 pt-5 pb-4 border-b border-stone-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="px-4 sm:px-6 pt-5 pb-4 border-b border-stone-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
           <div
             role="tablist"
             aria-label="เลือกมุมมองข้อมูล Care Plan"
-            className="inline-flex items-center gap-1 p-1 bg-stone-100 rounded-lg self-start overflow-x-auto max-w-full"
+            className="inline-flex flex-wrap items-center gap-1 p-1 bg-stone-100 rounded-lg self-start max-w-full"
           >
             <button
               type="button"
@@ -822,7 +860,7 @@ export function CarePlanDashboardView({
         </div>
 
         {/* Filters */}
-            <div className="px-4 sm:px-6 py-4 bg-stone-50/70 border-b border-stone-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+            <div className="px-4 sm:px-6 py-4 bg-stone-50/70 border-b border-stone-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 print:hidden">
               <div className="lg:col-span-4 relative">
                 <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -922,7 +960,7 @@ export function CarePlanDashboardView({
               <div
                 role="group"
                 aria-label="กรองตามกลุ่มวันสิ้นสุดข้อตกลงเร็วที่สุด"
-                className="px-4 sm:px-6 py-3 bg-white border-b border-stone-200 flex flex-wrap items-center gap-2"
+                className="px-4 sm:px-6 py-3 bg-white border-b border-stone-200 flex flex-wrap items-center gap-2 print:hidden"
               >
                 <span className="text-xs font-medium text-stone-600 mr-1 whitespace-nowrap">
                   วันสิ้นสุดข้อตกลงเร็วที่สุด:
@@ -986,16 +1024,36 @@ export function CarePlanDashboardView({
                 <table className={`w-full text-sm border-collapse ${hasTrackingMetrics ? 'min-w-[1220px]' : 'min-w-[920px]'}`}>
                   <thead>
                     <tr className="bg-stone-50 border-b border-stone-200 text-xs text-stone-600">
-                      <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">รหัสกองทุน</th>
+                      <th scope="col" aria-sort={ariaSortAttr('fundCode')} className="text-left font-semibold px-4 py-3 whitespace-nowrap">
+                        <button type="button" onClick={() => toggleFundSort('fundCode')} className="inline-flex items-center hover:text-stone-900 cursor-pointer">
+                          รหัสกองทุน{sortIndicator('fundCode')}
+                        </button>
+                      </th>
                       <th scope="col" className="text-left font-semibold px-4 py-3">ชื่อกองทุน</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">จังหวัด / อำเภอ</th>
                       <th scope="col" className="text-left font-semibold px-4 py-3">สรุปการดำเนินการ</th>
                       {hasTrackingMetrics ? (
                         <>
-                          <th scope="col" className="text-right font-semibold px-3 py-3 whitespace-nowrap">CP 2569<span className="block text-[10px] font-normal text-stone-500">ยังไม่สิ้นสุด</span></th>
-                          <th scope="col" className="text-right font-semibold px-3 py-3 whitespace-nowrap">CP 2570<span className="block text-[10px] font-normal text-stone-500">ยังไม่สิ้นสุด</span></th>
-                          <th scope="col" className="text-right font-semibold px-3 py-3 whitespace-nowrap">รวม CP<span className="block text-[10px] font-normal text-stone-500">69–70</span></th>
-                          <th scope="col" className="text-left font-semibold px-4 py-3 whitespace-nowrap">สิ้นสุดข้อตกลงเร็วที่สุด</th>
+                          <th scope="col" aria-sort={ariaSortAttr('cp69')} className="text-right font-semibold px-3 py-3 whitespace-nowrap">
+                            <button type="button" onClick={() => toggleFundSort('cp69')} className="inline-flex items-center justify-end hover:text-stone-900 cursor-pointer">
+                              <span>CP 2569<span className="block text-[10px] font-normal text-stone-500">ยังไม่สิ้นสุด</span></span>{sortIndicator('cp69')}
+                            </button>
+                          </th>
+                          <th scope="col" aria-sort={ariaSortAttr('cp70')} className="text-right font-semibold px-3 py-3 whitespace-nowrap">
+                            <button type="button" onClick={() => toggleFundSort('cp70')} className="inline-flex items-center justify-end hover:text-stone-900 cursor-pointer">
+                              <span>CP 2570<span className="block text-[10px] font-normal text-stone-500">ยังไม่สิ้นสุด</span></span>{sortIndicator('cp70')}
+                            </button>
+                          </th>
+                          <th scope="col" aria-sort={ariaSortAttr('cpTotal')} className="text-right font-semibold px-3 py-3 whitespace-nowrap">
+                            <button type="button" onClick={() => toggleFundSort('cpTotal')} className="inline-flex items-center justify-end hover:text-stone-900 cursor-pointer">
+                              <span>รวม CP<span className="block text-[10px] font-normal text-stone-500">69–70</span></span>{sortIndicator('cpTotal')}
+                            </button>
+                          </th>
+                          <th scope="col" aria-sort={ariaSortAttr('endDate')} className="text-left font-semibold px-4 py-3 whitespace-nowrap">
+                            <button type="button" onClick={() => toggleFundSort('endDate')} className="inline-flex items-center hover:text-stone-900 cursor-pointer">
+                              สิ้นสุดข้อตกลงเร็วที่สุด{sortIndicator('endDate')}
+                            </button>
+                          </th>
                         </>
                       ) : (
                         <>
@@ -1004,7 +1062,7 @@ export function CarePlanDashboardView({
                         </>
                       )}
                       {(!embed || loadFundDetails) && (
-                        <th scope="col" className="text-right font-semibold px-4 py-3 whitespace-nowrap">
+                        <th scope="col" className="text-right font-semibold px-4 py-3 whitespace-nowrap print:hidden">
                           {embed ? 'รายละเอียด' : 'ติดตาม'}
                         </th>
                       )}
@@ -1091,7 +1149,7 @@ export function CarePlanDashboardView({
                               </>
                             )}
                             {(!embed || loadFundDetails) && (
-                              <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                              <td className="px-4 py-2.5 text-right whitespace-nowrap print:hidden">
                                 <div className="inline-flex items-center gap-1.5">
                                   {loadFundDetails && (
                                     <button
@@ -1209,7 +1267,7 @@ export function CarePlanDashboardView({
 
             {/* Pagination */}
             {activeRowsCount > PAGE_SIZE && (
-              <div className="px-4 sm:px-6 py-3.5 border-t border-stone-200 flex items-center justify-between gap-4 text-xs text-stone-600">
+              <div className="px-4 sm:px-6 py-3.5 border-t border-stone-200 flex flex-wrap items-center justify-between gap-3 text-xs text-stone-600 print:hidden">
                 <span className="tabular-nums">
                   แสดง {startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, activeRowsCount)} จาก {activeRowsCount.toLocaleString()} รายการ
                 </span>
